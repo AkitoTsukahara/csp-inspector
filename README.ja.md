@@ -1,6 +1,6 @@
 # CSP Inspector — 開発検証版 v0.1.1
 
-CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
+CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。特定の言語・フレームワークには特化せず、Web開発全般を対象とします。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
 
 ## Macでプラグインを試す
 
@@ -88,9 +88,9 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 
 1. PhpStorm 2026.3.2とIntelliJ IDEAでインストールと警告表示を確認。
 2. Gradleによる正式ビルド・fixtureテストを成功させる。
-3. Bladeの構文対応とWebStormの動作検証。
-4. JavaScriptのeval・Function等を検出。
-5. 誤検知と判定不能を減らし、設定変更への追従、プロジェクト診断を検証。
+3. 誤検知と判定不能を減らし、設定変更への追従、プロジェクト診断を検証。
+4. JavaScript/TypeScriptのeval・Function等を検出し、対応IDEを追加検証する。
+5. CSS関連やBladeなどのテンプレート対応を必要に応じて検討する。
 6. OSSライセンス（MITを候補）と公開先を決める。
 
 仕様の詳細と制約は `README.md`、`docs/DEVELOPMENT.md` を参照してください。

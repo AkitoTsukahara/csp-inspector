@@ -1,6 +1,6 @@
 # CSP Inspector
 
-Experimental JetBrains plugin for identifying potential Content Security Policy conflicts while editing HTML.
+Experimental JetBrains plugin for identifying potential Content Security Policy conflicts while editing HTML. Framework-neutral by design; additional language and template integrations are optional.
 
 > CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
 
@@ -8,7 +8,7 @@ Experimental JetBrains plugin for identifying potential Content Security Policy 
 
 [日本語の検証手順](README.ja.md)
 
-The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. In-IDE behavior and the full Gradle build are still unverified. Blade and JavaScript analysis are planned.
+The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. In-IDE behavior and the full Gradle build are still unverified. JavaScript/TypeScript analysis is planned; template-specific integrations such as Blade are optional.
 
 ## What it checks
 

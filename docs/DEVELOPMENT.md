@@ -22,8 +22,8 @@
 1. PhpStorm 2026.3.2とIntelliJ IDEAでエディタ上のハイライト、Inspect Code、設定を変更した場合の挙動を検証する。
 2. CSP3仕様・ブラウザテストとの比較を行い、URLマッチングやhash・nonce・strict-dynamicを段階的に拡張する。
 3. 設定変更時の自動再解析とポリシー設定自体の診断を追加する。
-4. PhpStormのHTML/Blade PSIを調査してBlade向けInspectorを追加する。
-5. TypeScript/JavaScript PSIで eval、Function、文字列タイマー、静的通信先の検出を追加する。
+4. TypeScript/JavaScript PSIで eval、Function、文字列タイマー、静的通信先の検出を追加する。
+5. CSS関連の検査拡張を検討し、Bladeなどのテンプレート対応はオプションとして評価する。
 6. WebStorm/PhpStormのバージョン別互換性確認、改善提案と誤警告抑制。
 7. OSSライセンス、リポジトリ、MarketplaceのプラグインID等を確定し公開。
 
