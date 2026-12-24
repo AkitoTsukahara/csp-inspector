@@ -1,0 +1,94 @@
+# CSP Inspector
+
+Experimental JetBrains plugin for identifying potential Content Security Policy conflicts while editing HTML.
+
+> CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
+
+## Status: 0.1.1 development prototype
+
+[日本語の検証手順](README.ja.md)
+
+The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. In-IDE behavior and the full Gradle build are still unverified. Blade and JavaScript analysis are planned.
+
+## What it checks
+
+| Rule | Target | Directive / fallback |
+| --- | --- | --- |
+| CSP001 | Inline classic/module script | script-src-elem → script-src → default-src |
+| CSP002 | Common HTML event-handler attributes | script-src-attr → script-src → default-src |
+| CSP003 | javascript: URL in a/area href | script-src-elem → script-src → default-src |
+| CSP007 | Inline CSS style block | style-src-elem → style-src → default-src |
+| CSP008 | Inline style attribute | style-src-attr → style-src → default-src |
+| CSP009 | Script src | script-src-elem → script-src → default-src |
+| CSP010 | Stylesheet link href | style-src-elem → style-src → default-src |
+| CSP011 | Image src | img-src → default-src |
+| CSP013 | Frame src (not srcdoc) | frame-src → child-src → default-src |
+
+Unimplemented rule numbers are reserved for later versions. The core includes evaluator support for unsafe-eval and connect-src fallback, but the HTML inspection does not detect JavaScript calls or network requests yet.
+
+## Run locally
+
+Prerequisites: JDK 21, network access for first dependency download, Git (optional).
+
+```sh
+./gradlew test
+./gradlew runIde
+```
+
+Open the development IDE (a new isolated instance) and open the **examples** directory as its own project. Open `index.html` to see expected warnings. The example deliberately includes policy-conflicting code; it is a static test fixture, not a deployable web app.
+
+To inspect a project, use **Code → Inspect Code** and select the Content Security Policy inspection under Security. Enable/disable it in Settings → Editor → Inspections.
+
+```sh
+./gradlew buildPlugin
+./gradlew verifyPlugin
+```
+
+The plugin archive is produced in `build/distributions/`. It can be installed from disk through Settings → Plugins → gear icon → Install Plugin from Disk. Verify compatibility for each IDE before claiming support.
+
+## Configure a project
+
+Add `csp-inspector.json` at the project root:
+
+```json
+{
+  "origin": "https://example.test",
+  "policy": "default-src 'self'; script-src 'self'; style-src 'self'",
+  "exclude": ["generated/**"],
+  "reportUnknown": false
+}
+```
+
+- `policy` is a single CSP header **value**, not the full header line.
+- `origin` is optional; it is the protected document's HTTP(S) origin, without a path, credentials, query or fragment.
+- `exclude` contains project-relative glob patterns. Common vendor/node_modules paths are excluded by default.
+- `reportUnknown` optionally shows weak warnings for cases that cannot be determined statically. Defaults to false.
+- With no config, only strict-CSP inline adoption checks run, as weak warnings. No external allowlist is assumed.
+- Invalid config disables checks for the file and reports a configuration warning; it is not silently replaced by the baseline.
+- After changing the config, reopen the HTML file or rerun Inspect Code if highlighting has not refreshed.
+
+## Deliberate limitations
+
+- This is analysis against the supplied single policy, not necessarily the policy deployed to browsers. Multiple policies, report-only policies, redirects, CSP meta tags, and framework/server-generated policies are not discovered.
+- Exact HTTP(S) host, simple port, scheme, self and limited wildcard matching are supported. Path expressions, wildcard subdomains, object URLs, some scheme upgrades and unrecognized expressions may yield UNKNOWN.
+- The core can match a known literal nonce/hash. The PSI adapter does not claim hash mismatch for raw HTML blocks or attributes, since rendered bytes may differ. It does not verify nonce randomness or generation.
+- Script trust chains (strict-dynamic), integrity metadata, template output, unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
+- Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.
+- HTML only. Blade/JS/TS support and automatic reanalysis on config changes need additional integration work.
+- The project does not send code, URLs or policy data to a remote service. Initial development dependencies are downloaded by Gradle.
+
+Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK: Code Inspections](https://plugins.jetbrains.com/docs/intellij/code-inspections.html).
+
+## Development
+
+`core/` owns parsing, fallback, evaluation and config without IDE APIs.
+`ide/` maps PSI nodes to core resource inputs and creates inspection highlights.
+JUnit core tests and IntelliJ fixture tests are separate. See [development notes](docs/DEVELOPMENT.md).
+
+License proposal: MIT. Confirm the license and project identity before publishing.
+
+## Planning and collaboration
+
+- [製品仕様](docs/SPEC.md)
+- [ロードマップ・タスクの受け入れ条件](docs/ROADMAP.md)
+- [エージェント共通の開発ルール](AGENTS.md)
