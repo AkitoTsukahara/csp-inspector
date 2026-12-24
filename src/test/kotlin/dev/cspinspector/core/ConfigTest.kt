@@ -36,4 +36,47 @@ class ConfigTest {
         assertThrows(Exception::class.java) { InspectorConfig.parse("""{"policy":"script-src 'self'","reportUnknown":"true"}""") }
         assertThrows(Exception::class.java) { InspectorConfig.parse("""{"policy":"script-src 'self'","exclude":[1]}""") }
     }
+    @Test fun rejectsDuplicateFieldsInsteadOfUsingLastValue() {
+        for (input in listOf(
+            """{"policy":"script-src 'none'","policy":"script-src 'unsafe-inline'"}""",
+            """{"policy":"script-src 'none'","reportUnknown":false,"reportUnknown":true}"""
+        )) {
+            val error = assertThrows(ConfigValidationException::class.java) { InspectorConfig.parse(input) }
+            assertTrue(error.message!!.startsWith("Duplicate configuration field:"))
+        }
+    }
+
+    @Test fun rejectsUnknownFieldsInsteadOfSilentlyIgnoringTypos() {
+        val error = assertThrows(ConfigValidationException::class.java) {
+            InspectorConfig.parse("""{"policy":"script-src 'none'","reportUnkown":true}""")
+        }
+        assertTrue(error.message!!.startsWith("Unknown configuration field"))
+    }
+
+    @Test fun diagnosticDoesNotEchoConfigurationValues() {
+        val origin = assertThrows(ConfigValidationException::class.java) {
+            InspectorConfig.parse("""{"policy":"script-src 'none'","origin":"https://private-user:secret@example.test"}""")
+        }
+        assertEquals("origin must be an HTTP(S) origin without a path", origin.message)
+        val policy = assertThrows(ConfigValidationException::class.java) {
+            InspectorConfig.parse("""{"policy":"script-src 'nonce-secret', default-src 'none'"}""")
+        }
+        assertEquals("policy must be a non-empty single CSP header value", policy.message)
+        val glob = assertThrows(ConfigValidationException::class.java) {
+            InspectorConfig.parse("""{"policy":"script-src 'none'","exclude":["[secret"]}""")
+        }
+        assertEquals("exclude contains an invalid glob pattern", glob.message)
+    }
+
+    @Test fun malformedJsonAndTrailingContentHaveSafeDiagnostics() {
+        for (input in listOf(
+            """{"policy":"script-src 'none'",}""",
+            """{"policy":"script-src 'none'"} {}""",
+            """{"policy":"script-src 'none'","exclude":[}""",
+            "null", "[]", ""
+        )) {
+            val error = assertThrows(ConfigValidationException::class.java) { InspectorConfig.parse(input) }
+            assertTrue(error.message!!.startsWith("Expected a single"))
+        }
+    }
 }

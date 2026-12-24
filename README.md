@@ -64,7 +64,7 @@ Add `csp-inspector.json` at the project root:
 - `exclude` contains project-relative glob patterns. Common vendor/node_modules paths are excluded by default.
 - `reportUnknown` optionally shows weak warnings for cases that cannot be determined statically. Defaults to false.
 - With no config, only strict-CSP inline adoption checks run, as weak warnings. No external allowlist is assumed.
-- Invalid config disables checks for the file and reports a configuration warning; it is not silently replaced by the baseline.
+- Invalid config, including duplicate or unknown fields, disables checks for the file and reports a configuration warning with a reason (without echoing policy or other raw values); it is not silently replaced by the baseline.
 - After changing the config, reopen the HTML file or rerun Inspect Code if highlighting has not refreshed.
 
 ## Deliberate limitations
