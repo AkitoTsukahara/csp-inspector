@@ -1,11 +1,11 @@
-# CSP Inspector — 開発検証版 v0.1.1
+# CSP Inspector — 開発検証版 v0.1.2
 
 CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。特定の言語・フレームワークには特化せず、Web開発全般を対象とします。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
 
 ## Macでプラグインを試す
 
 1. **PhpStorm 2026.3.2（PS-263.9005.83）** を第一の検証対象にしています。IntelliJ IDEA 2026.1〜2026.3でも試せるように互換範囲を261〜263系に設定しています。
-2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、別途提供した検証用プラグインZIP（csp-inspector-0.1.1-SNAPSHOT.zip）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
+2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、Gradleで `build/distributions/` に生成したプラグインZIP（または別途提供した検証用ZIP）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
 3. 必要に応じてIDEを再起動。
 4. リポジトリ内の `examples/` ディレクトリを独立したプロジェクトとして開く。
 5. `index.html` を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
@@ -42,7 +42,7 @@ JDK 21をインストールして、リポジトリのルートで以下を実�
 ./gradlew verifyPlugin
 ```
 
-通常のGradleビルドは当環境ではネットワーク制約のため未完了です。上記コマンドをローカルで検証してください。
+v0.1.1のGradleビルドはユーザーのMacで成功しました。v0.1.2のGradleビルドとPlugin Verifierは未確認です。上記コマンドをローカルで実行してください。
 
 ## 検証対象
 
@@ -78,13 +78,13 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 ## 検証状況
 
 - Kotlinによるコアのコンパイル：成功
-- コアのJUnitテスト（ポリシー判定と設定ファイル）：30件成功（初期ZIPの26件に設定検証の回帰テスト4件を追加）
+- v0.1.2のコアJUnitテスト：35件成功（診断の言語・強調設定に関するテスト5件を追加）
 - IntelliJ IDEA 2026.1 Build IU-261.22158.277の実SDKに対するプラグインコードのコンパイル：成功
 - PhpStorm 2026.3.2 Build PS-263.9005.83 の実SDKでも同じソースのコンパイルに成功
 - 検証用ZIPは互換範囲の下限に合わせてIDEA 261でコンパイルしたクラスを収録
 - 両IDEのランタイムとライブラリを使用したInspectionクラスの生成、短縮名の照合、サンプル設定の解析に成功。IDEのプラグインマネージャーでの読み込みは未確認
-- Gradleによる正式ビルド・Plugin Verifier：未確認（依存関係取得制限）
-- JetBrains IDEの起動・Inspection実行・fixtureテスト：未確認（環境のソケット制限）
+- v0.1.1の正式Gradleビルド・テスト：ユーザーのMacで成功。v0.1.2の正式ビルドとPlugin Verifierは未確認。
+- v0.1.1の実IDE：PhpStormで設定未検出時の5件の導入候補を確認。設定済みポリシーの8件とv0.1.2の新しい設定UIは未確認。
 
 ## 次のステップ
 
@@ -102,3 +102,11 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 - [製品仕様](docs/SPEC.md)
 - [ロードマップ・タスクの受け入れ条件](docs/ROADMAP.md)
 - [エージェント共通の開発ルール](AGENTS.md)
+
+## 診断の言語と表示（v0.1.2）
+
+Settings → Tools → CSP Inspector で English / 日本語を選択できます。「CSP導入候補を強調する」を有効にすると、設定未検出時の導入候補も通常の警告として表示します。設定済みCSPに対する違反とは区別し、UNKNOWNは弱い警告のままです。なお、v0.1.2の実IDE動作は未確認です。
+
+サンプルが「プロジェクトのCSP設定なし」と表示される場合は、`examples/` 自体を新しいプロジェクトとして開いてください。サンプル設定が読み込まれれば警告8件を期待します。
+
+一括スキャン・出力については [レポート機能の設計](docs/SCAN_REPORT.md) を参照してください。

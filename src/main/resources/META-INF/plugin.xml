@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.cspinspector</id>
     <name>CSP Inspector</name>
-    <version>0.1.1-SNAPSHOT</version>
+    <version>0.1.2-SNAPSHOT</version>
     <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[
@@ -13,6 +13,10 @@
     <depends>com.intellij.modules.lang</depends>
     <depends>com.intellij.modules.xml</depends>
     <extensions defaultExtensionNs="com.intellij">
+        <applicationConfigurable parentId="tools"
+                                 instance="dev.cspinspector.ide.CspPreferencesConfigurable"
+                                 id="dev.cspinspector.preferences"
+                                 displayName="CSP Inspector"/>
         <localInspection language="HTML"
                          shortName="CspHtml"
                          displayName="Content Security Policy"

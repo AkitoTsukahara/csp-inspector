@@ -13,8 +13,33 @@ import java.nio.file.PathMatcher
 
 const val CONFIG_FILENAME = "csp-inspector.json"
 
-/** A diagnostic safe to show in the IDE; never includes raw configuration values. */
-class ConfigValidationException(message: String) : IllegalArgumentException(message)
+/** Stable configuration errors with safe, localizable text (no raw values). */
+enum class ConfigProblem(private val english: String, private val japanese: String) {
+    POLICY_REQUIRED("policy is required", "policy は必須です"),
+    INVALID_POLICY("policy must be a non-empty single CSP header value", "policy には空でない単一のCSPヘッダー値を指定してください"),
+    INVALID_ORIGIN("origin must be an HTTP(S) origin without a path", "origin にはパスのないHTTP(S)オリジンを指定してください"),
+    EXCLUDE_ARRAY("exclude must be an array of glob strings", "exclude にはglob文字列の配列を指定してください"),
+    EXCLUDE_STRING("exclude must contain strings", "exclude の各要素は文字列である必要があります"),
+    UNKNOWN_BOOLEAN("reportUnknown must be boolean", "reportUnknown は真偽値である必要があります"),
+    INVALID_GLOB("exclude contains an invalid glob pattern", "exclude に無効なglobパターンが含まれています"),
+    SINGLE_OBJECT("Expected a single JSON object", "単一のJSONオブジェクトを指定してください"),
+    MALFORMED_OBJECT("Expected a single valid JSON object", "有効な単一のJSONオブジェクトを指定してください"),
+    UNKNOWN_FIELD("Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown",
+        "不明な設定項目です。指定可能な項目: policy, origin, exclude, reportUnknown"),
+    DUPLICATE_FIELD("Duplicate configuration field: {field}", "設定項目が重複しています: {field}"),
+    STRING_REQUIRED("{field} must be a string", "{field} は文字列である必要があります"),
+    TOO_LARGE("Expected a file no larger than 128 KiB", "128 KiB以下の設定ファイルを指定してください"),
+    UNREADABLE("Unable to read the configuration", "設定ファイルを読み込めません");
+
+    fun message(language: DiagnosticLanguage, field: String? = null): String =
+        language.text(english, japanese).replace("{field}", safeField(field))
+
+    private fun safeField(field: String?): String =
+        field?.takeIf { it in setOf("policy", "origin", "exclude", "reportUnknown") } ?: "?"
+}
+
+class ConfigValidationException(val problem: ConfigProblem, val field: String? = null) :
+    IllegalArgumentException(problem.message(DiagnosticLanguage.ENGLISH, field))
 
 data class InspectorConfig(
     val policy: Policy,
@@ -37,40 +62,40 @@ data class InspectorConfig(
 
         fun parse(json: String): InspectorConfig {
             val obj = parseObject(json)
-            val policyText = obj.string("policy") ?: invalid("policy is required")
+            val policyText = obj.string("policy") ?: invalid(ConfigProblem.POLICY_REQUIRED)
             val policy = try {
                 Policy.parse(policyText)
             } catch (_: IllegalArgumentException) {
-                invalid("policy must be a non-empty single CSP header value")
+                invalid(ConfigProblem.INVALID_POLICY)
             }
             val origin = obj.string("origin")?.let {
                 val uri = try {
                     URI(it)
                 } catch (_: java.net.URISyntaxException) {
-                    invalid("origin must be an HTTP(S) origin without a path")
+                    invalid(ConfigProblem.INVALID_ORIGIN)
                 }
                 checkField(uri.scheme in listOf("http", "https") && uri.host != null &&
                     uri.userInfo == null && uri.query == null && uri.fragment == null &&
                     (uri.port == -1 || uri.port in 1..65535) &&
                     (uri.path.isNullOrEmpty() || uri.path == "/"),
-                    "origin must be an HTTP(S) origin without a path")
+                    ConfigProblem.INVALID_ORIGIN)
                 uri
             }
             val excludes = obj.get("exclude")?.let { array ->
-                checkField(array.isJsonArray, "exclude must be an array of glob strings")
+                checkField(array.isJsonArray, ConfigProblem.EXCLUDE_ARRAY)
                 array.asJsonArray.map {
-                    checkField(it.isJsonPrimitive && it.asJsonPrimitive.isString, "exclude must contain strings")
+                    checkField(it.isJsonPrimitive && it.asJsonPrimitive.isString, ConfigProblem.EXCLUDE_STRING)
                     it.asString
                 }
             }.orEmpty()
             val reportUnknown = obj.get("reportUnknown")?.let {
-                checkField(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean, "reportUnknown must be boolean")
+                checkField(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean, ConfigProblem.UNKNOWN_BOOLEAN)
                 it.asBoolean
             } ?: false
             val matchers = try {
                 (defaultExcludes + excludes).map(::matcher)
             } catch (_: IllegalArgumentException) {
-                invalid("exclude contains an invalid glob pattern")
+                invalid(ConfigProblem.INVALID_GLOB)
             }
             return InspectorConfig(policy, origin, matchers, reportUnknown)
         }
@@ -80,38 +105,38 @@ data class InspectorConfig(
         private fun parseObject(json: String): JsonObject {
             try {
                 val reader = JsonReader(StringReader(json)).apply { strictness = Strictness.STRICT }
-                checkField(reader.peek() == JsonToken.BEGIN_OBJECT, "Expected a single JSON object")
+                checkField(reader.peek() == JsonToken.BEGIN_OBJECT, ConfigProblem.SINGLE_OBJECT)
                 val obj = JsonObject()
                 reader.beginObject()
                 while (reader.hasNext()) {
                     val name = reader.nextName()
-                    checkField(name in supportedFields, "Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown")
-                    checkField(!obj.has(name), "Duplicate configuration field: $name")
+                    checkField(name in supportedFields, ConfigProblem.UNKNOWN_FIELD)
+                    checkField(!obj.has(name), ConfigProblem.DUPLICATE_FIELD, name)
                     obj.add(name, JsonParser.parseReader(reader))
                 }
                 reader.endObject()
-                checkField(reader.peek() == JsonToken.END_DOCUMENT, "Expected a single JSON object")
+                checkField(reader.peek() == JsonToken.END_DOCUMENT, ConfigProblem.SINGLE_OBJECT)
                 return obj
             } catch (ex: ConfigValidationException) {
                 throw ex
             } catch (_: com.google.gson.JsonParseException) {
-                invalid("Expected a single valid JSON object")
+                invalid(ConfigProblem.MALFORMED_OBJECT)
             } catch (_: java.io.IOException) {
-                invalid("Expected a single valid JSON object")
+                invalid(ConfigProblem.MALFORMED_OBJECT)
             } catch (_: IllegalStateException) {
-                invalid("Expected a single valid JSON object")
+                invalid(ConfigProblem.MALFORMED_OBJECT)
             }
         }
 
-        private fun checkField(condition: Boolean, message: String) {
-            if (!condition) invalid(message)
+        private fun checkField(condition: Boolean, problem: ConfigProblem, field: String? = null) {
+            if (!condition) invalid(problem, field)
         }
 
-        private fun invalid(message: String): Nothing = throw ConfigValidationException(message)
+        private fun invalid(problem: ConfigProblem, field: String? = null): Nothing = throw ConfigValidationException(problem, field)
 
         private fun JsonObject.string(key: String): String? {
             val value = get(key) ?: return null
-            checkField(value.isJsonPrimitive && value.asJsonPrimitive.isString, "$key must be a string")
+            checkField(value.isJsonPrimitive && value.asJsonPrimitive.isString, ConfigProblem.STRING_REQUIRED, key)
             return value.asString
         }
     }

@@ -4,11 +4,11 @@ Experimental JetBrains plugin for identifying potential Content Security Policy 
 
 > CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
 
-## Status: 0.1.1 development prototype
+## Status: 0.1.2 development prototype
 
 [日本語の検証手順](README.ja.md)
 
-The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. In-IDE behavior and the full Gradle build are still unverified. JavaScript/TypeScript analysis is planned; template-specific integrations such as Blade are optional.
+The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. For v0.1.1, the user confirmed the Gradle build and five baseline warnings in PhpStorm. Configured-policy highlighting is still unverified in the real IDE. For v0.1.2, direct compilation and core tests passed; the full Gradle build and in-IDE settings behavior remain unverified. JavaScript/TypeScript analysis is planned; template-specific integrations such as Blade are optional.
 
 ## What it checks
 
@@ -45,6 +45,12 @@ To inspect a project, use **Code → Inspect Code** and select the Content Secur
 ```
 
 The plugin archive is produced in `build/distributions/`. It can be installed from disk through Settings → Plugins → gear icon → Install Plugin from Disk. Verify compatibility for each IDE before claiming support.
+
+## Diagnostic preferences
+
+Open **Settings → Tools → CSP Inspector**. Choose English (default) or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.
+
+Use the IDE's **Run Inspection by Name** (Content Security Policy), choose a scope and export the results from the Problems tool window. Dedicated CSP scan and report UX is planned; see [report design](docs/SCAN_REPORT.md).
 
 ## Configure a project
 

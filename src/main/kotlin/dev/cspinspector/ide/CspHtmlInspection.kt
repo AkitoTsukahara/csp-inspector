@@ -17,12 +17,22 @@ import dev.cspinspector.core.*
 import java.util.Locale
 
 class CspHtmlInspection : LocalInspectionTool() {
+    override fun getStaticDescription(): String? = if (CspPreferences.read().language == DiagnosticLanguage.JAPANESE)
+        """<html><body>設定したCSPに抵触するHTML要素を検査します。設定がない場合は厳格なCSP導入の障害候補を検出します。
+            プロジェクトルートに <code>csp-inspector.json</code> を配置してください。動的な値など判定できないケースは違反と断定しません。
+            <p>この検査はCSPの静的解析の一部であり、ブラウザ上の安全性を保証するものではありません。</p></body></html>""".trimIndent()
+        else super.getStaticDescription()
+
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         val file = holder.file
+        val preferences = CspPreferences.read()
         val config = when (val resolution = resolveConfig(file)) {
             is ConfigResolution.Valid -> resolution.config
             is ConfigResolution.Invalid -> {
-                holder.registerProblem(file, "CSP Inspector: invalid $CONFIG_FILENAME; ${resolution.reason}.",
+                val message = preferences.language.text("CSP Inspector: invalid $CONFIG_FILENAME; ",
+                    "CSP Inspector: $CONFIG_FILENAME が無効です。") +
+                    resolution.problem.message(preferences.language, resolution.field)
+                holder.registerProblem(file, message,
                     ProblemHighlightType.WEAK_WARNING)
                 return PsiElementVisitor.EMPTY_VISITOR
             }
@@ -39,16 +49,12 @@ class CspHtmlInspection : LocalInspectionTool() {
                 .any { it.localName.equals("base", true) && it.getAttribute("href") != null }
         }
 
-        fun report(element: PsiElement, decision: Decision, rule: String, label: String, nameLength: Int? = null) {
-            if (decision.verdict == Verdict.ALLOWED) return
-            if (decision.verdict == Verdict.UNKNOWN && !config.reportUnknown) return
-            val level = if (config.baseline || decision.verdict == Verdict.UNKNOWN)
+        fun report(element: PsiElement, decision: Decision, rule: CspRule, nameLength: Int? = null) {
+            val presentation = presentDiagnostic(rule, decision, config.baseline, config.reportUnknown,
+                preferences.language, preferences.emphasizeAdoption) ?: return
+            val level = if (presentation.emphasis == DiagnosticEmphasis.WEAK_WARNING)
                 ProblemHighlightType.WEAK_WARNING else ProblemHighlightType.GENERIC_ERROR_OR_WARNING
-            val message = when {
-                config.baseline -> "$rule: $label may prevent strict CSP adoption"
-                decision.verdict == Verdict.UNKNOWN -> "$rule: $label cannot be verified statically (${decision.directive})"
-                else -> "$rule: $label not allowed by ${decision.directive}"
-            }
+            val message = presentation.message
             // Highlight the opening tag name, not its entire subtree.
             if (nameLength != null && element.textLength >= nameLength + 1 && element.text.startsWith("<")) {
                 holder.registerProblem(element, message, level, TextRange(1, nameLength + 1))
@@ -65,21 +71,21 @@ class CspHtmlInspection : LocalInspectionTool() {
                 val literalNonce = nonce?.takeUnless(::isDynamic)
                 val hasNonce = "nonce" in attrs
 
-                fun inline(kind: ResourceKind, content: String?, rule: String, label: String) {
+                fun inline(kind: ResourceKind, content: String?, rule: CspRule) {
                     if (content.isNullOrBlank()) return
                     // Raw HTML block contents are not guaranteed to be the rendered bytes.
                     // Do not claim a hash mismatch from PSI text in the first release.
                     report(tag, evaluator.evaluateInline(InlineResource(kind, text = null,
                         nonce = literalNonce, hasNonce = hasNonce, dynamic = isDynamic(content))),
-                        rule, label, tag.name.length)
+                        rule, tag.name.length)
                 }
 
-                fun external(attr: XmlAttribute?, kind: ResourceKind, rule: String, label: String) {
+                fun external(attr: XmlAttribute?, kind: ResourceKind, rule: CspRule) {
                     if (config.baseline) return // no assumed URL allowlist
                     val url = attr?.value?.takeIf { it.isNotBlank() } ?: return
                     report(attr, evaluator.evaluateExternal(ExternalResource(
                         kind, url, literalNonce, hasNonce, "integrity" in attrs, baseMayDiffer,
-                        isDynamic(url) || url.contains('&') || url.contains('\\'))), rule, label)
+                        isDynamic(url) || url.contains('&') || url.contains('\\'))), rule)
                 }
 
                 for ((name, attribute) in attrs) {
@@ -88,15 +94,15 @@ class CspHtmlInspection : LocalInspectionTool() {
                     when {
                         name in EVENT_ATTRIBUTES -> report(attribute, evaluator.evaluateInline(
                             InlineResource(ResourceKind.SCRIPT_ATTRIBUTE, dynamic = isDynamic(value))),
-                            "CSP002", "Inline event handler")
+                            CspRule.INLINE_EVENT_HANDLER)
                         name == "style" -> report(attribute, evaluator.evaluateInline(
                             InlineResource(ResourceKind.STYLE_ATTRIBUTE, dynamic = isDynamic(value))),
-                            "CSP008", "Inline style attribute")
+                            CspRule.STYLE_ATTRIBUTE)
                         tagName in setOf("a", "area") && name == "href" &&
                             value.trimStart().startsWith("javascript:", ignoreCase = true) ->
                             report(attribute, evaluator.evaluateInline(
                                 InlineResource(ResourceKind.JAVASCRIPT_URL, dynamic = isDynamic(value))),
-                                "CSP003", "javascript: URL")
+                                CspRule.JAVASCRIPT_URL)
                     }
                 }
 
@@ -106,20 +112,20 @@ class CspHtmlInspection : LocalInspectionTool() {
                         // Data blocks, import maps and speculation rules are outside this subset.
                         if (type.isEmpty() || type == "module" || type.substringBefore(';') in SCRIPT_TYPES) {
                             if ("src" in attrs) external(attrs["src"], ResourceKind.SCRIPT_ELEMENT,
-                                "CSP009", "External script")
-                            else inline(ResourceKind.SCRIPT_ELEMENT, tag.value.text, "CSP001", "Inline script")
+                                CspRule.EXTERNAL_SCRIPT)
+                            else inline(ResourceKind.SCRIPT_ELEMENT, tag.value.text, CspRule.INLINE_SCRIPT)
                         }
                     }
                     "style" -> {
                         val type = attrs["type"]?.value?.trim()?.lowercase(Locale.ROOT)
                         if (type.isNullOrEmpty() || type == "text/css")
-                            inline(ResourceKind.STYLE_ELEMENT, tag.value.text, "CSP007", "Inline style block")
+                            inline(ResourceKind.STYLE_ELEMENT, tag.value.text, CspRule.INLINE_STYLE)
                     }
                     "link" -> if (attrs["rel"]?.value?.split(Regex("\\s+"))
                             ?.any { it.equals("stylesheet", true) } == true)
-                        external(attrs["href"], ResourceKind.STYLE_ELEMENT, "CSP010", "External stylesheet")
-                    "img" -> external(attrs["src"], ResourceKind.IMAGE, "CSP011", "Image URL")
-                    "iframe" -> if ("srcdoc" !in attrs) external(attrs["src"], ResourceKind.FRAME, "CSP013", "Frame URL")
+                        external(attrs["href"], ResourceKind.STYLE_ELEMENT, CspRule.EXTERNAL_STYLESHEET)
+                    "img" -> external(attrs["src"], ResourceKind.IMAGE, CspRule.IMAGE_URL)
+                    "iframe" -> if ("srcdoc" !in attrs) external(attrs["src"], ResourceKind.FRAME, CspRule.FRAME_URL)
                 }
             }
         }
@@ -127,7 +133,7 @@ class CspHtmlInspection : LocalInspectionTool() {
 
     private sealed interface ConfigResolution {
         data class Valid(val config: InspectorConfig) : ConfigResolution
-        data class Invalid(val reason: String) : ConfigResolution
+        data class Invalid(val problem: ConfigProblem, val field: String? = null) : ConfigResolution
     }
 
     private fun resolveConfig(file: PsiFile): ConfigResolution {
@@ -137,15 +143,15 @@ class CspHtmlInspection : LocalInspectionTool() {
             ?: return ConfigResolution.Valid(InspectorConfig.baseline())
         return try {
             if (config.isDirectory || config.length > 128 * 1024)
-                return ConfigResolution.Invalid("Expected a file no larger than 128 KiB")
+                return ConfigResolution.Invalid(ConfigProblem.TOO_LARGE)
             val text = PsiManager.getInstance(project).findFile(config)?.text ?: VfsUtilCore.loadText(config)
             ConfigResolution.Valid(InspectorConfig.parse(text))
         } catch (ex: com.intellij.openapi.progress.ProcessCanceledException) {
             throw ex
         } catch (ex: ConfigValidationException) {
-            ConfigResolution.Invalid(ex.message ?: "Review the configuration")
+            ConfigResolution.Invalid(ex.problem, ex.field)
         } catch (_: Exception) {
-            ConfigResolution.Invalid("Unable to read the configuration")
+            ConfigResolution.Invalid(ConfigProblem.UNREADABLE)
         }
     }
 
