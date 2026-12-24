@@ -1,0 +1,102 @@
+# CSP Inspector — 開発検証版 v0.1.1
+
+CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
+
+## Macでプラグインを試す
+
+1. **PhpStorm 2026.3.2（PS-263.9005.83）** を第一の検証対象にしています。IntelliJ IDEA 2026.1〜2026.3でも試せるように互換範囲を261〜263系に設定しています。
+2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、別途提供した検証用プラグインZIP（csp-inspector-0.1.1-SNAPSHOT.zip）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
+3. 必要に応じてIDEを再起動。
+4. リポジトリ内の `examples/` ディレクトリを独立したプロジェクトとして開く。
+5. `index.html` を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
+6. `csp-inspector.json` の policy を変え、HTMLを再度開くか Code → Inspect Code で再検査する。
+
+この検証用ZIPは本環境でKotlinソースを公式IDE SDKに対して直接コンパイルし、手動パッケージしたものです。IDE起動が環境制限で止まったため、読み込み・実際の警告表示は未検証です。不具合があればZIPをアンインストールし、IDEバージョン、idea.log内の該当エラー、再現手順を確認してください（秘密情報は共有しないでください）。
+
+## 開発用リポジトリの復元
+
+Git bundleには前回のプロトタイプと今回の互換性対応の履歴が入っています。GitHubは不要です。ダウンロード先で次を実行します。
+
+```sh
+git clone csp-inspector-0.1.1.bundle csp-inspector
+cd csp-inspector
+git remote remove origin
+git log --oneline
+```
+
+ここで削除する origin はローカルのbundleを指すリモート設定です。ファイルや履歴は削除されません。将来GitHubを使う場合は、空の非公開リポジトリを作成してから、そのURLを origin として追加できます。公開前にライセンスと作者表記を確認してください。
+
+## 開発環境の起動
+
+JDK 21をインストールして、リポジトリのルートで以下を実行します。Gradle Wrapperを同梱しているので通常はGradleの手動インストールは不要です。
+
+```sh
+./gradlew test
+./gradlew runIde
+```
+
+`runIde` は互換範囲の下限に合わせた IntelliJ IDEA 2026.1 を別インスタンスで起動します。PhpStormでの検証には上記のZIPを使用します。サンプルプロジェクトをそこで開くと検証できます。初回はGradle、SDK等のダウンロードが必要です。
+
+```sh
+./gradlew buildPlugin
+./gradlew verifyPlugin
+```
+
+通常のGradleビルドは当環境ではネットワーク制約のため未完了です。上記コマンドをローカルで検証してください。
+
+## 検証対象
+
+| 対象 | 期待される結果（examples の設定使用時） |
+|---|---|
+| インラインscript | CSP001 |
+| onclick | CSP002 |
+| javascript: URL | CSP003 |
+| インラインstyleブロック | CSP007 |
+| style属性 | CSP008 |
+| 許可されていない外部script | CSP009 |
+| 許可されていない外部画像 | CSP011 |
+| 許可されていないiframe | CSP013 |
+| 同一オリジンのscript・CSS | 警告なし |
+| application/jsonデータscript | 警告なし |
+
+期待値は実際のIDEでの動作確認結果ではありません。CSPを取得できないプロジェクトでは厳格なCSP導入の障害候補のみを弱い警告として検出します。
+
+## 設定連動を確認する
+
+最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になる想定です。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
+
+## 結果の読み方
+
+- ALLOWED：設定された単一ポリシーと、対応する静的解析範囲内で許可
+- BLOCKED：設定されたポリシーの対応範囲内では拒否
+- UNKNOWN：動的な値、未対応のソース式、nonce/hash、strict-dynamic 等により判定できない
+
+UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やアプリケーション全体の安全性を保証するものではありません。
+
+## 検証状況
+
+- Kotlinによるコアのコンパイル：成功
+- コアのJUnitテスト（ポリシー判定と設定ファイル）：26件成功
+- IntelliJ IDEA 2026.1 Build IU-261.22158.277の実SDKに対するプラグインコードのコンパイル：成功
+- PhpStorm 2026.3.2 Build PS-263.9005.83 の実SDKでも同じソースのコンパイルに成功
+- 検証用ZIPは互換範囲の下限に合わせてIDEA 261でコンパイルしたクラスを収録
+- 両IDEのランタイムとライブラリを使用したInspectionクラスの生成、短縮名の照合、サンプル設定の解析に成功。IDEのプラグインマネージャーでの読み込みは未確認
+- Gradleによる正式ビルド・Plugin Verifier：未確認（依存関係取得制限）
+- JetBrains IDEの起動・Inspection実行・fixtureテスト：未確認（環境のソケット制限）
+
+## 次のステップ
+
+1. PhpStorm 2026.3.2とIntelliJ IDEAでインストールと警告表示を確認。
+2. Gradleによる正式ビルド・fixtureテストを成功させる。
+3. Bladeの構文対応とWebStormの動作検証。
+4. JavaScriptのeval・Function等を検出。
+5. 誤検知と判定不能を減らし、設定変更への追従、プロジェクト診断を検証。
+6. OSSライセンス（MITを候補）と公開先を決める。
+
+仕様の詳細と制約は `README.md`、`docs/DEVELOPMENT.md` を参照してください。
+
+## 仕様・今後の開発
+
+- [製品仕様](docs/SPEC.md)
+- [ロードマップ・タスクの受け入れ条件](docs/ROADMAP.md)
+- [エージェント共通の開発ルール](AGENTS.md)

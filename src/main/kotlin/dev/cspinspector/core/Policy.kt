@@ -1,0 +1,207 @@
+package dev.cspinspector.core
+
+import java.net.URI
+import java.security.MessageDigest
+import java.util.Base64
+import java.util.Locale
+
+enum class Verdict { ALLOWED, BLOCKED, UNKNOWN }
+
+enum class ResourceKind(val fallback: List<String>) {
+    SCRIPT_ELEMENT(listOf("script-src-elem", "script-src", "default-src")),
+    SCRIPT_ATTRIBUTE(listOf("script-src-attr", "script-src", "default-src")),
+    STYLE_ELEMENT(listOf("style-src-elem", "style-src", "default-src")),
+    STYLE_ATTRIBUTE(listOf("style-src-attr", "style-src", "default-src")),
+    JAVASCRIPT_URL(listOf("script-src-elem", "script-src", "default-src")),
+    EVAL(listOf("script-src", "default-src")),
+    IMAGE(listOf("img-src", "default-src")),
+    FRAME(listOf("frame-src", "child-src", "default-src")),
+    CONNECT(listOf("connect-src", "default-src"));
+
+    val isAttribute: Boolean
+        get() = this == SCRIPT_ATTRIBUTE || this == STYLE_ATTRIBUTE || this == JAVASCRIPT_URL
+    val isScript: Boolean
+        get() = this == SCRIPT_ELEMENT || this == SCRIPT_ATTRIBUTE || this == JAVASCRIPT_URL || this == EVAL
+}
+
+data class Decision(val verdict: Verdict, val directive: String?, val reason: String)
+data class Directive(val name: String, val sources: List<String>)
+
+/** Single serialized CSP policy. First occurrence of a directive wins. */
+class Policy private constructor(val directives: Map<String, Directive>) {
+    fun effective(kind: ResourceKind): Directive? =
+        kind.fallback.firstNotNullOfOrNull { directives[it] }
+
+    companion object {
+        private val directiveName = Regex("[A-Za-z][A-Za-z0-9-]*")
+        fun parse(input: String): Policy {
+            require(input.isNotBlank()) { "policy must not be empty" }
+            require(',' !in input) { "Multiple policies (or commas in sources) are not supported" }
+            require(input.none { it == '\u0000' }) { "Unexpected NUL in policy" }
+            val result = linkedMapOf<String, Directive>()
+            for (part in input.split(';')) {
+                val pieces = part.trim().split(Regex("[ \\t\\n\\r\\u000C]+")).filter { it.isNotEmpty() }
+                if (pieces.isEmpty()) continue
+                require(directiveName.matches(pieces[0])) { "Invalid CSP directive name" }
+                val name = pieces[0].lowercase(Locale.ROOT)
+                result.putIfAbsent(name, Directive(name, pieces.drop(1)))
+            }
+            require(result.isNotEmpty()) { "policy must contain a directive" }
+            return Policy(result.toMap())
+        }
+    }
+}
+
+data class InlineResource(
+    val kind: ResourceKind,
+    /** Exact rendered text only; null if not known. */
+    val text: String? = null,
+    /** Literal nonce only; null if absent or dynamically generated. */
+    val nonce: String? = null,
+    val hasNonce: Boolean = nonce != null,
+    val dynamic: Boolean = false
+)
+
+data class ExternalResource(
+    val kind: ResourceKind,
+    val url: String,
+    val nonce: String? = null,
+    val hasNonce: Boolean = nonce != null,
+    val hasIntegrity: Boolean = false,
+    val baseMayDiffer: Boolean = false,
+    val dynamic: Boolean = false
+)
+
+/**
+ * Conservative CSP3 subset. An unsupported possibility is UNKNOWN, not BLOCKED.
+ * No network, no IDE APIs, no claim to emulate a browser.
+ */
+class PolicyEvaluator(private val policy: Policy, private val origin: URI? = null) {
+    private val noncePattern = Regex("^'nonce-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
+    private val hashPattern = Regex("^'(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
+    private val schemePattern = Regex("^[A-Za-z][A-Za-z0-9+.-]*:$")
+    private val exactHost = Regex("^(https?://)?([A-Za-z0-9.-]+)(?::([0-9]+))?/?$", RegexOption.IGNORE_CASE)
+
+    private fun result(d: Directive?, v: Verdict, reason: String) = Decision(v, d?.name, reason)
+    private fun unrestricted() = result(null, Verdict.ALLOWED, "No applicable fetch directive")
+    private fun Directive.has(keyword: String) = sources.any { it.equals(keyword, ignoreCase = true) }
+    private fun Directive.nonces() = sources.mapNotNull { noncePattern.matchEntire(it)?.groupValues?.get(1) }
+    private fun Directive.hashes() = sources.mapNotNull { hashPattern.matchEntire(it) }
+
+    fun evaluateInline(resource: InlineResource): Decision {
+        val directive = policy.effective(resource.kind) ?: return unrestricted()
+        val nonces = directive.nonces()
+        val hashes = directive.hashes()
+        if (resource.kind == ResourceKind.EVAL) {
+            return if (directive.has("'unsafe-eval'"))
+                result(directive, Verdict.ALLOWED, "JavaScript string evaluation is allowed")
+            else result(directive, Verdict.BLOCKED, "JavaScript string evaluation is not allowed")
+        }
+        val strictDynamic = resource.kind.isScript && directive.has("'strict-dynamic'")
+        // Nonces never authorize style attributes, inline handlers, or javascript: URLs.
+        if (!resource.kind.isAttribute && nonces.isNotEmpty() && resource.nonce in nonces)
+            return result(directive, Verdict.ALLOWED, "Nonce matches the configured policy")
+        val hashesApplicable = !resource.kind.isAttribute || directive.has("'unsafe-hashes'")
+        if (hashesApplicable && hashes.isNotEmpty() && resource.text != null && !resource.dynamic &&
+            hashes.any { matchesHash(it, resource.text) })
+            return result(directive, Verdict.ALLOWED, "Hash matches the configured policy")
+        // CSP3 ignores unsafe-inline when nonce/hash sources or strict-dynamic are present.
+        if (directive.has("'unsafe-inline'") && nonces.isEmpty() && hashes.isEmpty() && !strictDynamic)
+            return result(directive, Verdict.ALLOWED, "Inline execution/style is allowed by policy")
+        if (!resource.kind.isAttribute && resource.hasNonce && (resource.nonce == null || resource.dynamic) && nonces.isNotEmpty())
+            return result(directive, Verdict.UNKNOWN, "Runtime nonce cannot be checked statically")
+        if (hashesApplicable && hashes.isNotEmpty() && (resource.text == null || resource.dynamic))
+            return result(directive, Verdict.UNKNOWN, "Rendered text is needed to check a hash")
+        if (resource.dynamic)
+            return result(directive, Verdict.UNKNOWN, "Template output cannot be checked statically")
+        if (strictDynamic)
+            return result(directive, Verdict.UNKNOWN, "strict-dynamic requires contextual script evaluation")
+        if (directive.has("'report-sample'") && resource.text == null && directive.sources.size == 1)
+            return result(directive, Verdict.BLOCKED, "No inline source is authorized")
+        return result(directive, Verdict.BLOCKED, "Inline execution/style is not authorized by the policy")
+    }
+
+    fun evaluateExternal(resource: ExternalResource): Decision {
+        val directive = policy.effective(resource.kind) ?: return unrestricted()
+        if (resource.dynamic)
+            return result(directive, Verdict.UNKNOWN, "URL is generated at runtime")
+        val nonces = directive.nonces()
+        if (resource.kind == ResourceKind.SCRIPT_ELEMENT && resource.nonce in nonces)
+            return result(directive, Verdict.ALLOWED, "Script nonce matches the configured policy")
+        if (resource.hasNonce && nonces.isNotEmpty())
+            return result(directive, Verdict.UNKNOWN, "Nonce authorization depends on the rendered element")
+        if (resource.kind == ResourceKind.SCRIPT_ELEMENT && directive.has("'strict-dynamic'"))
+            return result(directive, Verdict.UNKNOWN, "strict-dynamic needs the script trust chain")
+        if (resource.hasIntegrity && directive.hashes().isNotEmpty() && resource.kind == ResourceKind.SCRIPT_ELEMENT)
+            return result(directive, Verdict.UNKNOWN, "Integrity metadata needs contextual hash evaluation")
+
+        val raw = runCatching { URI(resource.url.trim()) }.getOrNull()
+            ?: return result(directive, Verdict.UNKNOWN, "URL is not a supported static URI")
+        if (!raw.isAbsolute && (origin == null || resource.baseMayDiffer))
+            return result(directive, Verdict.UNKNOWN, "Relative URL requires the document origin/base URL")
+        val url = if (raw.isAbsolute) raw else origin!!.resolve(raw)
+        if (url.scheme.lowercase(Locale.ROOT) in setOf("http", "https", "ws", "wss") && url.host == null)
+            return result(directive, Verdict.UNKNOWN, "URL host needs browser-specific normalization")
+        if (url.scheme.equals("javascript", true))
+            return result(directive, Verdict.UNKNOWN, "javascript: navigation requires an inline check")
+        if (url.scheme.equals("blob", true) || url.scheme.equals("filesystem", true))
+            return result(directive, Verdict.UNKNOWN, "Object URL origin is determined at runtime")
+        val outcomes = directive.sources.map { matchSource(it, url) }
+        return when {
+            Verdict.ALLOWED in outcomes -> result(directive, Verdict.ALLOWED, "URL matches a source expression")
+            Verdict.UNKNOWN in outcomes -> result(directive, Verdict.UNKNOWN, "A source expression requires additional context")
+            else -> result(directive, Verdict.BLOCKED, "URL does not match the configured sources")
+        }
+    }
+
+    private fun matchSource(source: String, url: URI): Verdict {
+        val src = source.lowercase(Locale.ROOT)
+        val scheme = url.scheme?.lowercase(Locale.ROOT) ?: return Verdict.UNKNOWN
+        if (src == "'self'") {
+            val base = origin ?: return Verdict.UNKNOWN
+            if (base.host == null || url.host == null) return Verdict.BLOCKED
+            if (!base.host.equals(url.host, true)) return Verdict.BLOCKED
+            if (base.scheme.equals(scheme, true) && port(base) == port(url)) return Verdict.ALLOWED
+            // Upgrade/WebSocket and nonstandard-port cases are deliberately conservative.
+            return Verdict.UNKNOWN
+        }
+        if (src == "*") return if (scheme == "http" || scheme == "https") Verdict.ALLOWED else Verdict.UNKNOWN
+        if (src in setOf("'none'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'",
+                "'unsafe-hashes'", "'report-sample'", "'strict-dynamic'", "'inline-speculation-rules'") ||
+            noncePattern.matches(source) || hashPattern.matches(source)) return Verdict.BLOCKED
+        if (schemePattern.matches(source)) {
+            val expected = src.dropLast(1)
+            return if (expected == scheme || expected == "http" && scheme == "https" ||
+                expected == "ws" && scheme == "wss") Verdict.ALLOWED
+            else if (expected == "ws" || expected == "wss") Verdict.UNKNOWN else Verdict.BLOCKED
+        }
+        val host = exactHost.matchEntire(source) ?: return Verdict.UNKNOWN
+        if (url.host == null) return Verdict.BLOCKED
+        if (!host.groupValues[2].equals(url.host, true)) return Verdict.BLOCKED
+        val expectedScheme = host.groupValues[1].removeSuffix("://").ifEmpty { origin?.scheme ?: return Verdict.UNKNOWN }
+        if (!expectedScheme.equals(scheme, true)) {
+            if (expectedScheme.equals("http", true) && scheme == "https") return Verdict.UNKNOWN
+            return Verdict.BLOCKED
+        }
+        val portText = host.groupValues[3]
+        val expectedPort = if (portText.isEmpty()) defaultPort(scheme) else portText.toIntOrNull() ?: return Verdict.UNKNOWN
+        return if (port(url) == expectedPort) Verdict.ALLOWED else Verdict.BLOCKED
+    }
+
+    private fun port(uri: URI): Int = if (uri.port != -1) uri.port else defaultPort(uri.scheme)
+    private fun defaultPort(scheme: String?): Int = when (scheme?.lowercase(Locale.ROOT)) {
+        "http", "ws" -> 80
+        "https", "wss" -> 443
+        else -> -1
+    }
+
+    private fun matchesHash(match: MatchResult, text: String): Boolean {
+        val algorithm = match.groupValues[1].uppercase(Locale.ROOT).replace("SHA", "SHA-")
+        val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
+        val actual = MessageDigest.getInstance(algorithm).digest(normalized.toByteArray(Charsets.UTF_8))
+        val expected = runCatching {
+            Base64.getDecoder().decode(match.groupValues[2].replace('-', '+').replace('_', '/'))
+        }.getOrNull() ?: return false
+        return MessageDigest.isEqual(actual, expected)
+    }
+}

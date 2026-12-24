@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>CSP Inspector test page</title>
+    <link rel="stylesheet" href="/app.css">
+    <style>body { color: red; }</style>
+    <script>console.log("inline")</script>
+    <script src="https://cdn.example.invalid/app.js"></script>
+    <script type="application/json">{"data": true}</script>
+    <script src="/app.js"></script>
+</head>
+<body>
+    <button onclick="save()">Save</button>
+    <p style="color: red">Warning</p>
+    <a href="javascript:void(0)">Example</a>
+    <img src="https://images.example.invalid/sample.png" alt="">
+    <iframe src="https://other.example.invalid/"></iframe>
+    <p>Ordinary content</p>
+</body>
+</html>

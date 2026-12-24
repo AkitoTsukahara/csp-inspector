@@ -1,0 +1,33 @@
+import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+
+plugins {
+    kotlin("jvm") version "2.3.0"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
+}
+group = "dev.cspinspector"
+version = "0.1.1-SNAPSHOT"
+
+repositories {
+    mavenCentral()
+    intellijPlatform { defaultRepositories() }
+}
+dependencies {
+    implementation("com.google.code.gson:gson:2.13.2")
+    testImplementation("junit:junit:4.13.2")
+    intellijPlatform {
+        intellijIdea("2026.1")
+        testFramework(TestFrameworkType.Platform)
+    }
+}
+kotlin { jvmToolchain(21) }
+intellijPlatform {
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = "261"
+            untilBuild = "263.*"
+        }
+    }
+}
+tasks.test {
+    useJUnit()
+}
