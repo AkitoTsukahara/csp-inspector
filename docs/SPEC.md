@@ -4,7 +4,7 @@
 
 CSP（Content Security Policy）を設定したWebアプリケーションで、HTMLや将来的にはテンプレート・JavaScriptの編集時に、ポリシーに抵触する候補を発見する。CSP導入前のプロジェクトでも、厳格なポリシー導入の障害となる候補を見つけられるようにする。
 
-最初の利用者は、PhpStormを利用するPHP/Webアプリケーション開発者。JetBrains IDEの標準Inspectionを活用し、コードレビューやブラウザでの検証より前に改善に着手できることを目指す。
+対象は、特定のフレームワークやサーバーサイド言語に依存しないWebアプリケーション開発者。PhpStormは第一の実機検証対象であり、製品の対象をPHPやLaravelに限定するものではない。JetBrains IDEの標準Inspectionを活用し、コードレビューやブラウザでの検証より前に改善に着手できることを目指す。
 
 ## 利用の流れ
 
@@ -26,7 +26,7 @@ CSP（Content Security Policy）を設定したWebアプリケーションで、
 | IntelliJ IDEA | 2026.1（261、SDKビルド基準）、利用可能なバージョンで手動検証 |
 | ポリシー入力 | 単一のCSPヘッダー値を持つJSON設定 |
 | 診断表示 | 標準Inspectionのハイライト、問題一覧 |
-| 将来拡張 | Blade、JavaScript/TypeScript、設定の診断 |
+| 将来拡張 | JavaScript/TypeScript、設定の診断、CSS関連の検査を優先。Blade等のテンプレート対応は任意の拡張 |
 | データ処理 | ローカルのみ。コード・ポリシーの送信なし |
 | 収益化 | 対象外。無料公開を想定。ライセンス未確定 |
 
