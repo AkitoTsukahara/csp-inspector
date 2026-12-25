@@ -22,7 +22,7 @@ class CspHtmlInspection : LocalInspectionTool() {
         val config = when (val resolution = resolveConfig(file)) {
             is ConfigResolution.Valid -> resolution.config
             is ConfigResolution.Invalid -> {
-                holder.registerProblem(file, "CSP Inspector: invalid $CONFIG_FILENAME; review the configuration.",
+                holder.registerProblem(file, "CSP Inspector: invalid $CONFIG_FILENAME; ${resolution.reason}.",
                     ProblemHighlightType.WEAK_WARNING)
                 return PsiElementVisitor.EMPTY_VISITOR
             }
@@ -127,7 +127,7 @@ class CspHtmlInspection : LocalInspectionTool() {
 
     private sealed interface ConfigResolution {
         data class Valid(val config: InspectorConfig) : ConfigResolution
-        data object Invalid : ConfigResolution
+        data class Invalid(val reason: String) : ConfigResolution
     }
 
     private fun resolveConfig(file: PsiFile): ConfigResolution {
@@ -136,13 +136,16 @@ class CspHtmlInspection : LocalInspectionTool() {
         val config = LocalFileSystem.getInstance().findFileByPath(root.trimEnd('/') + "/" + CONFIG_FILENAME)
             ?: return ConfigResolution.Valid(InspectorConfig.baseline())
         return try {
-            require(!config.isDirectory && config.length <= 128 * 1024) { "Invalid config file" }
+            if (config.isDirectory || config.length > 128 * 1024)
+                return ConfigResolution.Invalid("Expected a file no larger than 128 KiB")
             val text = PsiManager.getInstance(project).findFile(config)?.text ?: VfsUtilCore.loadText(config)
             ConfigResolution.Valid(InspectorConfig.parse(text))
         } catch (ex: com.intellij.openapi.progress.ProcessCanceledException) {
             throw ex
+        } catch (ex: ConfigValidationException) {
+            ConfigResolution.Invalid(ex.message ?: "Review the configuration")
         } catch (_: Exception) {
-            ConfigResolution.Invalid
+            ConfigResolution.Invalid("Unable to read the configuration")
         }
     }
 
