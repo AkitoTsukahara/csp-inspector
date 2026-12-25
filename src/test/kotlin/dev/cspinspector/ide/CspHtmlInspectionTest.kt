@@ -2,7 +2,7 @@ package dev.cspinspector.ide
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.lang.annotation.HighlightSeverity
-import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.DiagnosticLanguagePreference
 
 class CspHtmlInspectionTest : BasePlatformTestCase() {
     fun testBaselineWarnsAboutHandlerButNotDataScript() {
@@ -26,7 +26,7 @@ class CspHtmlInspectionTest : BasePlatformTestCase() {
     fun testJapaneseAndOptInWarningEmphasis() {
         val previous = CspPreferences.read()
         try {
-            CspPreferences.write(CspPreferences(DiagnosticLanguage.JAPANESE, emphasizeAdoption = true))
+            CspPreferences.write(CspPreferences(DiagnosticLanguagePreference.JAPANESE, emphasizeAdoption = true))
             myFixture.enableInspections(CspHtmlInspection())
             myFixture.configureByText("index.html", "<html><body><button onclick=\"save()\">Save</button></body></html>")
             val info = myFixture.doHighlighting().single { it.description?.startsWith("CSP002:") == true }

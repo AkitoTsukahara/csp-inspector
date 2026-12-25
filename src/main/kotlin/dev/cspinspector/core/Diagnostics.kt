@@ -1,14 +1,29 @@
 package dev.cspinspector.core
 
+import java.util.Locale
+
 enum class DiagnosticLanguage(private val display: String) {
     ENGLISH("English"), JAPANESE("日本語");
 
     override fun toString(): String = display
     fun text(english: String, japanese: String): String = if (this == JAPANESE) japanese else english
+}
+
+enum class DiagnosticLanguagePreference(private val display: String) {
+    IDE("Follow IDE language / IDEの言語に従う"), ENGLISH("English"), JAPANESE("日本語");
+
+    override fun toString(): String = display
+
+    fun resolve(ideLocale: Locale): DiagnosticLanguage = when (this) {
+        IDE -> if (ideLocale.language == Locale.JAPANESE.language) DiagnosticLanguage.JAPANESE
+               else DiagnosticLanguage.ENGLISH
+        ENGLISH -> DiagnosticLanguage.ENGLISH
+        JAPANESE -> DiagnosticLanguage.JAPANESE
+    }
 
     companion object {
-        fun fromStored(value: String?): DiagnosticLanguage =
-            entries.firstOrNull { it.name == value } ?: ENGLISH
+        fun fromStored(value: String?): DiagnosticLanguagePreference =
+            entries.firstOrNull { it.name == value } ?: IDE
     }
 }
 

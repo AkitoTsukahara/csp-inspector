@@ -4,7 +4,7 @@ Experimental JetBrains plugin for identifying potential Content Security Policy 
 
 > CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
 
-## Status: 0.1.3 development prototype
+## Status: 0.1.4 development prototype
 
 [日本語の検証手順](README.ja.md)
 
@@ -54,13 +54,13 @@ From Terminal.app or another terminal that is not hosted by the target IDE, run:
 scripts/install-local-plugin.sh
 ```
 
-The script runs tests and `buildPlugin`, validates the generated archive's plugin ID, version and IDE build range, asks a running PhpStorm to quit normally, backs up only the existing CSP Inspector plugin under `build/local-plugin-backups/`, installs the new files, restarts PhpStorm and confirms the loaded version in `idea.log`. It never uses `sudo` or force-quits the IDE. If a save dialog keeps PhpStorm open, it stops before changing plugin files. Use `--dry-run` to perform build and validation only.
+The script runs tests and `buildPlugin`, validates the generated archive's plugin ID, version and IDE build range, asks a running PhpStorm to quit normally, backs up the existing CSP Inspector plugin under `.local-plugin-backups/`, installs the new files, restarts PhpStorm and confirms the loaded version in `idea.log`. If a save dialog keeps PhpStorm open, the script stops before changing plugin files. Use `--dry-run` to perform build and validation only. To restore a backup, quit the IDE, move the current CSP Inspector folder out of the plugins directory, move the printed backup folder back to its original location, then launch the IDE.
 
 IntelliJ IDEA can be selected with `--ide idea`; use `--app PATH` or `--plugins-dir PATH` for nonstandard installations. Run `scripts/install-local-plugin.sh --help` for all options. The plugins directory follows JetBrains' [documented macOS location](https://www.jetbrains.com/help/phpstorm/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html) and honors `idea.plugins.path` when it is set in the application or IDE configuration properties.
 
 ## Diagnostic preferences
 
-Open **Settings → Tools → CSP Inspector**. Choose English (default) or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.
+Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE display language by default, with English as the fallback for unsupported languages. You can explicitly select English or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.
 
 Use the IDE's **Run Inspection by Name** (Content Security Policy), choose a scope and export the results from the Problems tool window. Dedicated CSP scan and report UX is planned; see [report design](docs/SCAN_REPORT.md).
 

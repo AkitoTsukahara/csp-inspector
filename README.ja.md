@@ -1,4 +1,4 @@
-# CSP Inspector — 開発検証版 v0.1.3
+# CSP Inspector — 開発検証版 v0.1.4
 
 CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。特定の言語・フレームワークには特化せず、Web開発全般を対象とします。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
 
@@ -52,7 +52,7 @@ v0.1.1のGradleビルドはユーザーのMacで成功しました。v0.1.3はJD
 scripts/install-local-plugin.sh
 ```
 
-テスト、`buildPlugin`、生成ZIPのプラグインID・バージョン・対応IDE build範囲の検証、既存CSP Inspectorのバックアップ、インストール、PhpStormの再起動、`idea.log`でのロード確認を一度に行います。`sudo`や強制終了は使用しません。PhpStormに未保存内容の確認画面が残って正常終了しない場合、プラグインファイルを変更する前に中止します。バックアップはGit管理外の`build/local-plugin-backups/`に保存されます。
+テスト、`buildPlugin`、生成ZIPのプラグインID・バージョン・対応IDE build範囲の検証、既存CSP Inspectorのバックアップ、インストール、PhpStormの再起動、`idea.log`でのロード確認を一度に行います。PhpStormに未保存内容の確認画面が残って正常終了しない場合、プラグインファイルを変更する前に中止します。バックアップはGit管理外の`.local-plugin-backups/`に保存されます。復元する場合はIDEを終了し、現在のCSP Inspectorフォルダをプラグインディレクトリの外に移動し、表示されたバックアップフォルダを元の位置に戻してからIDEを起動します。
 
 変更を加えずに確認するには`--dry-run`、IntelliJ IDEAを対象にするには`--ide idea`を指定します。標準外の構成には`--app PATH`または`--plugins-dir PATH`を利用できます。全オプションは`scripts/install-local-plugin.sh --help`で確認できます。
 
@@ -118,9 +118,9 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 - [ロードマップ・タスクの受け入れ条件](docs/ROADMAP.md)
 - [エージェント共通の開発ルール](AGENTS.md)
 
-## 診断の言語と表示（v0.1.2）
+## 診断の言語と表示
 
-Settings → Tools → CSP Inspector で English / 日本語を選択できます。「CSP導入候補を強調する」を有効にすると、設定未検出時の導入候補も通常の警告として表示します。設定済みCSPに対する違反とは区別し、UNKNOWNは弱い警告のままです。なお、v0.1.2の実IDE動作は未確認です。
+Settings → Tools → CSP Inspector で診断の言語を選択できます。既定ではIDEの表示言語に従い、未対応言語の場合は英語で表示します。English / 日本語の明示指定も可能です。「CSP導入候補を強調する」を有効にすると、設定未検出時の導入候補も通常の警告として表示します。設定済みCSPに対する違反とは区別し、UNKNOWNは弱い警告のままです。
 
 v0.1.2以前は `examples/` を独立したプロジェクトとして開く必要がありました。v0.1.3では親のリポジトリを開いた場合も同じサンプル設定が選ばれ、警告8件を期待します。
 

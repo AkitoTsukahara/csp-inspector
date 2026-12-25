@@ -1,5 +1,6 @@
 package dev.cspinspector.ide
 
+import com.intellij.DynamicBundle
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.options.Configurable
@@ -8,13 +9,15 @@ import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
-import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.DiagnosticLanguagePreference
 import javax.swing.JComponent
 
 data class CspPreferences(
-    val language: DiagnosticLanguage = DiagnosticLanguage.ENGLISH,
+    val languagePreference: DiagnosticLanguagePreference = DiagnosticLanguagePreference.IDE,
     val emphasizeAdoption: Boolean = false
 ) {
+    fun diagnosticLanguage() = languagePreference.resolve(DynamicBundle.getLocale())
+
     companion object {
         private const val LANGUAGE_KEY = "dev.cspinspector.language"
         private const val EMPHASIS_KEY = "dev.cspinspector.emphasizeAdoption"
@@ -22,14 +25,14 @@ data class CspPreferences(
         fun read(): CspPreferences {
             val properties = PropertiesComponent.getInstance()
             return CspPreferences(
-                DiagnosticLanguage.fromStored(properties.getValue(LANGUAGE_KEY)),
+                DiagnosticLanguagePreference.fromStored(properties.getValue(LANGUAGE_KEY)),
                 properties.getBoolean(EMPHASIS_KEY, false)
             )
         }
 
         fun write(value: CspPreferences) {
             val properties = PropertiesComponent.getInstance()
-            properties.setValue(LANGUAGE_KEY, value.language.name, DiagnosticLanguage.ENGLISH.name)
+            properties.setValue(LANGUAGE_KEY, value.languagePreference.name, DiagnosticLanguagePreference.IDE.name)
             properties.setValue(EMPHASIS_KEY, value.emphasizeAdoption, false)
         }
     }
@@ -37,15 +40,15 @@ data class CspPreferences(
 
 /** Application-level preferences, independent of the project's checked-in CSP policy. */
 class CspPreferencesConfigurable : Configurable {
-    private var language: ComboBox<DiagnosticLanguage>? = null
+    private var language: ComboBox<DiagnosticLanguagePreference>? = null
     private var emphasizeAdoption: JBCheckBox? = null
 
     override fun getDisplayName(): String = "CSP Inspector"
 
     override fun createComponent(): JComponent {
         val current = CspPreferences.read()
-        val languageSelector = ComboBox(DiagnosticLanguage.entries.toTypedArray()).apply {
-            selectedItem = current.language
+        val languageSelector = ComboBox(DiagnosticLanguagePreference.entries.toTypedArray()).apply {
+            selectedItem = current.languagePreference
         }
         val emphasisSelector = JBCheckBox(
             "Emphasize adoption candidates / CSP導入候補を強調する",
@@ -62,7 +65,7 @@ class CspPreferencesConfigurable : Configurable {
     }
 
     private fun selectedPreferences(): CspPreferences? {
-        val selectedLanguage = language?.selectedItem as? DiagnosticLanguage ?: return null
+        val selectedLanguage = language?.selectedItem as? DiagnosticLanguagePreference ?: return null
         return CspPreferences(selectedLanguage, emphasizeAdoption?.isSelected ?: return null)
     }
 
@@ -80,7 +83,7 @@ class CspPreferencesConfigurable : Configurable {
 
     override fun reset() {
         val current = CspPreferences.read()
-        language?.selectedItem = current.language
+        language?.selectedItem = current.languagePreference
         emphasizeAdoption?.isSelected = current.emphasizeAdoption
     }
 

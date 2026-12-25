@@ -2,6 +2,7 @@ package dev.cspinspector.core
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.Locale
 
 class DiagnosticsTest {
     private val blocked = Decision(Verdict.BLOCKED, "script-src", "blocked")
@@ -39,10 +40,26 @@ class DiagnosticsTest {
         }
     }
 
-    @Test fun unknownPreferenceFallsBackToEnglish() {
-        assertEquals(DiagnosticLanguage.ENGLISH, DiagnosticLanguage.fromStored(null))
-        assertEquals(DiagnosticLanguage.ENGLISH, DiagnosticLanguage.fromStored("unsupported"))
-        assertEquals(DiagnosticLanguage.JAPANESE, DiagnosticLanguage.fromStored("JAPANESE"))
+    @Test fun missingAndUnknownPreferencesFollowIdeLanguage() {
+        assertEquals(DiagnosticLanguagePreference.IDE, DiagnosticLanguagePreference.fromStored(null))
+        assertEquals(DiagnosticLanguagePreference.IDE, DiagnosticLanguagePreference.fromStored("unsupported"))
+    }
+
+    @Test fun followsJapaneseIdeLanguageIncludingRegionalVariants() {
+        val preference = DiagnosticLanguagePreference.IDE
+        assertEquals(DiagnosticLanguage.JAPANESE, preference.resolve(Locale.JAPANESE))
+        assertEquals(DiagnosticLanguage.JAPANESE, preference.resolve(Locale.JAPAN))
+    }
+
+    @Test fun fallsBackToEnglishForOtherIdeLanguages() {
+        for (locale in listOf(Locale.US, Locale.KOREAN, Locale.ROOT)) {
+            assertEquals(DiagnosticLanguage.ENGLISH, DiagnosticLanguagePreference.IDE.resolve(locale))
+        }
+    }
+
+    @Test fun explicitOverridesFromOlderVersionsTakePrecedence() {
+        assertEquals(DiagnosticLanguage.ENGLISH, DiagnosticLanguagePreference.fromStored("ENGLISH").resolve(Locale.JAPAN))
+        assertEquals(DiagnosticLanguage.JAPANESE, DiagnosticLanguagePreference.fromStored("JAPANESE").resolve(Locale.US))
     }
 
     @Test fun localizedConfigErrorUsesSafeFieldOnly() {

@@ -60,4 +60,16 @@ assert_equals "$HOME/custom/plugins" \
 assert_equals "$HOME/config/plugins" \
     "$(expand_ide_path '${idea.config.path}/plugins' "$HOME/config")" "config path expansion"
 
+fixture_log="$self_test_dir/idea.log"
+printf '%s\n' 'INFO - Loaded custom plugins: CSP Inspector (dev.cspinspector, 0.1.4-SNAPSHOT)' >"$fixture_log"
+log_identity="$(stat -f '%d:%i' "$fixture_log")"
+if runtime_load_logged "$fixture_log" 0.1.4-SNAPSHOT 2 "$log_identity"; then
+    fail "entries from before the restart cannot confirm a load"
+fi
+printf '%s\n' 'INFO - Loaded custom plugins: CSP Inspector (dev.cspinspector, 0.1.4-SNAPSHOT)' >>"$fixture_log"
+runtime_load_logged "$fixture_log" 0.1.4-SNAPSHOT 2 "$log_identity" || fail "new load should be detected"
+if runtime_load_logged "$fixture_log" 0.1.3-SNAPSHOT 2 "$log_identity"; then
+    fail "unexpected loaded version was accepted"
+fi
+
 printf 'Installer self-tests passed.\n'

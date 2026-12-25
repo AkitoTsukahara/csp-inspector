@@ -2,6 +2,7 @@
 .intellijPlatform/
 .idea/
 build/
+/.local-plugin-backups/
 out/
 *.iml
 .DS_Store

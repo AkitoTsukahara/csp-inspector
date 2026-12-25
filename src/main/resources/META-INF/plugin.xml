@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.cspinspector</id>
     <name>CSP Inspector</name>
-    <version>0.1.3-SNAPSHOT</version>
+    <version>0.1.4-SNAPSHOT</version>
     <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[

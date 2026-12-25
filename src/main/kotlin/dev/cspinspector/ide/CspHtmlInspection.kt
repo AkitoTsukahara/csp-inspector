@@ -19,7 +19,7 @@ import java.nio.file.Path
 import java.nio.file.InvalidPathException
 
 class CspHtmlInspection : LocalInspectionTool() {
-    override fun getStaticDescription(): String? = if (CspPreferences.read().language == DiagnosticLanguage.JAPANESE)
+    override fun getStaticDescription(): String? = if (CspPreferences.read().diagnosticLanguage() == DiagnosticLanguage.JAPANESE)
         """<html><body>設定したCSPに抵触するHTML要素を検査します。設定がない場合は厳格なCSP導入の障害候補を検出します。
             プロジェクトルートまたは対象ディレクトリに <code>csp-inspector.json</code> を配置してください。動的な値など判定できないケースは違反と断定しません。
             <p>この検査はCSPの静的解析の一部であり、ブラウザ上の安全性を保証するものではありません。</p></body></html>""".trimIndent()
@@ -28,6 +28,7 @@ class CspHtmlInspection : LocalInspectionTool() {
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         val file = holder.file
         val preferences = CspPreferences.read()
+        val language = preferences.diagnosticLanguage()
         val scope = configScope(file)
         if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
             return PsiElementVisitor.EMPTY_VISITOR
@@ -40,9 +41,9 @@ class CspHtmlInspection : LocalInspectionTool() {
                 resolution.config
             }
             is ConfigResolution.Invalid -> {
-                val message = preferences.language.text("CSP Inspector: invalid $CONFIG_FILENAME; ",
+                val message = language.text("CSP Inspector: invalid $CONFIG_FILENAME; ",
                     "CSP Inspector: $CONFIG_FILENAME が無効です。") +
-                    resolution.problem.message(preferences.language, resolution.field)
+                    resolution.problem.message(language, resolution.field)
                 holder.registerProblem(file, message,
                     ProblemHighlightType.WEAK_WARNING)
                 return PsiElementVisitor.EMPTY_VISITOR
@@ -56,7 +57,7 @@ class CspHtmlInspection : LocalInspectionTool() {
 
         fun report(element: PsiElement, decision: Decision, rule: CspRule, nameLength: Int? = null) {
             val presentation = presentDiagnostic(rule, decision, config.baseline, config.reportUnknown,
-                preferences.language, preferences.emphasizeAdoption) ?: return
+                language, preferences.emphasizeAdoption) ?: return
             val level = if (presentation.emphasis == DiagnosticEmphasis.WEAK_WARNING)
                 ProblemHighlightType.WEAK_WARNING else ProblemHighlightType.GENERIC_ERROR_OR_WARNING
             val message = presentation.message
