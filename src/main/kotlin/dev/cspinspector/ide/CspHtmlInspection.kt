@@ -15,19 +15,30 @@ import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
 import dev.cspinspector.core.*
 import java.util.Locale
+import java.nio.file.Path
+import java.nio.file.InvalidPathException
 
 class CspHtmlInspection : LocalInspectionTool() {
     override fun getStaticDescription(): String? = if (CspPreferences.read().language == DiagnosticLanguage.JAPANESE)
         """<html><body>設定したCSPに抵触するHTML要素を検査します。設定がない場合は厳格なCSP導入の障害候補を検出します。
-            プロジェクトルートに <code>csp-inspector.json</code> を配置してください。動的な値など判定できないケースは違反と断定しません。
+            プロジェクトルートまたは対象ディレクトリに <code>csp-inspector.json</code> を配置してください。動的な値など判定できないケースは違反と断定しません。
             <p>この検査はCSPの静的解析の一部であり、ブラウザ上の安全性を保証するものではありません。</p></body></html>""".trimIndent()
         else super.getStaticDescription()
 
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
         val file = holder.file
         val preferences = CspPreferences.read()
-        val config = when (val resolution = resolveConfig(file)) {
-            is ConfigResolution.Valid -> resolution.config
+        val scope = configScope(file)
+        if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
+            return PsiElementVisitor.EMPTY_VISITOR
+        val resolution = resolveConfig(file, scope)
+        val config = when (resolution) {
+            is ConfigResolution.Valid -> {
+                val relative = scope?.relativeToConfiguration(resolution.directory)
+                if (relative != null && resolution.config.isExcluded(relative.toString()))
+                    return PsiElementVisitor.EMPTY_VISITOR
+                resolution.config
+            }
             is ConfigResolution.Invalid -> {
                 val message = preferences.language.text("CSP Inspector: invalid $CONFIG_FILENAME; ",
                     "CSP Inspector: $CONFIG_FILENAME が無効です。") +
@@ -36,12 +47,6 @@ class CspHtmlInspection : LocalInspectionTool() {
                     ProblemHighlightType.WEAK_WARNING)
                 return PsiElementVisitor.EMPTY_VISITOR
             }
-        }
-        val root = file.project.basePath
-        val path = file.virtualFile?.path
-        if (root != null && path != null && path.startsWith(root.trimEnd('/') + "/")) {
-            val relative = path.removePrefix(root.trimEnd('/') + "/")
-            if (config.isExcluded(relative)) return PsiElementVisitor.EMPTY_VISITOR
         }
         val evaluator = PolicyEvaluator(config.policy, config.origin)
         val baseMayDiffer by lazy {
@@ -132,20 +137,32 @@ class CspHtmlInspection : LocalInspectionTool() {
     }
 
     private sealed interface ConfigResolution {
-        data class Valid(val config: InspectorConfig) : ConfigResolution
+        data class Valid(val config: InspectorConfig, val directory: Path? = null) : ConfigResolution
         data class Invalid(val problem: ConfigProblem, val field: String? = null) : ConfigResolution
     }
 
-    private fun resolveConfig(file: PsiFile): ConfigResolution {
+    private fun configScope(file: PsiFile): ConfigScope? {
+        val root = file.project.basePath ?: return null
+        val virtualFile = file.virtualFile ?: return null
+        if (!virtualFile.isInLocalFileSystem) return null
+        return try {
+            ConfigScope.create(Path.of(root), Path.of(virtualFile.path))
+        } catch (_: InvalidPathException) {
+            null
+        }
+    }
+
+    private fun resolveConfig(file: PsiFile, scope: ConfigScope?): ConfigResolution {
         val project = file.project
-        val root = project.basePath ?: return ConfigResolution.Valid(InspectorConfig.baseline())
-        val config = LocalFileSystem.getInstance().findFileByPath(root.trimEnd('/') + "/" + CONFIG_FILENAME)
-            ?: return ConfigResolution.Valid(InspectorConfig.baseline())
+        val located = scope?.findNearest { path ->
+            LocalFileSystem.getInstance().findFileByNioFile(path)
+        } ?: return ConfigResolution.Valid(InspectorConfig.baseline())
+        val config = located.config
         return try {
             if (config.isDirectory || config.length > 128 * 1024)
                 return ConfigResolution.Invalid(ConfigProblem.TOO_LARGE)
             val text = PsiManager.getInstance(project).findFile(config)?.text ?: VfsUtilCore.loadText(config)
-            ConfigResolution.Valid(InspectorConfig.parse(text))
+            ConfigResolution.Valid(InspectorConfig.parse(text), located.directory)
         } catch (ex: com.intellij.openapi.progress.ProcessCanceledException) {
             throw ex
         } catch (ex: ConfigValidationException) {

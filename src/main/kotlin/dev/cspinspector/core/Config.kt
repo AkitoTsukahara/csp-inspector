@@ -51,13 +51,18 @@ data class InspectorConfig(
     fun isExcluded(path: String): Boolean = excludes.any { it.matches(Path.of(path)) }
 
     companion object {
-        private val defaultExcludes = listOf("node_modules/**", "vendor/**", "dist/**", "**/node_modules/**", "**/vendor/**")
+        private val defaultExcludes = listOf("node_modules/**", "vendor/**", "dist/**", "**/node_modules/**", "**/vendor/**", "**/dist/**")
         private val supportedFields = setOf("policy", "origin", "exclude", "reportUnknown")
         private fun matcher(pattern: String) = FileSystems.getDefault().getPathMatcher("glob:$pattern")
+        private val defaultMatchers = defaultExcludes.map(::matcher)
+
+        /** Default excluded folders apply to the entire project, even with nested configs. */
+        fun isDefaultExcluded(projectRelativePath: Path): Boolean =
+            defaultMatchers.any { it.matches(projectRelativePath) }
 
         fun baseline(): InspectorConfig = InspectorConfig(
             Policy.parse("script-src 'self'; style-src 'self'"), null,
-            defaultExcludes.map(::matcher), false, baseline = true
+            defaultMatchers, false, baseline = true
         )
 
         fun parse(json: String): InspectorConfig {
@@ -93,7 +98,7 @@ data class InspectorConfig(
                 it.asBoolean
             } ?: false
             val matchers = try {
-                (defaultExcludes + excludes).map(::matcher)
+                defaultMatchers + excludes.map(::matcher)
             } catch (_: IllegalArgumentException) {
                 invalid(ConfigProblem.INVALID_GLOB)
             }
