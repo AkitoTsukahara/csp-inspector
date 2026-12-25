@@ -8,7 +8,7 @@ Experimental JetBrains plugin for identifying potential Content Security Policy 
 
 [日本語の検証手順](README.ja.md)
 
-The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. For v0.1.1, the user confirmed the Gradle build and five baseline warnings in PhpStorm. The user also confirmed eight configured-policy warnings when opening examples/ as a standalone PhpStorm project. In v0.1.3, nested configuration lookup and 43 core tests pass; production sources compile against both SDKs. The new version’s full Gradle build, in-IDE nested-config behavior and settings UI remain unverified. JavaScript/TypeScript analysis is planned; template-specific integrations such as Blade are optional.
+The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. For v0.1.1, the user confirmed the Gradle build and five baseline warnings in PhpStorm. The user also confirmed eight configured-policy warnings when opening examples/ as a standalone PhpStorm project. In v0.1.3, nested configuration lookup and 43 core tests pass; a clean execution of all 46 tests and `buildPlugin` succeeds on JDK 21. Plugin Verifier reports compatibility with IU 261 and 262, but Verifier 1.411 cannot resolve the documented `com.intellij.modules.xml` alias in IU/PhpStorm 263 even though the plugin loads in PhpStorm 263; this tooling discrepancy remains open. The in-IDE nested-config behavior and settings UI remain unverified. JavaScript/TypeScript analysis is planned; template-specific integrations such as Blade are optional.
 
 ## What it checks
 
@@ -45,6 +45,18 @@ To inspect a project, use **Code → Inspect Code** and select the Content Secur
 ```
 
 The plugin archive is produced in `build/distributions/`. It can be installed from disk through Settings → Plugins → gear icon → Install Plugin from Disk. Verify compatibility for each IDE before claiming support.
+
+### Automated local installation (macOS)
+
+From Terminal.app or another terminal that is not hosted by the target IDE, run:
+
+```sh
+scripts/install-local-plugin.sh
+```
+
+The script runs tests and `buildPlugin`, validates the generated archive's plugin ID, version and IDE build range, asks a running PhpStorm to quit normally, backs up only the existing CSP Inspector plugin under `build/local-plugin-backups/`, installs the new files, restarts PhpStorm and confirms the loaded version in `idea.log`. It never uses `sudo` or force-quits the IDE. If a save dialog keeps PhpStorm open, it stops before changing plugin files. Use `--dry-run` to perform build and validation only.
+
+IntelliJ IDEA can be selected with `--ide idea`; use `--app PATH` or `--plugins-dir PATH` for nonstandard installations. Run `scripts/install-local-plugin.sh --help` for all options. The plugins directory follows JetBrains' [documented macOS location](https://www.jetbrains.com/help/phpstorm/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html) and honors `idea.plugins.path` when it is set in the application or IDE configuration properties.
 
 ## Diagnostic preferences
 

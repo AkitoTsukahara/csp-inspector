@@ -42,7 +42,19 @@ JDK 21をインストールして、リポジトリのルートで以下を実�
 ./gradlew verifyPlugin
 ```
 
-v0.1.1のGradleビルドはユーザーのMacで成功しました。v0.1.3のGradleビルドとPlugin Verifierは未確認です。上記コマンドをローカルで実行してください。
+v0.1.1のGradleビルドはユーザーのMacで成功しました。v0.1.3はJDK 21で全46件（コア43件、IDE fixture 3件）のテストと`buildPlugin`に成功しました。Plugin Verifier 1.411ではIU 261/262は互換、IU 263およびローカルPhpStorm 263では`com.intellij.modules.xml`を解決できないという結果です。公式仕様上このエイリアスは有効で、実PhpStormではプラグインがロードされていますが、Verifierとの差異は未解決です。
+
+### ローカルインストールの自動化（macOS）
+
+対象IDE内のTerminalではなく、Terminal.appなど別のターミナルから次を実行します。
+
+```sh
+scripts/install-local-plugin.sh
+```
+
+テスト、`buildPlugin`、生成ZIPのプラグインID・バージョン・対応IDE build範囲の検証、既存CSP Inspectorのバックアップ、インストール、PhpStormの再起動、`idea.log`でのロード確認を一度に行います。`sudo`や強制終了は使用しません。PhpStormに未保存内容の確認画面が残って正常終了しない場合、プラグインファイルを変更する前に中止します。バックアップはGit管理外の`build/local-plugin-backups/`に保存されます。
+
+変更を加えずに確認するには`--dry-run`、IntelliJ IDEAを対象にするには`--ide idea`を指定します。標準外の構成には`--app PATH`または`--plugins-dir PATH`を利用できます。全オプションは`scripts/install-local-plugin.sh --help`で確認できます。
 
 ## 検証対象
 
@@ -85,7 +97,8 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 - PhpStorm 2026.3.2 Build PS-263.9005.83 の実SDKでも同じソースのコンパイルに成功
 - Gradleのビルド対象は互換範囲の下限であるIDEA 261
 - 初期版で両IDEのランタイムとライブラリを使用したInspectionクラスの生成、短縮名の照合、サンプル設定の解析に成功
-- v0.1.1の正式Gradleビルド・テスト：ユーザーのMacで成功。v0.1.3の正式ビルドとPlugin Verifierは未確認。
+- v0.1.3の正式Gradleテスト（全46件）と`buildPlugin`：JDK 21で成功。
+- Plugin Verifier 1.411：IU 261/262は互換。IU 263とローカルPhpStorm 263は`com.intellij.modules.xml`未解決として失敗。公式仕様と実ロード結果との差異を要調査。
 - v0.1.1の実IDE：PhpStormで設定未検出時の5件の導入候補を確認。examplesを独立したプロジェクトとして開いた場合の設定済みポリシーの8件もユーザーが確認。v0.1.3の階層設定と設定UIは実IDE未確認。
 
 ## 次のステップ

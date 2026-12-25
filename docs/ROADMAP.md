@@ -1,9 +1,16 @@
 # CSP Inspector — 開発ロードマップ
 
-現時点: v0.1.3-SNAPSHOT。v0.1.1はユーザーのMacでGradleビルド成功・PhpStormで導入候補5件を確認。ユーザーがexamplesを独立したプロジェクトとして開いた場合のCSP警告8件も確認。v0.1.3はコアテスト43件成功、261/263実SDKに対する直接コンパイル成功。新バージョンの正式ビルド、設定画面、階層設定の実IDE検証は未完了。
+現時点: v0.1.3-SNAPSHOT。v0.1.1はユーザーのMacでGradleビルド成功・PhpStormで導入候補5件を確認。ユーザーがexamplesを独立したプロジェクトとして開いた場合のCSP警告8件も確認。v0.1.3は全46件（コア43件、IDE fixture 3件）のテストと`buildPlugin`がJDK 21で成功し、261/263実SDKに対する直接コンパイルも成功。Plugin Verifier 1.411ではIU 261/262は互換、IU/PhpStorm 263は`com.intellij.modules.xml`未解決として失敗するが、公式仕様では当該エイリアスは有効で実PhpStormではロード済み。設定画面と階層設定の実IDE検証は未完了。
 以下は開発中の作業。バージョン・期限は確約しない。
 
 ## Milestone 1 — HTML版を実用検証する（最優先）
+
+### 0. ローカルビルド・インストール自動化
+
+- [x] テスト、ビルド、ZIPメタデータ・IDE build互換性の確認を一つのコマンドにする。
+- [x] PhpStorm/IntelliJ IDEAの選択、標準・カスタムプラグインディレクトリ、正常終了、バックアップ、失敗時復元、再起動後のログ確認に対応する。
+- [x] PhpStorm 2026.3.2を対象とした`--dry-run`で、既存IDEを変更せず一連の検証が成功する。
+- [ ] v0.1.4を取得後、未保存作業がない状態で実インストール・再起動・ロード確認を完了する。
 
 ### 1. PhpStorm 2026.3.2とIntelliJ IDEAで動作確認
 
@@ -16,10 +23,10 @@
 
 ### 2. Gradleビルド・自動テスト・互換性確認
 
-- [ ] JDK 21で `./gradlew test buildPlugin` が成功する。
+- [x] JDK 21で `./gradlew test buildPlugin` が成功する。
 - [ ] GitHub Actionsでビルドとテストが再現可能になる。
 - [ ] IntelliJ fixtureテストでHTML指摘を検証する。未確認部分は追加テストを書く。
-- [ ] Plugin Verifierで対象バージョン・依存関係を検証し、結果を明記する。
+- [ ] Plugin Verifierで対象バージョン・依存関係を検証し、結果を明記する（IU 261/262は互換。263のXMLモジュール解決差異を調査中）。
 
 ### 3. 設定変更・誤検知への対応
 
