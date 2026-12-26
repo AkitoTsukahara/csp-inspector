@@ -11,7 +11,7 @@ CSP導入済みのWebアプリケーションを対象に、開発中のHTMLか�
 3. 必要に応じてIDEを再起動。
 4. リポジトリのルート、または `examples/` ディレクトリをプロジェクトとして開く。
 5. `examples/index.html`（examplesを直接開いた場合は `index.html`）を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
-6. `csp-inspector.json` の policy を変え、HTMLを再度開くか Code → Inspect Code で再検査する。
+6. `csp-inspector.json` の `policy` を変更して保存する。開発版では開いているエディタの診断を再検査する。バッチの結果を更新するには一括スキャンを再実行する。
 
 v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
 
@@ -77,7 +77,7 @@ v0.1.5-SNAPSHOTは、PhpStormの `examples/` スキャンとIntelliJ IDEAのサ�
 
 ## 設定連動を確認する
 
-最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になります。IDEの外で設定ファイルを編集した場合は、File → Reload All from Diskで変更を読み込んでから再検査します。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
+最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になります。IDEの外で設定ファイルを編集し、自動で取り込まれない場合は、File → Reload All from Diskで再読込します。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
 
 HTMLファイルのあるディレクトリからプロジェクトルートまで設定ファイルを探索し、最も近い設定だけを適用します（親子の設定は合成しません）。設定ファイルの `exclude` はその設定のディレクトリからの相対パスです。vendor、node_modules、distはプロジェクト全体で既定除外です。リンク先の外部ディレクトリやシンボリックリンクは未検証です。
 

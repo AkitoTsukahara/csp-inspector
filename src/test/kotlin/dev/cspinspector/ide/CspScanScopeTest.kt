@@ -1,15 +1,22 @@
 package dev.cspinspector.ide
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VfsUtil
+import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
+import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
+import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
+import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
+import dev.cspinspector.core.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -17,6 +24,60 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 
 class CspScanScopeTest : HeavyPlatformTestCase() {
+    fun testSavedConfigChangesAreUsedByTheNextScan() {
+        val base = Path.of(requireNotNull(project.basePath))
+        put(base, CONFIG_FILENAME, """{"policy":"default-src 'none'"}""")
+        put(base, "source/$CONFIG_FILENAME", """{"policy":"script-src-attr 'unsafe-inline'"}""")
+        put(base, "source/index.html", """<button onclick="test()">Action</button>""")
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+        val file = requireNotNull(root.findFileByRelativePath("source/index.html"))
+        val childConfig = requireNotNull(root.findFileByRelativePath("source/$CONFIG_FILENAME"))
+        val options = ScanOptions(file, setOf("html"), emptyList())
+
+        val allowed = runScan(root, options).files.single()
+        assertEquals("source/$CONFIG_FILENAME", allowed.configuration)
+        assertTrue(allowed.findings.isEmpty())
+
+        WriteAction.run<Exception> { VfsUtil.saveText(childConfig, """{"policy":false}""") }
+        val invalid = runScan(root, options).files.single()
+        assertEquals(ScanFileStatus.INVALID_CONFIG, invalid.status)
+        assertEquals("source/$CONFIG_FILENAME", invalid.configuration)
+        assertEquals("CSP Inspector: invalid $CONFIG_FILENAME; policy must be a string", invalid.error)
+        assertTrue(invalid.findings.isEmpty())
+
+        WriteAction.run<Exception> { childConfig.rename(this, "renamed.json") }
+        val inherited = runScan(root, options).files.single()
+        assertEquals(CONFIG_FILENAME, inherited.configuration)
+        assertEquals("CSP002", inherited.findings.single().rule)
+    }
+
+    fun testRefreshEventsRecognizeConfigurationsEnteringAndLeavingTheProject() {
+        val base = Path.of(requireNotNull(project.basePath))
+        put(base, "source/$CONFIG_FILENAME", "{}")
+        put(base, "source/other.json", "{}")
+        put(base, "sibling/index.html", "<html></html>")
+        val source = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve("source")))
+        val sibling = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve("sibling")))
+        val config = requireNotNull(source.findChild(CONFIG_FILENAME))
+        val other = requireNotNull(source.findChild("other.json"))
+
+        assertTrue(VFileContentChangeEvent(this, config, 0, 1).affectsCspConfiguration(base.toString()))
+        assertFalse(VFileContentChangeEvent(this, other, 0, 1).affectsCspConfiguration(base.toString()))
+        assertTrue(VFileDeleteEvent(this, config).affectsCspConfiguration(source.path))
+        assertFalse(VFileDeleteEvent(this, config).affectsCspConfiguration("${source.path}-other"))
+
+        val renamedAway = VFilePropertyChangeEvent(this, config, VirtualFile.PROP_NAME, CONFIG_FILENAME, "renamed.json")
+        val renamedIntoPlace = VFilePropertyChangeEvent(this, other, VirtualFile.PROP_NAME, other.name, CONFIG_FILENAME)
+        assertTrue(renamedAway.affectsCspConfiguration(source.path))
+        assertTrue(renamedIntoPlace.affectsCspConfiguration(source.path))
+
+        val move = VFileMoveEvent(this, config, sibling)
+        assertTrue(move.affectsCspConfiguration(source.path))
+        assertTrue(move.affectsCspConfiguration(sibling.path))
+    }
+
     fun testProjectDirectoryAndFileScopes() {
         val base = Path.of(requireNotNull(project.basePath))
         val html = """<button onclick="test()">Action</button><script>test()</script><script src="{{ source }}"></script>"""

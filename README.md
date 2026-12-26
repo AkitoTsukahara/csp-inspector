@@ -86,7 +86,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the HT
 - For each HTML file, the closest ancestor directory containing `csp-inspector.json` wins, searching up to and including the project root. Parent and child configurations are not merged. Configurations from sibling directories or ancestors above the project root are not searched.
 - With no config, only strict-CSP inline adoption checks run, as weak warnings. No external allowlist is assumed.
 - Invalid config, including duplicate or unknown fields, disables checks for the file and reports a configuration warning with a reason (without echoing policy or other raw values); it is not silently replaced by the baseline.
-- After changing the config, reopen the HTML file or rerun Inspect Code if highlighting has not refreshed.
+- The development build refreshes open editor diagnostics when `csp-inspector.json` is saved. If a change made outside the IDE has not appeared, use File → Reload All from Disk. Run the batch scan again to get updated results.
 
 ## Deliberate limitations
 
@@ -96,7 +96,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the HT
 - Script trust chains (strict-dynamic), integrity metadata, template output, unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
 - Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.
 - Configuration search uses normalized local paths within the project base directory; linked directories, symlinks and external content roots have not been validated.
-- HTML only. Blade/JS/TS support and automatic reanalysis on config changes need additional integration work.
+- HTML only. Blade and JavaScript/TypeScript inspections are planned.
 - The project does not send code, URLs or policy data to a remote service. Initial development dependencies are downloaded by Gradle.
 
 Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK: Code Inspections](https://plugins.jetbrains.com/docs/intellij/code-inspections.html).
