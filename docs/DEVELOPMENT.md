@@ -1,4 +1,4 @@
-# 開発メモ（v0.1.1）
+# 開発メモ
 
 ## 方針
 
@@ -52,7 +52,7 @@ v0.1.5-SNAPSHOTをJDK 21でオフライン検証した結果。実IDEの列は�
 | --- | --- | --- |
 | IntelliJ IDEA `IU-261.27258.209` | 互換 | CLIで指摘8件 |
 | IntelliJ IDEA `IU-262.13339.17` | 互換 | 未実施 |
-| IntelliJ IDEA `IU-263.9005.84` | XMLエイリアス未解決。XML PSIクラス3件の参照を解決できず | CLIで指摘8件 |
+| IntelliJ IDEA `IU-263.9005.84` | XMLエイリアス未解決。XML PSIクラス3件の参照を解決できず | CLIと画面で指摘8件。HTML保存成功 |
 | PhpStorm `PS-263.9005.83` | XMLエイリアス未解決。XML PSIクラス3件の参照を解決できず | CLIと画面で指摘8件 |
 
 263系では、XMLとHTMLの実装がIDE同梱の `com.intellij.xml` に移り、`com.intellij.modules.xml` は引き続き利用できるエイリアスになった。両SDKでエイリアスの宣言とXML PSIのJARを確認した。 [JetBrainsの2026.3 API変更一覧](https://plugins.jetbrains.com/docs/intellij/api-changes-list-2026.html)
@@ -62,5 +62,12 @@ Verifier 1.411はIDE内蔵の `intellij.spellchecker.xml` がそのXMLエイリ�
 Verifierの依存グラフは、先に記録した未解決の理由を同じ依存IDに再利用する。実行コードのない最小ZIPでも、`com.intellij.modules.platform` だけの宣言でスペルチェッカー由来の失敗が依存ツリーに現れ、`com.intellij.modules.xml` を必須依存に追加すると、その失敗がトップレベルの必須依存として報告された。両方の263系SDKで再現した。 [Verifier 1.411の依存グラフ](https://github.com/JetBrains/intellij-plugin-verifier/blob/1.411/intellij-plugin-verifier/verifier-intellij/src/main/java/com/jetbrains/pluginverifier/dependencies/DependenciesGraphBuilder.kt#L98-L129)
 
 最小ZIPで必須依存を `com.intellij.xml` にすると、263系の両製品では互換になり、IDEA 261/262ではその依存が見つからなかった。製品の `plugin.xml` はJetBrainsが案内するエイリアスを維持する。263系はVerifierの修正版が利用できるようになった時点で再検証する。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
+
+## リリース候補の確認
+
+1. 対象コミットを記録し、JDK 21で `./gradlew clean test buildPlugin` を実行する。生成したZIP内のプラグインID `dev.cspinspector`、バージョン、対象IDEのbuild範囲を照合し、ZIPのSHA-256を記録する。
+2. 同じZIPをPhpStormとIntelliJ IDEAにインストールする。再起動後のロード、サンプルの8件検出、ソースへの移動、HTML保存、実行中のキャンセルを確認する。HTMLの相対パスと外部リソース参照の有無を確認する。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4) [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10)
+3. Plugin Verifierのバージョン、対象IDEビルド、判定結果を記録する。263系のXMLエイリアスは修正版で再検証する。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
+4. ライセンス、作者・配布名、配布範囲と公開先を合意してから、正式版のタグと配布物を登録する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 タスクの最新の優先順位・受け入れ条件は [開発ロードマップ](ROADMAP.md) を参照。

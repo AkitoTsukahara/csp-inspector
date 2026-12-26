@@ -11,15 +11,15 @@ v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2
 - [x] PhpStorm/IntelliJ IDEAの選択、標準・カスタムプラグインディレクトリ、正常終了、バックアップ、失敗時復元、再起動後のログ確認に対応する。
 - [x] PhpStorm 2026.3.2を対象とした`--dry-run`で、既存IDEを変更せず一連の検証が成功する。
 - [x] v0.1.4-SNAPSHOTをPhpStorm 2026.3.2へインストールし、新しい起動ログでロードを確認する。
-- [ ] IntelliJ IDEAの実機でインストールする。
+- [ ] IntelliJ IDEAの実機で自動インストールを検証する。
 
 ### 1. PhpStorm 2026.3.2とIntelliJ IDEAで動作確認
 
-- [ ] 検証用ZIPのインストールと起動が成功する。
+- [x] PhpStormとIntelliJ IDEAの2026.3.2で検証用ZIPのインストールと起動を確認する。
 - [x] PhpStormで `examples/` を独立したプロジェクトとして開き、8件のCSP指摘を確認。
 - [x] PhpStormのCLI検査で、親ディレクトリと `examples/` 単独の両方で8件となることを確認する。
 - [x] コピーしたサンプル設定に `script-src-attr 'unsafe-inline'` を追加し、CLI検査でCSP002だけが消えて7件になることを確認する。
-- [ ] IntelliJ IDEAでも同じサンプルを検証する。
+- [x] IntelliJ IDEAでも同じサンプルの8件検出、ソースへの移動、HTML保存を確認する。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4)
 - [ ] Inspect Codeでの一括検査、InspectionのON/OFF、ログに異常がないことを確認する。
 - [ ] IDE名、build番号、再現手順、確認結果と不具合を記録する。
 

@@ -4,11 +4,13 @@ Experimental JetBrains plugin for identifying potential Content Security Policy 
 
 > CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
 
-## Status: 0.1.5 development prototype
+## 0.1.5-SNAPSHOT
 
 [日本語の検証手順](README.ja.md)
 
-The compatibility range covers builds 261 through 263. The Gradle build targets IntelliJ IDEA 2026.1 (JDK 21) as the lower bound. PhpStorm 2026.3.2 is the primary manual test target. Production sources compiled directly against both SDKs. Class initialization and sample configuration parsing passed with both runtimes. For v0.1.1, the user confirmed the Gradle build and five baseline warnings in PhpStorm. The user also confirmed eight configured-policy warnings when opening examples/ as a standalone PhpStorm project. In v0.1.3, nested configuration lookup and 43 core tests pass; a clean execution of all 46 tests and `buildPlugin` succeeds on JDK 21. Plugin Verifier reports compatibility with IU 261 and 262, but Verifier 1.411 cannot resolve the documented `com.intellij.modules.xml` alias in IU/PhpStorm 263 even though the plugin loads in PhpStorm 263; this tooling discrepancy remains open. The in-IDE nested-config behavior and settings UI remain unverified. JavaScript/TypeScript analysis is planned; template-specific integrations such as Blade are optional.
+The plugin declares compatibility with IDE builds 261–263. The Gradle build uses JDK 21 and targets IntelliJ IDEA 2026.1. The ZIP was installed in PhpStorm and IntelliJ IDEA 2026.3.2. A manual scan of the example found eight issues in each IDE and exported an offline HTML report.
+
+Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 262. On both 263 IDEs it reports an unresolved `com.intellij.modules.xml` dependency. The [verification record](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) lists the IDE builds, results and cause. The plugin is still in development.
 
 ## What it checks
 
