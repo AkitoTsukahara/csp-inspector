@@ -44,4 +44,23 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 スクリプトはJetBrainsの標準macOSプラグインディレクトリを使用し、`idea.plugins.path`が明示されていればそれを優先する。対象はプラグインID `dev.cspinspector`だけとし、他のプラグインやIDE設定は変更しない。
 
+## Plugin Verifier 1.411での互換性検証
+
+v0.1.5-SNAPSHOTをJDK 21でオフライン検証した結果。実IDEの列は、インストール後に `examples/index.html` を検査した結果を示す。
+
+| IDEビルド | Plugin Verifier 1.411 | 実IDE |
+| --- | --- | --- |
+| IntelliJ IDEA `IU-261.27258.209` | 互換 | CLIで指摘8件 |
+| IntelliJ IDEA `IU-262.13339.17` | 互換 | 未実施 |
+| IntelliJ IDEA `IU-263.9005.84` | XMLエイリアス未解決。XML PSIクラス3件の参照を解決できず | CLIで指摘8件 |
+| PhpStorm `PS-263.9005.83` | XMLエイリアス未解決。XML PSIクラス3件の参照を解決できず | CLIと画面で指摘8件 |
+
+263系では、XMLとHTMLの実装がIDE同梱の `com.intellij.xml` に移り、`com.intellij.modules.xml` は引き続き利用できるエイリアスになった。両SDKでエイリアスの宣言とXML PSIのJARを確認した。 [JetBrainsの2026.3 API変更一覧](https://plugins.jetbrains.com/docs/intellij/api-changes-list-2026.html)
+
+Verifier 1.411はIDE内蔵の `intellij.spellchecker.xml` がそのXMLエイリアスを参照する際、インラインコンテンツモジュールの依存型 `InlineDeclaredModuleV2Dependency.Plugin` をプラグインIDだけで検索する。同じエイリアスをモジュールとして検索すると、両SDKで `com.intellij.xml` に解決した。 [Verifier 1.411の同梱依存リゾルバー](https://github.com/JetBrains/intellij-plugin-verifier/blob/1.411/intellij-plugin-verifier/verifier-intellij/src/main/java/com/jetbrains/pluginverifier/dependencies/resolution/BundledPluginDependencyFinder.kt#L22-L40)
+
+Verifierの依存グラフは、先に記録した未解決の理由を同じ依存IDに再利用する。実行コードのない最小ZIPでも、`com.intellij.modules.platform` だけの宣言でスペルチェッカー由来の失敗が依存ツリーに現れ、`com.intellij.modules.xml` を必須依存に追加すると、その失敗がトップレベルの必須依存として報告された。両方の263系SDKで再現した。 [Verifier 1.411の依存グラフ](https://github.com/JetBrains/intellij-plugin-verifier/blob/1.411/intellij-plugin-verifier/verifier-intellij/src/main/java/com/jetbrains/pluginverifier/dependencies/DependenciesGraphBuilder.kt#L98-L129)
+
+最小ZIPで必須依存を `com.intellij.xml` にすると、263系の両製品では互換になり、IDEA 261/262ではその依存が見つからなかった。製品の `plugin.xml` はJetBrainsが案内するエイリアスを維持する。263系はVerifierの修正版が利用できるようになった時点で再検証する。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
+
 タスクの最新の優先順位・受け入れ条件は [開発ロードマップ](ROADMAP.md) を参照。
