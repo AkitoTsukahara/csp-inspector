@@ -1,11 +1,9 @@
 package dev.cspinspector.ide
 
-import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.fileChooser.FileChooserFactory
@@ -58,7 +56,8 @@ class CspScanAction : AnAction() {
         val dialog = ScanOptionsDialog(project, root, event.getData(CommonDataKeys.VIRTUAL_FILE), language)
         if (!dialog.showAndGet()) return
         val options = dialog.options ?: return
-        val version = PluginManagerCore.getPlugin(PluginId.getId("dev.cspinspector"))?.version ?: "—"
+        val version = CspScanAction::class.java.getResourceAsStream("/dev/cspinspector/version.txt")
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: "—"
         val title = language.text("Scanning for CSP conflicts", "CSPの衝突候補を検査中")
         object : Task.Backgroundable(project, title, true) {
             private lateinit var result: ScanResult

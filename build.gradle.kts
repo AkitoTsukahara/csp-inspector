@@ -32,6 +32,14 @@ tasks.test {
     useJUnit()
 }
 
+val reportPluginVersion = project.version.toString()
+tasks.processResources {
+    inputs.property("reportPluginVersion", reportPluginVersion)
+    filesMatching("dev/cspinspector/version.txt") {
+        expand("pluginVersion" to reportPluginVersion)
+    }
+}
+
 val localPluginArchive = tasks.buildPlugin.flatMap { it.archiveFile }
 tasks.register("printLocalPluginArchive") {
     dependsOn(tasks.buildPlugin)
