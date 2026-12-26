@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.cspinspector"
-version = "0.1.4-SNAPSHOT"
+version = "0.1.5-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -30,6 +30,14 @@ intellijPlatform {
 }
 tasks.test {
     useJUnit()
+}
+
+val reportPluginVersion = project.version.toString()
+tasks.processResources {
+    inputs.property("reportPluginVersion", reportPluginVersion)
+    filesMatching("dev/cspinspector/version.txt") {
+        expand("pluginVersion" to reportPluginVersion)
+    }
 }
 
 val localPluginArchive = tasks.buildPlugin.flatMap { it.archiveFile }

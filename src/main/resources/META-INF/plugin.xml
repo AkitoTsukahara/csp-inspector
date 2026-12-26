@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.cspinspector</id>
     <name>CSP Inspector</name>
-    <version>0.1.4-SNAPSHOT</version>
+    <version>0.1.5-SNAPSHOT</version>
     <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[
@@ -25,4 +25,10 @@
                          level="WARNING"
                          implementationClass="dev.cspinspector.ide.CspHtmlInspection"/>
     </extensions>
+    <actions>
+        <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.CspScanAction"
+                text="CSP Inspector Scan and Report…">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

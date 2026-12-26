@@ -12,7 +12,9 @@
 
 - `core/Policy.kt` — CSP単一ポリシーの解析、フォールバック、インライン/URL評価
 - `core/Config.kt` — 専用JSON設定ファイルの検証、除外パターン、基準ポリシー
-- `ide/CspHtmlInspection.kt` — HTML PSIの抽出、ルールと判定結果のマッピング、IDE警告
+- `ide/CspHtmlAnalysis.kt` — HTML PSIの抽出、CSPの設定探索。エディタと一括スキャンで共有
+- `ide/CspHtmlInspection.kt` — エディタのIDE警告
+- `ide/CspScan.kt`、`ide/CspScanAction.kt`、`ide/CspScanReport.kt` — 一括スキャン、対象と結果の画面、HTML出力
 - `src/test/kotlin/…/core` — IDE不要のJUnitテスト
 - `src/test/kotlin/…/ide` — JetBrains fixture統合テスト
 - `examples/` — 手動検証用のHTMLと設定

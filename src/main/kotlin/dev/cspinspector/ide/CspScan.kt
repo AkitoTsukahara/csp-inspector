@@ -1,0 +1,183 @@
+package dev.cspinspector.ide
+
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.roots.ProjectFileIndex
+import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiRecursiveElementWalkingVisitor
+import com.intellij.psi.PsiElement
+import dev.cspinspector.core.ConfigProblem
+import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.InspectorConfig
+import dev.cspinspector.core.Verdict
+import dev.cspinspector.core.presentDiagnostic
+import java.nio.file.Path
+import java.nio.file.PathMatcher
+import java.time.Instant
+import java.util.Locale
+
+internal enum class ScanFileStatus(val english: String, val japanese: String) {
+    POLICY("Configured policy", "設定済みポリシー"), BASELINE("No policy", "設定なし"),
+    EXCLUDED("Excluded", "除外"), INVALID_CONFIG("Invalid configuration", "設定不正"),
+    FAILED("Inspection failed", "検査失敗");
+
+    fun label(language: DiagnosticLanguage) = language.text(english, japanese)
+}
+
+internal enum class ScanFindingKind(val english: String, val japanese: String) {
+    BLOCKED("Blocked", "拒否"), ADOPTION("Adoption candidate", "導入候補"), UNKNOWN("Unknown", "判定不能");
+
+    fun label(language: DiagnosticLanguage) = language.text(english, japanese)
+}
+
+internal data class ScanFinding(
+    val rule: String,
+    val line: Int,
+    val column: Int,
+    val kind: ScanFindingKind,
+    val directive: String?,
+    val message: String
+)
+
+internal data class ScanFile(
+    val path: String,
+    val status: ScanFileStatus,
+    val configuration: String? = null,
+    val findings: List<ScanFinding> = emptyList(),
+    val hiddenUnknown: Int = 0,
+    val error: String? = null
+)
+
+internal data class ScanResult(
+    val scope: String,
+    val extensions: Set<String>,
+    val version: String,
+    val language: DiagnosticLanguage,
+    val started: Instant,
+    val files: List<ScanFile>
+) {
+    val inspected = files.count { it.status == ScanFileStatus.POLICY || it.status == ScanFileStatus.BASELINE }
+    val excluded = files.count { it.status == ScanFileStatus.EXCLUDED }
+    val failed = files.count { it.status == ScanFileStatus.INVALID_CONFIG || it.status == ScanFileStatus.FAILED }
+    val findings = files.sumOf { it.findings.size }
+    val unknown = files.sumOf { it.hiddenUnknown + it.findings.count { finding -> finding.kind == ScanFindingKind.UNKNOWN } }
+    val byRule = files.asSequence().flatMap { it.findings }.groupingBy { it.rule }.eachCount().toSortedMap()
+
+    fun summary(): String = language.text(
+        "Examined $inspected of ${files.size} files · $findings findings · $unknown unknown · $excluded excluded · $failed failed",
+        "対象 ${files.size}ファイル · 検査済み $inspected · 指摘 $findings · 判定不能 $unknown · 除外 $excluded · 失敗 $failed"
+    )
+}
+
+internal data class ScanOptions(val target: VirtualFile, val extensions: Set<String>, val excludes: List<PathMatcher>)
+
+internal class CspScan(private val project: Project, private val root: VirtualFile, private val language: DiagnosticLanguage) {
+    fun run(options: ScanOptions, version: String, indicator: ProgressIndicator): ScanResult {
+        val started = Instant.now()
+        indicator.isIndeterminate = true
+        indicator.text = language.text("Collecting HTML files", "HTMLファイルを収集中")
+        val candidates = read { collect(options) }
+        indicator.isIndeterminate = false
+        val files = candidates.mapIndexed { index, (file, path) ->
+            indicator.checkCanceled()
+            indicator.fraction = index.toDouble() / candidates.size
+            indicator.text = language.text("Inspecting $path", "$path を検査中")
+            val relative = Path.of(path)
+            if (InspectorConfig.isDefaultExcluded(relative) || options.excludes.any { it.matches(relative) })
+                ScanFile(path, ScanFileStatus.EXCLUDED)
+            else read {
+                if (file.isValid && !isInsideRoot(file)) ScanFile(path, ScanFileStatus.EXCLUDED)
+                else scanFile(project, file, path, language)
+            }
+        }
+        indicator.checkCanceled()
+        indicator.fraction = 1.0
+        val scope = relativePath(options.target)?.ifEmpty { "." } ?: "."
+        return ScanResult(scope, options.extensions, version, language, started, files)
+    }
+
+    private fun collect(options: ScanOptions): List<Pair<VirtualFile, String>> {
+        val index = ProjectFileIndex.getInstance(project)
+        val files = mutableListOf<Pair<VirtualFile, String>>()
+        fun add(file: VirtualFile): Boolean {
+            ProgressManager.checkCanceled()
+            if (!file.isDirectory && file.extension?.lowercase(Locale.ROOT) in options.extensions) {
+                relativePath(file)?.let { files.add(file to it) }
+            }
+            return true
+        }
+        if (options.target.isDirectory) index.iterateContentUnderDirectory(options.target, ::add)
+        else if (index.isInContent(options.target)) add(options.target)
+        return files.sortedBy { it.second }
+    }
+
+    private fun relativePath(file: VirtualFile): String? = VfsUtilCore.getRelativePath(file, root)
+
+    private fun isInsideRoot(file: VirtualFile): Boolean {
+        val realFile = file.canonicalFile ?: return false
+        val realRoot = root.canonicalFile ?: return false
+        return VfsUtilCore.isAncestor(realRoot, realFile, false)
+    }
+
+    private fun <T> read(action: () -> T): T = ReadAction.nonBlocking<T> { action() }
+        .inSmartMode(project).expireWith(project).executeSynchronously()
+
+    companion object {
+        fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
+            val failure = language.text("Could not inspect this HTML file.", "このHTMLファイルを検査できませんでした。")
+            return try {
+                val psi = PsiManager.getInstance(project).findFile(file)
+                val document = psi?.let { PsiDocumentManager.getInstance(project).getLastCommittedDocument(it) }
+                if (psi == null || psi.language.id != "HTML" || document == null) {
+                    return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                }
+                when (val check = CspHtmlAnalysis.prepare(psi)) {
+                    is HtmlCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
+                    is HtmlCheck.Invalid -> ScanFile(path,
+                        if (check.problem == ConfigProblem.UNREADABLE) ScanFileStatus.FAILED else ScanFileStatus.INVALID_CONFIG,
+                        check.path, error = check.message(language))
+                    is HtmlCheck.Ready -> {
+                        val findings = mutableListOf<ScanFinding>()
+                        var hiddenUnknown = 0
+                        val visitor = CspHtmlAnalysis.visitor(psi, check.config) { finding ->
+                            val verdict = finding.decision.verdict
+                            val presentation = presentDiagnostic(finding.rule, finding.decision, check.config.baseline,
+                                check.config.reportUnknown, language, emphasizeAdoption = false)
+                            if (presentation == null) {
+                                if (verdict == Verdict.UNKNOWN) hiddenUnknown++
+                                return@visitor
+                            }
+                            val kind = when {
+                                verdict == Verdict.UNKNOWN -> ScanFindingKind.UNKNOWN
+                                check.config.baseline -> ScanFindingKind.ADOPTION
+                                else -> ScanFindingKind.BLOCKED
+                            }
+                            val offset = finding.element.textRange.startOffset + (finding.range?.startOffset ?: 0)
+                            val line = document.getLineNumber(offset)
+                            findings.add(ScanFinding(finding.rule.id, line + 1, offset - document.getLineStartOffset(line) + 1,
+                                kind, finding.decision.directive, presentation.message))
+                        }
+                        psi.accept(object : PsiRecursiveElementWalkingVisitor() {
+                            override fun visitElement(element: PsiElement) {
+                                element.accept(visitor)
+                                super.visitElement(element)
+                            }
+                        })
+                        val status = if (check.config.baseline) ScanFileStatus.BASELINE else ScanFileStatus.POLICY
+                        ScanFile(path, status, check.path, findings, hiddenUnknown)
+                    }
+                }
+            } catch (ex: ProcessCanceledException) {
+                throw ex
+            } catch (_: Exception) {
+                ScanFile(path, ScanFileStatus.FAILED, error = failure)
+            }
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # CSP Inspector — 開発ロードマップ
 
-現時点: v0.1.3-SNAPSHOT。v0.1.1はユーザーのMacでGradleビルド成功・PhpStormで導入候補5件を確認。ユーザーがexamplesを独立したプロジェクトとして開いた場合のCSP警告8件も確認。v0.1.3は全46件（コア43件、IDE fixture 3件）のテストと`buildPlugin`がJDK 21で成功し、261/263実SDKに対する直接コンパイルも成功。Plugin Verifier 1.411ではIU 261/262は互換、IU/PhpStorm 263は`com.intellij.modules.xml`未解決として失敗するが、公式仕様では当該エイリアスは有効で実PhpStormではロード済み。設定画面と階層設定の実IDE検証は未完了。
+v0.1.4-SNAPSHOTはPhpStorm 2026.3.2へのインストールとCLI検査を確認した。GitHub ActionsでテストとZIPビルドが成功している。v0.1.5-SNAPSHOTでは一括スキャンとHTMLレポートを追加する。v0.1.3のPlugin Verifier 1.411ではIU 261/262は互換、IU/PhpStorm 263は`com.intellij.modules.xml`の解決に失敗した。263系のVerifier結果と実IDEのロード結果の差異はIssue #12で追跡する。
 以下は開発中の作業。バージョン・期限は確約しない。
 
 ## Milestone 1 — HTML版を実用検証する（最優先）
@@ -26,7 +26,7 @@
 ### 2. Gradleビルド・自動テスト・互換性確認
 
 - [x] JDK 21で `./gradlew test buildPlugin` が成功する。
-- [ ] GitHub Actionsでビルドとテストが再現可能になる。
+- [x] GitHub Actionsでビルドとテストが再現可能になる。
 - [ ] IntelliJ fixtureテストでHTML指摘を検証する。未確認部分は追加テストを書く。
 - [ ] Plugin Verifierで対象バージョン・依存関係を検証し、結果を明記する（IU 261/262は互換。263のXMLモジュール解決差異を調査中）。
 
@@ -46,8 +46,8 @@
 
 ### 3b. 一括スキャンとレポート出力（Issue #10）
 
-- [ ] 既存Inspectionと同一の結果になることを確認し、対象範囲・出力先を指定できるCSP専用スキャンを実装する。
-- [ ] [レポート設計](SCAN_REPORT.md)で定義した出力・プライバシー・エラー処理を検証する。
+- [x] Inspectionと検出・判定・設定探索を共有し、対象範囲と保存先を指定できるCSP専用スキャンを実装する。
+- [ ] [レポート仕様](SCAN_REPORT.md)に沿って、PhpStormの画面で範囲指定、キャンセル、ソースへの移動、HTML保存を確認する。
 
 ## Milestone 2 — Web標準の解析範囲を広げる
 
