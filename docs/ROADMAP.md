@@ -1,6 +1,6 @@
 # CSP Inspector — 開発ロードマップ
 
-v0.1.4-SNAPSHOTはPhpStorm 2026.3.2へのインストールとCLI検査を確認した。GitHub ActionsでテストとZIPビルドが成功している。v0.1.5-SNAPSHOTでは一括スキャンとHTMLレポートを追加する。v0.1.3のPlugin Verifier 1.411ではIU 261/262は互換、IU/PhpStorm 263は`com.intellij.modules.xml`の解決に失敗した。263系のVerifier結果と実IDEのロード結果の差異はIssue #12で追跡する。
+v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2026.3.2で動作を確認した。GitHub ActionsでテストとZIPビルドが成功している。Plugin Verifier 1.411ではIU 261/262は互換と判定された。263系のXMLエイリアス解決エラーは [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12) で追跡する。再現結果は [開発メモ](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) を参照。
 以下は開発中の作業。バージョン・期限は確約しない。
 
 ## Milestone 1 — HTML版を実用検証する（最優先）
@@ -28,7 +28,7 @@ v0.1.4-SNAPSHOTはPhpStorm 2026.3.2へのインストールとCLI検査を確認
 - [x] JDK 21で `./gradlew test buildPlugin` が成功する。
 - [x] GitHub Actionsでビルドとテストが再現可能になる。
 - [ ] IntelliJ fixtureテストでHTML指摘を検証する。未確認部分は追加テストを書く。
-- [ ] Plugin Verifierで対象バージョン・依存関係を検証し、結果を明記する（IU 261/262は互換。263のXMLモジュール解決差異を調査中）。
+- [ ] Plugin Verifierで対象バージョン・依存関係を検証する。IU 261/262は互換。263系は、エイリアス解決を修正したVerifierで再検証する。
 
 ### 3. 設定変更・誤検知への対応
 
@@ -47,7 +47,7 @@ v0.1.4-SNAPSHOTはPhpStorm 2026.3.2へのインストールとCLI検査を確認
 ### 3b. 一括スキャンとレポート出力（Issue #10）
 
 - [x] Inspectionと検出・判定・設定探索を共有し、対象範囲と保存先を指定できるCSP専用スキャンを実装する。
-- [ ] [レポート仕様](SCAN_REPORT.md)に沿って、PhpStormの画面で範囲指定、キャンセル、ソースへの移動、HTML保存を確認する。
+- [x] [レポート仕様](SCAN_REPORT.md)に沿って、PhpStormの画面で範囲指定、キャンセル、ソースへの移動、HTML保存を確認する。 [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10)
 
 ## Milestone 2 — Web標準の解析範囲を広げる
 
