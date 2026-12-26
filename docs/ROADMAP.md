@@ -10,14 +10,16 @@
 - [x] テスト、ビルド、ZIPメタデータ・IDE build互換性の確認を一つのコマンドにする。
 - [x] PhpStorm/IntelliJ IDEAの選択、標準・カスタムプラグインディレクトリ、正常終了、バックアップ、失敗時復元、再起動後のログ確認に対応する。
 - [x] PhpStorm 2026.3.2を対象とした`--dry-run`で、既存IDEを変更せず一連の検証が成功する。
-- [ ] v0.1.4を取得後、未保存作業がない状態で実インストール・再起動・ロード確認を完了する。
+- [x] v0.1.4-SNAPSHOTをPhpStorm 2026.3.2へインストールし、新しい起動ログでロードを確認する。
+- [ ] IntelliJ IDEAの実機でインストールする。
 
 ### 1. PhpStorm 2026.3.2とIntelliJ IDEAで動作確認
 
 - [ ] 検証用ZIPのインストールと起動が成功する。
 - [x] PhpStormで `examples/` を独立したプロジェクトとして開き、8件のCSP指摘を確認。
-- [ ] v0.1.3で親のリポジトリを開いても8件となることを確認する。IntelliJ IDEAでも検証する。
-- [ ] `script-src-attr 'unsafe-inline'` をサンプル設定だけに一時追加し、7件になることを確認後、設定を元に戻す。
+- [x] PhpStormのCLI検査で、親ディレクトリと `examples/` 単独の両方で8件となることを確認する。
+- [x] コピーしたサンプル設定に `script-src-attr 'unsafe-inline'` を追加し、CLI検査でCSP002だけが消えて7件になることを確認する。
+- [ ] IntelliJ IDEAでも同じサンプルを検証する。
 - [ ] Inspect Codeでの一括検査、InspectionのON/OFF、ログに異常がないことを確認する。
 - [ ] IDE名、build番号、再現手順、確認結果と不具合を記録する。
 

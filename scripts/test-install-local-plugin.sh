@@ -72,4 +72,12 @@ if runtime_load_logged "$fixture_log" 0.1.3-SNAPSHOT 2 "$log_identity"; then
     fail "unexpected loaded version was accepted"
 fi
 
+# The Apple event can return an error even though the process exited.
+(
+    running=1
+    is_ide_running() { [ "$running" -eq 1 ]; }
+    osascript() { running=0; return 1; }
+    gracefully_stop_ide com.jetbrains.PhpStorm >/dev/null
+) || fail "quit should succeed when the process has exited"
+
 printf 'Installer self-tests passed.\n'

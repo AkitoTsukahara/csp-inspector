@@ -15,6 +15,7 @@ dry_run=0
 quit_timeout="$DEFAULT_QUIT_TIMEOUT"
 start_timeout="$DEFAULT_START_TIMEOUT"
 temp_dir=""
+install_lock=""
 ide_stopped_by_script=0
 ide_restarted=0
 
@@ -192,13 +193,12 @@ is_ide_running() {
 }
 
 wait_for_ide_to_stop() {
-    local waited=0
+    local deadline="$1"
     while is_ide_running; do
-        if [ "$waited" -ge "$quit_timeout" ]; then
+        if [ "$SECONDS" -ge "$deadline" ]; then
             return 1
         fi
         sleep 1
-        waited=$((waited + 1))
     done
 }
 
@@ -218,12 +218,13 @@ gracefully_stop_ide() {
     if ! is_ide_running; then
         return 0
     fi
+    local deadline=$((SECONDS + quit_timeout))
     log "Requesting a normal IDE quit; save or cancel any IDE prompts"
     if ! osascript -e "with timeout of $quit_timeout seconds" \
         -e "tell application id \"$bundle_id\" to quit" -e 'end timeout' >/dev/null; then
-        die "Normal IDE quit did not complete; no plugin files were changed"
+        log "Quit request returned an error; checking whether the IDE process has stopped"
     fi
-    if ! wait_for_ide_to_stop; then
+    if ! wait_for_ide_to_stop "$deadline"; then
         die "IDE is still running after ${quit_timeout}s; no plugin files were changed"
     fi
 }
@@ -327,6 +328,9 @@ cleanup() {
         log "Restarting the IDE after an interrupted installation"
         open "$ide_app" >/dev/null 2>&1 || true
     fi
+    if [ -n "$install_lock" ]; then
+        rmdir "$install_lock" || true
+    fi
     exit "$status"
 }
 
@@ -415,6 +419,11 @@ main() {
         log "Dry run complete; would install to $target_dir"
         return 0
     fi
+    local lock_path="${plugins_dir%/}.csp-inspector-install.lock"
+    mkdir -p "$(dirname "$lock_path")"
+    mkdir "$lock_path" || die "Could not acquire installer lock: $lock_path"
+    install_lock="$lock_path"
+
     if [ "$restart_ide" -eq 0 ] && is_ide_running; then
         die "--no-restart requires the target IDE to already be stopped"
     fi
