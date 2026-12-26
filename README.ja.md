@@ -11,7 +11,7 @@ CSP導入済みのWebアプリケーションを対象に、開発中のHTMLか�
 5. `examples/index.html`（examplesを直接開いた場合は `index.html`）を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
 6. `csp-inspector.json` の policy を変え、HTMLを再度開くか Code → Inspect Code で再検査する。
 
-初期版についてはユーザーのPhpStormで警告表示を確認しました。v0.1.3の実IDEでの動作は未検証です。新しいバージョンはGradleで生成したZIPで確認してください。不具合があればZIPをアンインストールし、IDEバージョン、idea.log内の該当エラー、再現手順を確認してください（秘密情報は共有しないでください）。
+v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
 
 ## 開発用リポジトリの復元
 
@@ -42,7 +42,7 @@ JDK 21をインストールして、リポジトリのルートで以下を実�
 ./gradlew verifyPlugin
 ```
 
-v0.1.1のGradleビルドはユーザーのMacで成功しました。v0.1.3はJDK 21で全46件（コア43件、IDE fixture 3件）のテストと`buildPlugin`に成功しました。Plugin Verifier 1.411ではIU 261/262は互換、IU 263およびローカルPhpStorm 263では`com.intellij.modules.xml`を解決できないという結果です。公式仕様上このエイリアスは有効で、実PhpStormではプラグインがロードされていますが、Verifierとの差異は未解決です。
+v0.1.5-SNAPSHOTはJDK 21でテスト54件と `buildPlugin` に成功しています。Plugin Verifier 1.411の結果と263系での原因は [開発メモ](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) に記録しています。
 
 ### ローカルインストールの自動化（macOS）
 
@@ -71,13 +71,11 @@ scripts/install-local-plugin.sh
 | 同一オリジンのscript・CSS | 警告なし |
 | application/jsonデータscript | 警告なし |
 
-ユーザーはexamplesを独立したプロジェクトとして開き、PhpStormで8件のCSP警告を確認しました。v0.1.3でリポジトリルートを開いた場合も同じ結果になることが期待値です。CSPを取得できないプロジェクトでは厳格なCSP導入の障害候補のみを弱い警告として検出します。
-
-v0.1.4-SNAPSHOTはPhpStorm 2026.3.2（PS-263.9005.83）への更新と再起動後のロードを確認済みです。隔離プロファイルでCLI検査を実行し、サンプル単独と親ディレクトリからの検査でどちらも8件、コピーした設定に `script-src-attr 'unsafe-inline'` を追加するとCSP002だけが消えて7件でした。CLIではプラグインの言語設定が未指定の状態で、IDEの英語・日本語にそれぞれ追従しました。
+v0.1.5-SNAPSHOTは、PhpStormの `examples/` スキャンとIntelliJ IDEAのサンプルプロジェクト全体のスキャンで、いずれも上の8件を検出しました。CSPを取得できないプロジェクトでは、厳格なCSP導入の障害候補を弱い警告として検出します。
 
 ## 設定連動を確認する
 
-最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になる想定です。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
+最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になります。IDEの外で設定ファイルを編集した場合は、File → Reload All from Diskで変更を読み込んでから再検査します。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
 
 HTMLファイルのあるディレクトリからプロジェクトルートまで設定ファイルを探索し、最も近い設定だけを適用します（親子の設定は合成しません）。設定ファイルの `exclude` はその設定のディレクトリからの相対パスです。vendor、node_modules、distはプロジェクト全体で既定除外です。リンク先の外部ディレクトリやシンボリックリンクは未検証です。
 
@@ -93,24 +91,15 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 
 ## 検証状況
 
-- Kotlinによるコアのコンパイル：成功
-- v0.1.3のコアJUnitテスト：43件成功（設定探索に関するテスト8件を追加）
-- IntelliJ IDEA 2026.1 Build IU-261.22158.277の実SDKに対するプラグインコードのコンパイル：成功
-- PhpStorm 2026.3.2 Build PS-263.9005.83 の実SDKでも同じソースのコンパイルに成功
-- Gradleのビルド対象は互換範囲の下限であるIDEA 261
-- 初期版で両IDEのランタイムとライブラリを使用したInspectionクラスの生成、短縮名の照合、サンプル設定の解析に成功
-- v0.1.3の正式Gradleテスト（全46件）と`buildPlugin`：JDK 21で成功。
-- Plugin Verifier 1.411：IU 261/262は互換。IU 263とローカルPhpStorm 263は`com.intellij.modules.xml`未解決として失敗。公式仕様と実ロード結果との差異を要調査。
-- v0.1.1の実IDE：PhpStormで設定未検出時の5件の導入候補を確認。examplesを独立したプロジェクトとして開いた場合の設定済みポリシーの8件もユーザーが確認。v0.1.3の階層設定と設定UIは実IDE未確認。
+- PhpStorm `PS-263.9005.83` で8件の検出、日本語HTMLの保存、ソースへの移動、実行中のキャンセルを確認しました。 [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10)
+- IntelliJ IDEA `IU-263.9005.84` で8件の検出、英語HTMLの保存、ソースへの移動を確認しました。サンプルの設定を変えるとCSP002だけが消えて7件になりました。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4)
+- Plugin Verifier 1.411では、IntelliJ IDEA 261/262は互換と判定され、両製品の263系ではXMLエイリアス解決エラーが残っています。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
 
 ## 次のステップ
 
-1. PhpStorm 2026.3.2とIntelliJ IDEAでインストールと警告表示を確認。
-2. Gradleによる正式ビルド・fixtureテストを成功させる。
-3. 誤検知と判定不能を減らし、設定変更への追従、プロジェクト診断を検証。
-4. JavaScript/TypeScriptのeval・Function等を検出し、対応IDEを追加検証する。
-5. CSS関連やBladeなどのテンプレート対応を必要に応じて検討する。
-6. OSSライセンス（MITを候補）と公開先を決める。
+1. IDE標準のInspect CodeとInspectionの切り替えを確認する。
+2. 修正版のPlugin Verifierが公開されたら、両製品の263系を再検証する。
+3. ライセンス、配布名、配布範囲を合意し、公開候補のZIPを検証する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 仕様の詳細と制約は `README.md`、`docs/DEVELOPMENT.md` を参照してください。
 
