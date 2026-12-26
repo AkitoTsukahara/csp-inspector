@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.cspinspector"
-version = "0.1.1-SNAPSHOT"
+version = "0.1.4-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -30,4 +30,12 @@ intellijPlatform {
 }
 tasks.test {
     useJUnit()
+}
+
+val localPluginArchive = tasks.buildPlugin.flatMap { it.archiveFile }
+tasks.register("printLocalPluginArchive") {
+    dependsOn(tasks.buildPlugin)
+    doLast {
+        println("CSP_INSPECTOR_ARCHIVE=${localPluginArchive.get().asFile.absolutePath}")
+    }
 }

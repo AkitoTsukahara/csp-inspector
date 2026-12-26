@@ -1,17 +1,17 @@
-# CSP Inspector — 開発検証版 v0.1.1
+# CSP Inspector — 開発検証版 v0.1.4
 
 CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。特定の言語・フレームワークには特化せず、Web開発全般を対象とします。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
 
 ## Macでプラグインを試す
 
 1. **PhpStorm 2026.3.2（PS-263.9005.83）** を第一の検証対象にしています。IntelliJ IDEA 2026.1〜2026.3でも試せるように互換範囲を261〜263系に設定しています。
-2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、別途提供した検証用プラグインZIP（csp-inspector-0.1.1-SNAPSHOT.zip）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
+2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、Gradleで `build/distributions/` に生成したプラグインZIP（または別途提供した検証用ZIP）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
 3. 必要に応じてIDEを再起動。
-4. リポジトリ内の `examples/` ディレクトリを独立したプロジェクトとして開く。
-5. `index.html` を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
+4. リポジトリのルート、または `examples/` ディレクトリをプロジェクトとして開く。
+5. `examples/index.html`（examplesを直接開いた場合は `index.html`）を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
 6. `csp-inspector.json` の policy を変え、HTMLを再度開くか Code → Inspect Code で再検査する。
 
-この検証用ZIPは本環境でKotlinソースを公式IDE SDKに対して直接コンパイルし、手動パッケージしたものです。IDE起動が環境制限で止まったため、読み込み・実際の警告表示は未検証です。不具合があればZIPをアンインストールし、IDEバージョン、idea.log内の該当エラー、再現手順を確認してください（秘密情報は共有しないでください）。
+初期版についてはユーザーのPhpStormで警告表示を確認しました。v0.1.3の実IDEでの動作は未検証です。新しいバージョンはGradleで生成したZIPで確認してください。不具合があればZIPをアンインストールし、IDEバージョン、idea.log内の該当エラー、再現手順を確認してください（秘密情報は共有しないでください）。
 
 ## 開発用リポジトリの復元
 
@@ -42,7 +42,19 @@ JDK 21をインストールして、リポジトリのルートで以下を実�
 ./gradlew verifyPlugin
 ```
 
-通常のGradleビルドは当環境ではネットワーク制約のため未完了です。上記コマンドをローカルで検証してください。
+v0.1.1のGradleビルドはユーザーのMacで成功しました。v0.1.3はJDK 21で全46件（コア43件、IDE fixture 3件）のテストと`buildPlugin`に成功しました。Plugin Verifier 1.411ではIU 261/262は互換、IU 263およびローカルPhpStorm 263では`com.intellij.modules.xml`を解決できないという結果です。公式仕様上このエイリアスは有効で、実PhpStormではプラグインがロードされていますが、Verifierとの差異は未解決です。
+
+### ローカルインストールの自動化（macOS）
+
+対象IDE内のTerminalではなく、Terminal.appなど別のターミナルから次を実行します。
+
+```sh
+scripts/install-local-plugin.sh
+```
+
+テスト、`buildPlugin`、生成ZIPのプラグインID・バージョン・対応IDE build範囲の検証、既存CSP Inspectorのバックアップ、インストール、PhpStormの再起動、`idea.log`でのロード確認を一度に行います。PhpStormに未保存内容の確認画面が残って正常終了しない場合、プラグインファイルを変更する前に中止します。バックアップはGit管理外の`.local-plugin-backups/`に保存されます。復元する場合はIDEを終了し、現在のCSP Inspectorフォルダをプラグインディレクトリの外に移動し、表示されたバックアップフォルダを元の位置に戻してからIDEを起動します。
+
+変更を加えずに確認するには`--dry-run`、IntelliJ IDEAを対象にするには`--ide idea`を指定します。標準外の構成には`--app PATH`または`--plugins-dir PATH`を利用できます。全オプションは`scripts/install-local-plugin.sh --help`で確認できます。
 
 ## 検証対象
 
@@ -59,11 +71,15 @@ JDK 21をインストールして、リポジトリのルートで以下を実�
 | 同一オリジンのscript・CSS | 警告なし |
 | application/jsonデータscript | 警告なし |
 
-期待値は実際のIDEでの動作確認結果ではありません。CSPを取得できないプロジェクトでは厳格なCSP導入の障害候補のみを弱い警告として検出します。
+ユーザーはexamplesを独立したプロジェクトとして開き、PhpStormで8件のCSP警告を確認しました。v0.1.3でリポジトリルートを開いた場合も同じ結果になることが期待値です。CSPを取得できないプロジェクトでは厳格なCSP導入の障害候補のみを弱い警告として検出します。
+
+v0.1.4-SNAPSHOTはPhpStorm 2026.3.2（PS-263.9005.83）への更新と再起動後のロードを確認済みです。隔離プロファイルでCLI検査を実行し、サンプル単独と親ディレクトリからの検査でどちらも8件、コピーした設定に `script-src-attr 'unsafe-inline'` を追加するとCSP002だけが消えて7件でした。CLIではプラグインの言語設定が未指定の状態で、IDEの英語・日本語にそれぞれ追従しました。
 
 ## 設定連動を確認する
 
 最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になる想定です。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
+
+HTMLファイルのあるディレクトリからプロジェクトルートまで設定ファイルを探索し、最も近い設定だけを適用します（親子の設定は合成しません）。設定ファイルの `exclude` はその設定のディレクトリからの相対パスです。vendor、node_modules、distはプロジェクト全体で既定除外です。リンク先の外部ディレクトリやシンボリックリンクは未検証です。
 
 設定ファイルのキーの誤記・重複、型や値の不正がある場合は検査を止め、理由を警告します。ポリシーや設定値そのものは警告に含めません。
 
@@ -78,13 +94,14 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 ## 検証状況
 
 - Kotlinによるコアのコンパイル：成功
-- コアのJUnitテスト（ポリシー判定と設定ファイル）：30件成功（初期ZIPの26件に設定検証の回帰テスト4件を追加）
+- v0.1.3のコアJUnitテスト：43件成功（設定探索に関するテスト8件を追加）
 - IntelliJ IDEA 2026.1 Build IU-261.22158.277の実SDKに対するプラグインコードのコンパイル：成功
 - PhpStorm 2026.3.2 Build PS-263.9005.83 の実SDKでも同じソースのコンパイルに成功
-- 検証用ZIPは互換範囲の下限に合わせてIDEA 261でコンパイルしたクラスを収録
-- 両IDEのランタイムとライブラリを使用したInspectionクラスの生成、短縮名の照合、サンプル設定の解析に成功。IDEのプラグインマネージャーでの読み込みは未確認
-- Gradleによる正式ビルド・Plugin Verifier：未確認（依存関係取得制限）
-- JetBrains IDEの起動・Inspection実行・fixtureテスト：未確認（環境のソケット制限）
+- Gradleのビルド対象は互換範囲の下限であるIDEA 261
+- 初期版で両IDEのランタイムとライブラリを使用したInspectionクラスの生成、短縮名の照合、サンプル設定の解析に成功
+- v0.1.3の正式Gradleテスト（全46件）と`buildPlugin`：JDK 21で成功。
+- Plugin Verifier 1.411：IU 261/262は互換。IU 263とローカルPhpStorm 263は`com.intellij.modules.xml`未解決として失敗。公式仕様と実ロード結果との差異を要調査。
+- v0.1.1の実IDE：PhpStormで設定未検出時の5件の導入候補を確認。examplesを独立したプロジェクトとして開いた場合の設定済みポリシーの8件もユーザーが確認。v0.1.3の階層設定と設定UIは実IDE未確認。
 
 ## 次のステップ
 
@@ -102,3 +119,11 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 - [製品仕様](docs/SPEC.md)
 - [ロードマップ・タスクの受け入れ条件](docs/ROADMAP.md)
 - [エージェント共通の開発ルール](AGENTS.md)
+
+## 診断の言語と表示
+
+Settings → Tools → CSP Inspector で診断の言語を選択できます。既定ではIDEの表示言語に従い、未対応言語の場合は英語で表示します。English / 日本語の明示指定も可能です。「CSP導入候補を強調する」を有効にすると、設定未検出時の導入候補も通常の警告として表示します。設定済みCSPに対する違反とは区別し、UNKNOWNは弱い警告のままです。
+
+v0.1.2以前は `examples/` を独立したプロジェクトとして開く必要がありました。v0.1.3では親のリポジトリを開いた場合も同じサンプル設定が選ばれ、警告8件を期待します。
+
+一括スキャン・出力については [レポート機能の設計](docs/SCAN_REPORT.md) を参照してください。

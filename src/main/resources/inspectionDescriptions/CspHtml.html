@@ -1,7 +1,7 @@
 <html><body>
 Reports selected HTML constructs that conflict with the configured CSP,
 or may interfere with adopting a strict CSP when no project config exists.
-Configure <code>csp-inspector.json</code> at the project root. Dynamic and
+Configure <code>csp-inspector.json</code> at the project root or an ancestor directory of the file within the project. The closest config wins. Dynamic and
 unsupported cases are not treated as definite violations.
 <!-- tooltip end -->
 <p>This inspection is a static subset of CSP3, not a browser security audit.</p>

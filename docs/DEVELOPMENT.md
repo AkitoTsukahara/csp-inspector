@@ -36,4 +36,10 @@
 - ソースコードや設定内容を外部へ送信しない。
 - IDE標準Inspectionのため、プロジェクト全体の診断にも利用できることを検証する。
 
+## ローカルプラグインの更新
+
+macOS上のPhpStormへの検証版インストールは、対象IDEとは別のターミナルから`./scripts/install-local-plugin.sh`を実行する。既定でテストとビルドを先に完了し、ZIPと対象IDEの互換性を確認してから、IDEの正常終了、既存プラグインのバックアップ、置換、再起動、ログによるロード確認を行う。`--dry-run`ではIDEを停止・変更しない。IntelliJ IDEAは`--ide idea`で選択できる。
+
+スクリプトはJetBrainsの標準macOSプラグインディレクトリを使用し、`idea.plugins.path`が明示されていればそれを優先する。対象はプラグインID `dev.cspinspector`だけとし、他のプラグインやIDE設定は変更しない。
+
 タスクの最新の優先順位・受け入れ条件は [開発ロードマップ](ROADMAP.md) を参照。
