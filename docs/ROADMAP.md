@@ -3,9 +3,11 @@
 v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2026.3.2で動作を確認した。GitHub ActionsでテストとZIPビルドが成功している。Plugin Verifier 1.411ではIU 261/262は互換と判定された。263系のXMLエイリアス解決エラーは [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12) で追跡する。再現結果は [開発メモ](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) を参照。
 以下は開発中の作業。バージョン・期限は確約しない。
 
+v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／TypeScriptとBladeの検査、利用者向けの自動更新、CSPポリシー診断、JSON／SARIF出力、スキャン結果の差分比較をそろえる。 [Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+
 ## Milestone 1 — HTML版を実用検証する（最優先）
 
-### 0. ローカルビルド・インストール自動化
+### 0. 開発者向けのローカルビルド・更新自動化
 
 - [x] テスト、ビルド、ZIPメタデータ・IDE build互換性の確認を一つのコマンドにする。
 - [x] PhpStorm/IntelliJ IDEAの選択、標準・カスタムプラグインディレクトリ、正常終了、バックアップ、失敗時復元、再起動後のログ確認に対応する。
@@ -49,31 +51,36 @@ v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2
 - [x] Inspectionと検出・判定・設定探索を共有し、対象範囲と保存先を指定できるCSP専用スキャンを実装する。
 - [x] [レポート仕様](SCAN_REPORT.md)に沿って、PhpStormの画面で範囲指定、キャンセル、ソースへの移動、HTML保存を確認する。 [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10)
 
-## Milestone 2 — Web標準の解析範囲を広げる
+## Milestone 2 — JavaScript／TypeScriptの検査と利用者向け自動更新
 
-### 4. JavaScript/TypeScriptの検出
+### 4. JavaScript／TypeScriptの検出
 
 - [ ] eval、Function、文字列のタイマー等の構文とCSPディレクティブの関係を一次資料で確認する。
-- [ ] 静的なコードから高い確度で検出できる対象をJavaScript PSIで実装する。
-- [ ] 対応外・シャドーイング等による誤検知を確認し、依存モジュールのないIDEでも起動できるようにする。
+- [ ] `.js` と `.ts` を対象に、静的に判定できる動的コード評価をエディタと一括スキャンで検査する。判定を共有し、HTMLレポートに収録する。
+- [ ] シャドーイングや判定不能のケースをテストする。言語機能がないIDEでもHTML検査を利用できるようにする。
 - [ ] テストと対応IDEの検証結果を記録する。
 - [ ] 静的通信先（connect-src）やCSS関連の追加検査は別タスクとして検討する。
 
-### 5. テンプレート・フレームワーク別の検出（オプション）
+対象範囲と受け入れ条件は [Issue #5](https://github.com/AkitoTsukahara/csp-inspector/issues/5) を参照。
 
-- [ ] ユーザー需要とIDEのPSI拡張点に応じて、個別の対応形式を選定する。Bladeは候補の一つであり、必須条件ではない。
-- [ ] 対応を選んだ形式について、既存コア判定を再利用し、動的値を断定しない。
-- [ ] 必要な依存プラグインがないIDEでも他の機能を利用できるようにする。
-- [ ] 対応形式ごとにfixture・実IDE検証・対応範囲の説明を追加する。
+### 5. 配布版のプラグイン更新
 
-## Milestone 3 — 公開準備
+- [ ] 承認された配布範囲に合わせて、JetBrains MarketplaceまたはIDE対応のカスタムリポジトリを更新元として選ぶ。
+- [ ] PhpStormとIntelliJ IDEAで、標準のプラグイン更新が次の版を検出し、既存の設定を引き継ぐことを確認する。 [Issue #19](https://github.com/AkitoTsukahara/csp-inspector/issues/19)
 
-### 6. 公開品質・利用者向け情報
+## Milestone 3 — Bladeとスキャン結果の活用
 
-- [ ] 実案件での試用から使い勝手、パフォーマンス、誤検知を評価する。
+- [ ] Bladeテンプレートの静的部分を検査する。必要な言語機能があるIDEだけで有効にする。 [Issue #1](https://github.com/AkitoTsukahara/csp-inspector/issues/1)
+- [ ] CSPポリシー自体を診断し、該当ディレクティブと確認すべき点を表示する。 [Issue #20](https://github.com/AkitoTsukahara/csp-inspector/issues/20)
+- [ ] 共通のスキャン結果をJSON／SARIFで出力し、CIや他ツールでの利用に対応する。 [Issue #21](https://github.com/AkitoTsukahara/csp-inspector/issues/21)
+- [ ] スキャン結果を比較し、新規・解消・継続の指摘と、検査条件の違いを表示する。 [Issue #22](https://github.com/AkitoTsukahara/csp-inspector/issues/22)
+
+## Milestone 4 — 初回一般公開の準備
+
+- [ ] 実案件の試用で使い勝手、パフォーマンス、誤検知を評価し、配布・更新・検査・レポートの一連の操作を両IDEで確認する。
 - [ ] README、サンプル、対応ファイル、既知の制約と不具合報告方法を整備する。
 - [ ] OSSライセンス、作者・配布名、リリース方法を決め、ユーザーと合意する。
-- [ ] 公開範囲とMarketplace公開の可否を別途合意し、初期リリースを作成する。
+- [ ] 公開範囲と更新元を合意し、一般公開するリリースを作成する。 [Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 ## 運用方針（提案）
 
