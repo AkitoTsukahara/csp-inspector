@@ -25,6 +25,10 @@
                          level="WARNING"
                          implementationClass="dev.cspinspector.ide.CspHtmlInspection"/>
     </extensions>
+    <projectListeners>
+        <listener class="dev.cspinspector.ide.CspConfigRefreshListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
     <actions>
         <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.CspScanAction"
                 text="CSP Inspector Scan and Report…">

@@ -8,7 +8,6 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
@@ -39,7 +38,7 @@ internal object CspHtmlAnalysis {
         val scope = configScope(file)
         if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
             return HtmlCheck.Excluded()
-        return resolveConfig(file, scope)
+        return resolveConfig(scope)
     }
 
     fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (HtmlFinding) -> Unit): PsiElementVisitor {
@@ -139,8 +138,7 @@ internal object CspHtmlAnalysis {
         }
     }
 
-    private fun resolveConfig(file: PsiFile, scope: ConfigScope?): HtmlCheck {
-        val project = file.project
+    private fun resolveConfig(scope: ConfigScope?): HtmlCheck {
         val located = scope?.findNearest { path ->
             LocalFileSystem.getInstance().findFileByNioFile(path)
         } ?: return HtmlCheck.Ready(InspectorConfig.baseline(), null)
@@ -149,7 +147,8 @@ internal object CspHtmlAnalysis {
         return try {
             if (config.isDirectory || config.length > 128 * 1024)
                 return HtmlCheck.Invalid(path, ConfigProblem.TOO_LARGE)
-            val text = PsiManager.getInstance(project).findFile(config)?.text ?: VfsUtilCore.loadText(config)
+            // The config's PSI may still contain the old text just after a VFS write.
+            val text = VfsUtilCore.loadText(config)
             val parsed = InspectorConfig.parse(text)
             if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) HtmlCheck.Excluded(path)
             else HtmlCheck.Ready(parsed, path)
