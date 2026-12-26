@@ -20,8 +20,8 @@ v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2
 - [x] PhpStormのCLI検査で、親ディレクトリと `examples/` 単独の両方で8件となることを確認する。
 - [x] コピーしたサンプル設定に `script-src-attr 'unsafe-inline'` を追加し、CLI検査でCSP002だけが消えて7件になることを確認する。
 - [x] IntelliJ IDEAでも同じサンプルの8件検出、ソースへの移動、HTML保存を確認する。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4)
-- [ ] Inspect Codeでの一括検査、InspectionのON/OFF、ログに異常がないことを確認する。
-- [ ] IDE名、build番号、再現手順、確認結果と不具合を記録する。
+- [x] 両IDEの標準Inspect Codeで、CSP Inspectionの有効時に8件、無効時に0件、再有効化後に8件となることを確認する。
+- [x] IDE名、build番号、再現手順、確認結果と不具合を記録する。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4)
 
 ### 2. Gradleビルド・自動テスト・互換性確認
 

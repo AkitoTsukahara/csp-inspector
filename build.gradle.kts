@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.cspinspector"
-version = "0.1.5-SNAPSHOT"
+version = "0.1.5"
 
 repositories {
     mavenCentral()
