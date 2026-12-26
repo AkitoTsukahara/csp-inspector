@@ -4,7 +4,7 @@ Experimental JetBrains plugin for identifying potential Content Security Policy 
 
 > CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
 
-## Status: 0.1.4 development prototype
+## Status: 0.1.5 development prototype
 
 [日本語の検証手順](README.ja.md)
 
@@ -62,7 +62,7 @@ IntelliJ IDEA can be selected with `--ide idea`; use `--app PATH` or `--plugins-
 
 Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE display language by default, with English as the fallback for unsupported languages. You can explicitly select English or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.
 
-Use the IDE's **Run Inspection by Name** (Content Security Policy), choose a scope and export the results from the Problems tool window. Dedicated CSP scan and report UX is planned; see [report design](docs/SCAN_REPORT.md).
+Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select HTML extensions and optional exclusion globs, then browse findings, jump to source, or save an offline HTML report. See [scan and report](docs/SCAN_REPORT.md).
 
 ## Configure a project
 
