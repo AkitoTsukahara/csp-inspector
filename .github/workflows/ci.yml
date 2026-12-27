@@ -26,3 +26,4 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew test buildPlugin
+      - run: python3 scripts/test-generate-plugin-repository.py

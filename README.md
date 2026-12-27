@@ -63,6 +63,14 @@ The script runs tests and `buildPlugin`, validates the generated archive's plugi
 
 IntelliJ IDEA can be selected with `--ide idea`; use `--app PATH` or `--plugins-dir PATH` for nonstandard installations. Run `scripts/install-local-plugin.sh --help` for all options. The plugins directory follows JetBrains' [documented macOS location](https://www.jetbrains.com/help/phpstorm/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html) and honors `idea.plugins.path` when it is set in the application or IDE configuration properties.
 
+## Install and update in the IDE
+
+For a managed distribution, add the HTTPS URL of the supplied `updatePlugins.xml` in **Settings → Plugins → gear → Manage Plugin Repositories**. Install CSP Inspector from that repository to register its update source. If you already installed it from ZIP, open **Installed → CSP Inspector → Additional Info** and select the same repository under **Updates from**.
+
+Enable **Update Plugins Automatically** in the Plugins gear menu to have the IDE download compatible updates and apply them on the next restart. Use **Check for Updates** from the IDE menu on macOS to check immediately. If the repository is unavailable, use **Settings → Plugins → gear → Install Plugin from Disk** with the newer compatible ZIP from your distributor, then restart. Installing an update over the existing plugin preserves its preferences.
+
+[JetBrains plugin update settings](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins) · [Preparing a custom repository](docs/DEVELOPMENT.md#配布版の更新リポジトリ)
+
 ## Diagnostic preferences
 
 Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE display language by default, with English as the fallback for unsupported languages. You can explicitly select English or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.

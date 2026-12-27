@@ -66,8 +66,8 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 
 ### 5. 配布版のプラグイン更新
 
-- [ ] 承認された配布範囲に合わせて、JetBrains MarketplaceまたはIDE対応のカスタムリポジトリを更新元として選ぶ。
-- [ ] PhpStormとIntelliJ IDEAで、標準のプラグイン更新が次の版を検出し、既存の設定を引き継ぐことを確認する。 [Issue #19](https://github.com/AkitoTsukahara/csp-inspector/issues/19)
+- [x] 限定配布向けのHTTPSカスタムプラグインリポジトリを用意できるようにする。実際の配信先は公開準備で決定する。 [Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+- [x] PhpStormとIntelliJ IDEAで、標準のプラグイン更新が次の版を検出し、既存の設定を引き継ぐことを確認する。 [Issue #19](https://github.com/AkitoTsukahara/csp-inspector/issues/19)
 
 ## Milestone 3 — Bladeとスキャン結果の活用
 

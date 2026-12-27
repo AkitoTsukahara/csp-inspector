@@ -15,6 +15,14 @@ CSP導入済みのWebアプリケーションを対象に、開発中のHTMLか�
 
 v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
 
+## IDE標準のプラグイン更新
+
+配布元から案内された `updatePlugins.xml` のHTTPS URLを、**Settings → Plugins → 歯車 → Manage Plugin Repositories** に追加します。そこからCSP Inspectorをインストールすると、IDEが更新元を記録します。ZIPでインストール済みの場合は **Installed → CSP Inspector → Additional Info → Updates from** で同じリポジトリを選択してください。
+
+歯車メニューの **Update Plugins Automatically** を有効にすると、IDEが互換版をダウンロードし、次回の再起動時に適用します。すぐに確認する場合は、macOSのIDEメニューから **Check for Updates** を実行します。更新元に接続できない場合は **Settings → Plugins → 歯車 → Install Plugin from Disk** で、配布元が提供する新しい互換ZIPを選び、再起動してください。既存のプラグインに上書きで更新すると、診断言語と導入候補の強調設定が引き継がれます。
+
+[JetBrains公式の更新手順](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins) · [更新リポジトリの作り方](docs/DEVELOPMENT.md#配布版の更新リポジトリ)
+
 ## 開発用リポジトリの復元
 
 Git bundleには前回のプロトタイプと今回の互換性対応の履歴が入っています。GitHubは不要です。ダウンロード先で次を実行します。
