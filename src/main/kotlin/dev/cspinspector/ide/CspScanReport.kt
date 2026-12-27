@@ -7,12 +7,22 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
 
+internal enum class ScanReportFormat(val extension: String) {
+    HTML("html"), JSON("json"), SARIF("sarif")
+}
+
 internal object CspScanReport {
-    fun save(path: Path, result: ScanResult) {
-        Files.newBufferedWriter(path, Charsets.UTF_8, CREATE_NEW, WRITE).use { render(it, result) }
+    fun save(path: Path, result: ScanResult, format: ScanReportFormat = ScanReportFormat.HTML) {
+        Files.newBufferedWriter(path, Charsets.UTF_8, CREATE_NEW, WRITE).use { writer ->
+            when (format) {
+                ScanReportFormat.HTML -> renderHtml(writer, result)
+                ScanReportFormat.JSON -> CspStructuredReports.writeJson(writer, result)
+                ScanReportFormat.SARIF -> CspStructuredReports.writeSarif(writer, result)
+            }
+        }
     }
 
-    private fun render(writer: Writer, result: ScanResult) {
+    private fun renderHtml(writer: Writer, result: ScanResult) {
         val language = result.language
         val locale = if (language == DiagnosticLanguage.JAPANESE) "ja" else "en"
         fun label(en: String, ja: String) = escape(language.text(en, ja))

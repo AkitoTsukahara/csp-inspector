@@ -26,8 +26,8 @@ import java.util.concurrent.Callable
 class CspScanScopeTest : HeavyPlatformTestCase() {
     fun testMixedSourcesUseNearestPoliciesAndProduceAnHtmlReport() {
         val base = Path.of(requireNotNull(project.basePath))
-        put(base, CONFIG_FILENAME, """{"policy":"default-src 'none'","reportUnknown":true,"exclude":["skip.ts"]}""")
-        put(base, "index.html", """<button onclick="test()">Action</button>""")
+        put(base, CONFIG_FILENAME, """{"origin":"https://fixture-origin.example","policy":"default-src 'none'","reportUnknown":true,"exclude":["skip.ts"]}""")
+        put(base, "index.html", """<button onclick="test()">Action</button><script nonce="fixture-nonce" src="https://fixture-resource.example/script.js"></script>""")
         put(base, "scripts/main.js", """eval("example-literal"); new Function("return 1"); setTimeout("void 0", 1);""")
         put(base, "scripts/main.ts", """function run(source: string) { eval(source); } setInterval("void 0", 2);""")
         put(base, "allowed/$CONFIG_FILENAME", """{"policy":"script-src 'unsafe-eval'"}""")
@@ -43,7 +43,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertEquals(4, result.inspected)
         assertEquals(1, result.excluded)
         assertEquals(0, result.failed)
-        assertEquals(6, result.findings)
+        assertEquals(7, result.findings)
         assertEquals(1, result.unknown)
         val typescript = result.files.single { it.path == "scripts/main.ts" }
         assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
@@ -61,6 +61,18 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertTrue(markup.contains("<td>default-src</td>"))
         assertFalse(markup.contains("example-literal"))
         assertFalse(markup.contains(base.toString()))
+        for (format in listOf(ScanReportFormat.JSON, ScanReportFormat.SARIF)) {
+            val output = base.resolve("report.${format.extension}")
+            CspScanReport.save(output, result, format)
+            val exported = Files.readString(output)
+            assertTrue(exported.contains("scripts/main.ts"))
+            assertTrue(exported.contains("CSP009"))
+            assertTrue(exported.contains("default-src"))
+            for (privateValue in listOf(base.toString(), "fixture-origin.example", "fixture-resource.example",
+                "fixture-nonce", "example-literal", "test()", "'none'")) {
+                assertFalse("Found private value in ${format.name}", exported.contains(privateValue))
+            }
+        }
     }
 
     fun testSavedConfigChangesAreUsedByTheNextScan() {

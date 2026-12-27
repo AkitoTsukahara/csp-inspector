@@ -73,7 +73,7 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 
 - [ ] Bladeテンプレートの静的部分を検査する。必要な言語機能があるIDEだけで有効にする。 [Issue #1](https://github.com/AkitoTsukahara/csp-inspector/issues/1)
 - [x] CSPポリシー自体を診断し、該当ディレクティブと確認すべき点を表示する。 [Issue #20](https://github.com/AkitoTsukahara/csp-inspector/issues/20)
-- [ ] 共通のスキャン結果をJSON／SARIFで出力し、CIや他ツールでの利用に対応する。 [Issue #21](https://github.com/AkitoTsukahara/csp-inspector/issues/21)
+- [x] 共通のスキャン結果をJSON／SARIFで出力し、CIや他ツールでの利用に対応する。 [Issue #21](https://github.com/AkitoTsukahara/csp-inspector/issues/21)
 - [ ] スキャン結果を比較し、新規・解消・継続の指摘と、検査条件の違いを表示する。 [Issue #22](https://github.com/AkitoTsukahara/csp-inspector/issues/22)
 
 ## Milestone 4 — 初回一般公開の準備
