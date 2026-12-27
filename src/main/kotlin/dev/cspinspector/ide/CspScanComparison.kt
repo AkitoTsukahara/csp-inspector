@@ -1,0 +1,139 @@
+package dev.cspinspector.ide
+
+import java.time.Instant
+import java.util.Locale
+
+internal enum class ScanChange { NEW, RESOLVED, CONTINUED, UNCONFIRMED }
+internal enum class IncompleteScan { OUTSIDE_SCOPE, NOT_LISTED, EXCLUDED, INVALID_CONFIG, FAILED, UNKNOWN }
+internal enum class ConditionChange { SCOPE, EXTENSIONS, EXCLUSIONS, PLUGIN_VERSION, FILE_STATUS, CONFIGURATION, MODIFIED_AT, REPORT_UNKNOWN }
+
+internal data class ScanChangeEntry(
+    val path: String,
+    val change: ScanChange,
+    val previous: ScanFinding?,
+    val current: ScanFinding?,
+    val reason: IncompleteScan? = null
+) {
+    val rule: String get() = (current ?: requireNotNull(previous)).rule
+}
+
+internal data class ScanConditionDifference(
+    val change: ConditionChange,
+    val path: String? = null,
+    val previous: String? = null,
+    val current: String? = null
+)
+
+internal data class ScanComparison(
+    val entries: List<ScanChangeEntry>,
+    val conditions: List<ScanConditionDifference>,
+    val previousStarted: Instant,
+    val limitedConditions: Boolean
+)
+
+internal object CspScanComparison {
+    private val byPosition = compareBy<ScanFinding>({ it.line }, { it.column })
+
+    fun compare(previous: ScanResult, current: ScanResult, checkCanceled: () -> Unit = {}): ScanComparison {
+        val oldFiles = previous.files.associateBy { it.path }
+        val newFiles = current.files.associateBy { it.path }
+        val conditions = linkedSetOf<ScanConditionDifference>()
+        changed(conditions, ConditionChange.SCOPE, previous.scope, current.scope)
+        changed(conditions, ConditionChange.EXTENSIONS, previous.extensions.sorted().joinToString(),
+            current.extensions.sorted().joinToString())
+        changed(conditions, ConditionChange.PLUGIN_VERSION, previous.version, current.version)
+        if (previous.exclusions != null && current.exclusions != null && previous.exclusions != current.exclusions)
+            conditions.add(ScanConditionDifference(ConditionChange.EXCLUSIONS,
+                previous = previous.exclusions.count.toString(), current = current.exclusions.count.toString()))
+
+        val entries = (oldFiles.keys + newFiles.keys).sorted().flatMap { path ->
+            checkCanceled()
+            val before = oldFiles[path]
+            val after = newFiles[path]
+            if (before != null && after != null) fileConditions(conditions, before, after)
+            compareFile(path, before, after, previous, current, checkCanceled)
+        }
+        return ScanComparison(entries, conditions.toList(), previous.started, previous.exclusions == null)
+    }
+
+    private fun fileConditions(out: MutableSet<ScanConditionDifference>, before: ScanFile, after: ScanFile) {
+        changed(out, ConditionChange.FILE_STATUS, before.status.name, after.status.name, before.path)
+        changed(out, ConditionChange.CONFIGURATION, before.configuration, after.configuration, before.path)
+        val oldOptions = before.conditions ?: return
+        val newOptions = after.conditions ?: return
+        if (before.configuration == after.configuration && oldOptions.modifiedAt != null && newOptions.modifiedAt != null)
+            changed(out, ConditionChange.MODIFIED_AT, Instant.ofEpochMilli(oldOptions.modifiedAt).toString(),
+                Instant.ofEpochMilli(newOptions.modifiedAt).toString(), before.configuration)
+        changed(out, ConditionChange.REPORT_UNKNOWN, oldOptions.reportUnknown.toString(),
+            newOptions.reportUnknown.toString(), after.configuration ?: before.path)
+    }
+
+    private fun changed(out: MutableSet<ScanConditionDifference>, type: ConditionChange,
+                        before: String?, after: String?, path: String? = null) {
+        if (before != after) out.add(ScanConditionDifference(type, path, before, after))
+    }
+
+    private fun compareFile(
+        path: String, before: ScanFile?, after: ScanFile?, previous: ScanResult, current: ScanResult,
+        checkCanceled: () -> Unit
+    ): List<ScanChangeEntry> = buildList {
+        val old = fileFindings(before)
+        val new = fileFindings(after)
+        for (key in old.actionable.keys + new.actionable.keys) {
+            checkCanceled()
+            val unmatchedOld = mutableListOf<ScanFinding>()
+            val available = new.actionable[key].orEmpty().groupBy { it.line to it.column }
+                .mapValues { ArrayDeque(it.value) }
+            for (finding in old.actionable[key].orEmpty()) {
+                val match = available[finding.line to finding.column]?.removeFirstOrNull()
+                if (match == null) unmatchedOld.add(finding)
+                else add(ScanChangeEntry(path, ScanChange.CONTINUED, finding, match))
+            }
+            val unmatchedNew = available.values.flatten().sortedWith(byPosition)
+            // Match what remains in source order. Neither the source nor its fingerprint is in a report.
+            val moved = minOf(unmatchedOld.size, unmatchedNew.size)
+            for (index in 0 until moved) {
+                add(ScanChangeEntry(path, ScanChange.CONTINUED, unmatchedOld[index], unmatchedNew[index]))
+            }
+            val rule = key.first
+            val afterGap = incomplete(after, current, path, rule in new.unknownRules)
+            for (finding in unmatchedOld.drop(moved)) {
+                add(if (afterGap == null) ScanChangeEntry(path, ScanChange.RESOLVED, finding, null)
+                    else ScanChangeEntry(path, ScanChange.UNCONFIRMED, finding, null, afterGap))
+            }
+            val beforeGap = incomplete(before, previous, path, rule in old.unknownRules)
+                .takeUnless { it == IncompleteScan.NOT_LISTED }
+            for (finding in unmatchedNew.drop(moved)) {
+                add(if (beforeGap == null) ScanChangeEntry(path, ScanChange.NEW, null, finding)
+                    else ScanChangeEntry(path, ScanChange.UNCONFIRMED, null, finding, beforeGap))
+            }
+        }
+    }
+
+    private data class FileFindings(
+        val actionable: Map<Pair<String, ScanFindingKind>, List<ScanFinding>>,
+        val unknownRules: Set<String>
+    )
+
+    private fun fileFindings(file: ScanFile?): FileFindings {
+        val findings = file?.findings.orEmpty()
+        return FileFindings(
+            findings.filter { it.kind != ScanFindingKind.UNKNOWN }.sortedWith(byPosition).groupBy { it.rule to it.kind },
+            findings.filter { it.kind == ScanFindingKind.UNKNOWN }.mapTo(mutableSetOf()) { it.rule }
+        )
+    }
+
+    private fun incomplete(file: ScanFile?, scan: ScanResult, path: String, ruleUnknown: Boolean): IncompleteScan? =
+        when (file?.status) {
+            null -> if (inScope(scan, path)) IncompleteScan.NOT_LISTED else IncompleteScan.OUTSIDE_SCOPE
+            ScanFileStatus.EXCLUDED -> IncompleteScan.EXCLUDED
+            ScanFileStatus.INVALID_CONFIG -> IncompleteScan.INVALID_CONFIG
+            ScanFileStatus.FAILED -> IncompleteScan.FAILED
+            ScanFileStatus.POLICY, ScanFileStatus.BASELINE ->
+                IncompleteScan.UNKNOWN.takeIf { ruleUnknown || file.hiddenUnknown > 0 }
+        }
+
+    private fun inScope(scan: ScanResult, path: String): Boolean =
+        (scan.scope == "." || path == scan.scope || path.startsWith("${scan.scope}/")) &&
+            path.substringAfterLast('/').substringAfterLast('.', "").lowercase(Locale.ROOT) in scan.extensions
+}

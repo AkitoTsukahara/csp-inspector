@@ -35,7 +35,7 @@ internal sealed interface CspFileCheck {
             language.text("CSP Inspector: invalid $CONFIG_FILENAME; ", "CSP Inspector: $CONFIG_FILENAME が無効です。") +
                 problem.message(language, field)
     }
-    data class Ready(val config: InspectorConfig, val path: String?) : CspFileCheck
+    data class Ready(val config: InspectorConfig, val path: String?, val modifiedAt: Long? = null) : CspFileCheck
 }
 
 internal interface CspSourceAnalyzer {
@@ -83,7 +83,7 @@ internal object CspSourceAnalysis {
             val text = VfsUtilCore.loadText(config)
             val parsed = InspectorConfig.parse(text)
             if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) CspFileCheck.Excluded(path)
-            else CspFileCheck.Ready(parsed, path)
+            else CspFileCheck.Ready(parsed, path, config.timeStamp)
         } catch (ex: ProcessCanceledException) {
             throw ex
         } catch (ex: ConfigValidationException) {
