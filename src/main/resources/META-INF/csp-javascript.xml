@@ -1,0 +1,15 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="dev.cspinspector">
+        <sourceAnalyzer language="JavaScript" implementationClass="dev.cspinspector.ide.CspJavaScriptAnalysis"/>
+    </extensions>
+    <extensions defaultExtensionNs="com.intellij">
+        <localInspection language="JavaScript"
+                         applyToDialects="true"
+                         shortName="CspJavaScript"
+                         displayName="Content Security Policy: JavaScript and TypeScript"
+                         groupName="Security"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="dev.cspinspector.ide.CspJavaScriptInspection"/>
+    </extensions>
+</idea-plugin>

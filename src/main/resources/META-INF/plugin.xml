@@ -1,17 +1,26 @@
 <idea-plugin>
     <id>dev.cspinspector</id>
     <name>CSP Inspector</name>
-    <version>0.1.5</version>
+    <version>0.1.6-SNAPSHOT</version>
     <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[
-        Static Content Security Policy checks for HTML.
-        Inspect inline scripts, event handlers, styles and selected resource URLs against a project policy.
+        Static Content Security Policy checks for HTML, JavaScript and TypeScript.
+        Inspect inline code, selected resource URLs and JavaScript string evaluation against a project policy.
         Local analysis only. This experimental plugin does not replace browser-level CSP testing.
     ]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
     <depends>com.intellij.modules.xml</depends>
+    <depends optional="true" config-file="csp-javascript.xml">JavaScript</depends>
+    <extensionPoints>
+        <extensionPoint name="sourceAnalyzer" beanClass="com.intellij.lang.LanguageExtensionPoint" dynamic="true">
+            <with attribute="implementationClass" implements="dev.cspinspector.ide.CspSourceAnalyzer"/>
+        </extensionPoint>
+    </extensionPoints>
+    <extensions defaultExtensionNs="dev.cspinspector">
+        <sourceAnalyzer language="HTML" implementationClass="dev.cspinspector.ide.CspHtmlAnalysis"/>
+    </extensions>
     <extensions defaultExtensionNs="com.intellij">
         <applicationConfigurable parentId="tools"
                                  instance="dev.cspinspector.ide.CspPreferencesConfigurable"

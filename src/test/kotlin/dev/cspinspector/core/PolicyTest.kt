@@ -83,6 +83,13 @@ class PolicyTest {
         assertEquals(Verdict.BLOCKED, inline("script-src 'self'; script-src-elem 'unsafe-inline'", ResourceKind.EVAL).verdict)
         assertEquals(Verdict.ALLOWED, inline("script-src 'unsafe-eval'", ResourceKind.EVAL).verdict)
     }
+
+    @Test fun stringEvaluationWithUnknownArgumentsOrTrustedTypesIsConservative() {
+        assertEquals(Verdict.UNKNOWN, inline("default-src 'none'", ResourceKind.EVAL, dynamic = true).verdict)
+        assertEquals(Verdict.ALLOWED, inline("script-src 'unsafe-eval'", ResourceKind.EVAL, dynamic = true).verdict)
+        assertEquals(Verdict.UNKNOWN, inline("script-src 'trusted-types-eval'; require-trusted-types-for 'script'",
+            ResourceKind.EVAL).verdict)
+    }
     @Test fun sameOriginRelativeAndAbsolute() {
         assertEquals(Verdict.ALLOWED, url("script-src 'self'", "/app.js").verdict)
         assertEquals(Verdict.ALLOWED, url("script-src 'self'", "https://app.example:443/app.js").verdict)

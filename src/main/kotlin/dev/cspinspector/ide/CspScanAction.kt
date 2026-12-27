@@ -90,7 +90,8 @@ private class ScanOptionsDialog(
     private val language: DiagnosticLanguage
 ) : DialogWrapper(project) {
     private val target = TextFieldWithBrowseButton()
-    private val extensions = JBTextField("html, htm")
+    private val supportedExtensions = CspSourceAnalysis.scanExtensions()
+    private val extensions = JBTextField(supportedExtensions.joinToString(", "))
     private val excludes = JBTextField()
     var options: ScanOptions? = null
         private set
@@ -135,8 +136,10 @@ private class ScanOptionsDialog(
             return ValidationInfo(invalidScope, target)
 
         val selectedTypes = extensions.text.split(',').map { it.trim().trimStart('.').lowercase(Locale.ROOT) }.toSet()
-        if (selectedTypes.any { it != "html" && it != "htm" })
-            return ValidationInfo(language.text("Choose html, htm, or both.", "html、htm、またはその両方を指定してください。"), extensions)
+        if (selectedTypes.any { it !in supportedExtensions }) {
+            val supported = supportedExtensions.joinToString(", ")
+            return ValidationInfo(language.text("Choose extensions from $supported.", "$supported から拡張子を指定してください。"), extensions)
+        }
         if (!file.isDirectory && file.extension?.lowercase(Locale.ROOT) !in selectedTypes)
             return ValidationInfo(language.text("The file must match one of the selected extensions.",
                 "指定した拡張子のファイルを選択してください。"), target)

@@ -93,9 +93,12 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         val nonces = directive.nonces()
         val hashes = directive.hashes()
         if (resource.kind == ResourceKind.EVAL) {
-            return if (directive.has("'unsafe-eval'"))
-                result(directive, Verdict.ALLOWED, "JavaScript string evaluation is allowed")
-            else result(directive, Verdict.BLOCKED, "JavaScript string evaluation is not allowed")
+            if (directive.has("'unsafe-eval'"))
+                return result(directive, Verdict.ALLOWED, "JavaScript string evaluation is allowed")
+            if (resource.dynamic || (directive.has("'trusted-types-eval'") &&
+                    policy.directives["require-trusted-types-for"]?.has("'script'") == true))
+                return result(directive, Verdict.UNKNOWN, "String evaluation needs runtime information")
+            return result(directive, Verdict.BLOCKED, "JavaScript string evaluation is not allowed")
         }
         val strictDynamic = resource.kind.isScript && directive.has("'strict-dynamic'")
         // Nonces never authorize style attributes, inline handlers, or javascript: URLs.

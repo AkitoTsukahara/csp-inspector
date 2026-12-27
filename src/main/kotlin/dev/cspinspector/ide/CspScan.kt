@@ -81,7 +81,7 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
     fun run(options: ScanOptions, version: String, indicator: ProgressIndicator): ScanResult {
         val started = Instant.now()
         indicator.isIndeterminate = true
-        indicator.text = language.text("Collecting HTML files", "HTMLファイルを収集中")
+        indicator.text = language.text("Collecting files", "ファイルを収集中")
         val candidates = read { collect(options) }
         indicator.isIndeterminate = false
         val files = candidates.mapIndexed { index, (file, path) ->
@@ -130,22 +130,23 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
 
     companion object {
         fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
-            val failure = language.text("Could not inspect this HTML file.", "このHTMLファイルを検査できませんでした。")
+            val failure = language.text("Could not inspect this file.", "このファイルを検査できませんでした。")
             return try {
                 val psi = PsiManager.getInstance(project).findFile(file)
                 val document = psi?.let { PsiDocumentManager.getInstance(project).getLastCommittedDocument(it) }
-                if (psi == null || psi.language.id != "HTML" || document == null) {
+                val analyzer = psi?.let(CspSourceAnalysis::analyzer)
+                if (psi == null || analyzer == null || document == null) {
                     return ScanFile(path, ScanFileStatus.FAILED, error = failure)
                 }
-                when (val check = CspHtmlAnalysis.prepare(psi)) {
-                    is HtmlCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
-                    is HtmlCheck.Invalid -> ScanFile(path,
+                when (val check = CspSourceAnalysis.prepare(psi)) {
+                    is CspFileCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
+                    is CspFileCheck.Invalid -> ScanFile(path,
                         if (check.problem == ConfigProblem.UNREADABLE) ScanFileStatus.FAILED else ScanFileStatus.INVALID_CONFIG,
                         check.path, error = check.message(language))
-                    is HtmlCheck.Ready -> {
+                    is CspFileCheck.Ready -> {
                         val findings = mutableListOf<ScanFinding>()
                         var hiddenUnknown = 0
-                        val visitor = CspHtmlAnalysis.visitor(psi, check.config) { finding ->
+                        val visitor = analyzer.visitor(psi, check.config) { finding ->
                             val verdict = finding.decision.verdict
                             val presentation = presentDiagnostic(finding.rule, finding.decision, check.config.baseline,
                                 check.config.reportUnknown, language, emphasizeAdoption = false)

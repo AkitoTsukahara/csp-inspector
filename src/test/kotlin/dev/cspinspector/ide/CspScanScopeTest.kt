@@ -24,6 +24,45 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 
 class CspScanScopeTest : HeavyPlatformTestCase() {
+    fun testMixedSourcesUseNearestPoliciesAndProduceAnHtmlReport() {
+        val base = Path.of(requireNotNull(project.basePath))
+        put(base, CONFIG_FILENAME, """{"policy":"default-src 'none'","reportUnknown":true,"exclude":["skip.ts"]}""")
+        put(base, "index.html", """<button onclick="test()">Action</button>""")
+        put(base, "scripts/main.js", """eval("example-literal"); new Function("return 1"); setTimeout("void 0", 1);""")
+        put(base, "scripts/main.ts", """function run(source: string) { eval(source); } setInterval("void 0", 2);""")
+        put(base, "allowed/$CONFIG_FILENAME", """{"policy":"script-src 'unsafe-eval'"}""")
+        put(base, "allowed/main.ts", """eval("void 0");""")
+        put(base, "skip.ts", """eval("void 0");""")
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+
+        assertEquals(setOf("html", "htm", "js", "ts"), CspSourceAnalysis.scanExtensions())
+        val result = runScan(root, ScanOptions(root, CspSourceAnalysis.scanExtensions(), emptyList()))
+        assertEquals(5, result.files.size)
+        assertEquals(4, result.inspected)
+        assertEquals(1, result.excluded)
+        assertEquals(0, result.failed)
+        assertEquals(6, result.findings)
+        assertEquals(1, result.unknown)
+        val typescript = result.files.single { it.path == "scripts/main.ts" }
+        assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
+        assertTrue(typescript.findings.all { it.line == 1 && it.directive == "default-src" })
+        val allowed = result.files.single { it.path == "allowed/main.ts" }
+        assertEquals("allowed/$CONFIG_FILENAME", allowed.configuration)
+        assertTrue(allowed.findings.isEmpty())
+
+        val report = base.resolve("report.html")
+        CspScanReport.save(report, result)
+        val markup = Files.readString(report)
+        assertTrue(markup.contains("<h3>scripts/main.js</h3>"))
+        assertTrue(markup.contains("<h3>scripts/main.ts</h3>"))
+        assertTrue(markup.contains("<td>CSP004</td>"))
+        assertTrue(markup.contains("<td>default-src</td>"))
+        assertFalse(markup.contains("example-literal"))
+        assertFalse(markup.contains(base.toString()))
+    }
+
     fun testSavedConfigChangesAreUsedByTheNextScan() {
         val base = Path.of(requireNotNull(project.basePath))
         put(base, CONFIG_FILENAME, """{"policy":"default-src 'none'"}""")

@@ -1,10 +1,7 @@
 package dev.cspinspector.ide
 
-import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
-import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
@@ -13,35 +10,9 @@ import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
 import dev.cspinspector.core.*
 import java.util.Locale
-import java.nio.file.Path
-import java.nio.file.InvalidPathException
 
-internal data class HtmlFinding(
-    val element: PsiElement,
-    val range: TextRange?,
-    val rule: CspRule,
-    val decision: Decision
-)
-
-internal sealed interface HtmlCheck {
-    data class Excluded(val path: String? = null) : HtmlCheck
-    data class Invalid(val path: String, val problem: ConfigProblem, val field: String? = null) : HtmlCheck {
-        fun message(language: DiagnosticLanguage): String =
-            language.text("CSP Inspector: invalid $CONFIG_FILENAME; ", "CSP Inspector: $CONFIG_FILENAME が無効です。") +
-                problem.message(language, field)
-    }
-    data class Ready(val config: InspectorConfig, val path: String?) : HtmlCheck
-}
-
-internal object CspHtmlAnalysis {
-    fun prepare(file: PsiFile): HtmlCheck {
-        val scope = configScope(file)
-        if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
-            return HtmlCheck.Excluded()
-        return resolveConfig(scope)
-    }
-
-    fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (HtmlFinding) -> Unit): PsiElementVisitor {
+internal class CspHtmlAnalysis : CspSourceAnalyzer {
+    override fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (CspFinding) -> Unit): PsiElementVisitor {
         val evaluator = PolicyEvaluator(config.policy, config.origin)
         val baseMayDiffer by lazy {
             PsiTreeUtil.findChildrenOfType(file, XmlTag::class.java)
@@ -53,7 +24,7 @@ internal object CspHtmlAnalysis {
             // Highlight the opening tag name, not its entire subtree.
             val range = if (nameLength != null && element.textLength >= nameLength + 1 && element.text.startsWith("<"))
                 TextRange(1, nameLength + 1) else null
-            reportFinding(HtmlFinding(element, range, rule, decision))
+            reportFinding(CspFinding(element, range, rule, decision))
         }
 
         return object : PsiElementVisitor() {
@@ -124,40 +95,6 @@ internal object CspHtmlAnalysis {
                     "iframe" -> if ("srcdoc" !in attrs) external(attrs["src"], ResourceKind.FRAME, CspRule.FRAME_URL)
                 }
             }
-        }
-    }
-
-    private fun configScope(file: PsiFile): ConfigScope? {
-        val root = file.project.basePath ?: return null
-        val virtualFile = file.virtualFile ?: return null
-        if (!virtualFile.isInLocalFileSystem) return null
-        return try {
-            ConfigScope.create(Path.of(root), Path.of(virtualFile.path))
-        } catch (_: InvalidPathException) {
-            null
-        }
-    }
-
-    private fun resolveConfig(scope: ConfigScope?): HtmlCheck {
-        val located = scope?.findNearest { path ->
-            LocalFileSystem.getInstance().findFileByNioFile(path)
-        } ?: return HtmlCheck.Ready(InspectorConfig.baseline(), null)
-        val config = located.config
-        val path = scope.projectRoot.relativize(located.directory.resolve(CONFIG_FILENAME)).joinToString("/")
-        return try {
-            if (config.isDirectory || config.length > 128 * 1024)
-                return HtmlCheck.Invalid(path, ConfigProblem.TOO_LARGE)
-            // The config's PSI may still contain the old text just after a VFS write.
-            val text = VfsUtilCore.loadText(config)
-            val parsed = InspectorConfig.parse(text)
-            if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) HtmlCheck.Excluded(path)
-            else HtmlCheck.Ready(parsed, path)
-        } catch (ex: ProcessCanceledException) {
-            throw ex
-        } catch (ex: ConfigValidationException) {
-            HtmlCheck.Invalid(path, ex.problem, ex.field)
-        } catch (_: Exception) {
-            HtmlCheck.Invalid(path, ConfigProblem.UNREADABLE)
         }
     }
 
