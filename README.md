@@ -28,8 +28,11 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 | CSP010 | Stylesheet link href | style-src-elem → style-src → default-src |
 | CSP011 | Image src | img-src → default-src |
 | CSP013 | Frame src (not srcdoc) | frame-src → child-src → default-src |
+| CSP014 | Static absolute HTTP(S) destination of browser `fetch` | connect-src → default-src |
 
-Rules CSP004–006 are available in development version 0.1.6-SNAPSHOT for `.js` and `.ts` files. They inspect direct, unqualified calls under the configured browser policy. A call to a shadowing definition is skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. Qualified calls, aliases, template expressions and network requests are outside this detection scope. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
+Rules CSP004–006 inspect string compilation in direct, unqualified calls in `.js` and `.ts` files. A call to a shadowing definition is skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
+
+CSP014 inspects the initial destination of direct calls to the browser's built-in `fetch` with a quoted absolute HTTP(S) URL. Relative URLs and dynamic arguments are unknown when a connection directive applies. Qualified calls, aliases, XHR, WebSocket and redirect destinations are outside this scope. The editor, batch scan and all report formats share the same decision. [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) · [Fetch Standard](https://fetch.spec.whatwg.org/#dom-request)
 
 ## Review the policy
 

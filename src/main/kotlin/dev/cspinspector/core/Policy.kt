@@ -95,6 +95,7 @@ data class ExternalResource(
 class PolicyEvaluator(private val policy: Policy, private val origin: URI? = null) {
     private val schemePattern = Regex("^[A-Za-z][A-Za-z0-9+.-]*:$")
     private val exactHost = Regex("^(https?://)?([A-Za-z0-9.-]+)(?::([0-9]+))?/?$", RegexOption.IGNORE_CASE)
+    private val ipv4Number = Regex("(?:[0-9]+|0x[0-9a-f]*)", RegexOption.IGNORE_CASE)
 
     private fun result(d: Directive?, v: Verdict, reason: String) = Decision(v, d?.name, reason)
     private fun unrestricted() = result(null, Verdict.ALLOWED, "No applicable fetch directive")
@@ -151,8 +152,12 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         if (resource.hasIntegrity && directive.hashes().isNotEmpty() && resource.kind == ResourceKind.SCRIPT_ELEMENT)
             return result(directive, Verdict.UNKNOWN, "Integrity metadata needs contextual hash evaluation")
 
-        val raw = runCatching { URI(resource.url.trim()) }.getOrNull()
+        val connection = resource.kind == ResourceKind.CONNECT
+        val text = if (connection) resource.url.trim { it <= ' ' } else resource.url.trim()
+        val raw = runCatching { URI(text) }.getOrNull()
             ?: return result(directive, Verdict.UNKNOWN, "URL is not a supported static URI")
+        if (connection && !isSupportedConnection(raw))
+            return result(directive, Verdict.UNKNOWN, "Fetch destination needs browser URL or runtime information")
         if (!raw.isAbsolute && (origin == null || resource.baseMayDiffer))
             return result(directive, Verdict.UNKNOWN, "Relative URL requires the document origin/base URL")
         val url = if (raw.isAbsolute) raw else origin!!.resolve(raw)
@@ -162,7 +167,7 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
             return result(directive, Verdict.UNKNOWN, "javascript: navigation requires an inline check")
         if (url.scheme.equals("blob", true) || url.scheme.equals("filesystem", true))
             return result(directive, Verdict.UNKNOWN, "Object URL origin is determined at runtime")
-        val outcomes = directive.sources.map { matchSource(it, url) }
+        val outcomes = directive.sources.map { matchSource(it, url, connection) }
         return when {
             Verdict.ALLOWED in outcomes -> result(directive, Verdict.ALLOWED, "URL matches a source expression")
             Verdict.UNKNOWN in outcomes -> result(directive, Verdict.UNKNOWN, "A source expression requires additional context")
@@ -170,12 +175,32 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         }
     }
 
-    private fun matchSource(source: String, url: URI): Verdict {
+    private fun isSupportedConnection(url: URI): Boolean {
+        val host = url.host ?: return false
+        val scheme = url.scheme?.lowercase(Locale.ROOT)
+        if (scheme !in setOf("http", "https") || url.rawUserInfo != null || url.port == 0 || url.port > 65535) return false
+        if (scheme == "http" && "upgrade-insecure-requests" in policy.directives) return false
+        return isSupportedConnectionHost(host)
+    }
+
+    private fun isSupportedConnectionHost(host: String): Boolean {
+        // Browsers can normalize or reject these spellings differently from java.net.URI.
+        if (':' in host || host.endsWith('.')) return false
+        if (!ipv4Number.matches(host.substringAfterLast('.'))) return true
+        val parts = host.split('.')
+        return parts.size == 4 && parts.all { part ->
+            val octet = part.toIntOrNull()
+            octet != null && octet in 0..255 && part == octet.toString()
+        }
+    }
+
+    private fun matchSource(source: String, url: URI, connection: Boolean): Verdict {
         val src = source.lowercase(Locale.ROOT)
         val scheme = url.scheme?.lowercase(Locale.ROOT) ?: return Verdict.UNKNOWN
         if (src == "'self'") {
             val base = origin ?: return Verdict.UNKNOWN
             if (base.host == null || url.host == null) return Verdict.BLOCKED
+            if (connection && !isSupportedConnectionHost(base.host)) return Verdict.UNKNOWN
             if (!base.host.equals(url.host, true)) return Verdict.BLOCKED
             if (base.scheme.equals(scheme, true) && port(base) == port(url)) return Verdict.ALLOWED
             // Upgrade/WebSocket and nonstandard-port cases are deliberately conservative.
@@ -193,7 +218,10 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         }
         val host = exactHost.matchEntire(source) ?: return Verdict.UNKNOWN
         if (url.host == null) return Verdict.BLOCKED
-        if (!host.groupValues[2].equals(url.host, true)) return Verdict.BLOCKED
+        val sourceHost = host.groupValues[2]
+        if (!sourceHost.equals(url.host, true)) return Verdict.BLOCKED
+        // Literal IP host sources have changed across CSP versions and browser implementations.
+        if (connection && ipv4Number.matches(sourceHost.substringAfterLast('.'))) return Verdict.UNKNOWN
         val expectedScheme = host.groupValues[1].removeSuffix("://").ifEmpty { origin?.scheme ?: return Verdict.UNKNOWN }
         if (!expectedScheme.equals(scheme, true)) {
             if (expectedScheme.equals("http", true) && scheme == "https") return Verdict.UNKNOWN

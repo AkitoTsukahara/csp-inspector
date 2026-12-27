@@ -59,7 +59,7 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 - [x] `.js` と `.ts` を対象に、静的に判定できる動的コード評価をエディタと一括スキャンで検査する。判定を共有し、HTMLレポートに収録する。
 - [x] シャドーイングや判定不能のケースをテストする。言語機能がないIDEでもHTML検査を利用できるようにする。
 - [x] テストと対応IDEの検証結果を記録する。
-- [x] 静的通信先（connect-src）の検討を [Issue #25](https://github.com/AkitoTsukahara/csp-inspector/issues/25) に分ける。
+- [x] ブラウザー標準の `fetch` に渡される静的な通信先を `connect-src` で検査する。 [Issue #25](https://github.com/AkitoTsukahara/csp-inspector/issues/25)
 - [ ] CSS関連の追加検査は別タスクとして検討する。
 
 対象範囲と受け入れ条件は [Issue #5](https://github.com/AkitoTsukahara/csp-inspector/issues/5) を参照。

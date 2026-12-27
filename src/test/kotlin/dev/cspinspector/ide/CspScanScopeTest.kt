@@ -23,14 +23,15 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 
 class CspScanScopeTest : HeavyPlatformTestCase() {
-    fun testMixedSourcesUseNearestPoliciesAndProduceAnHtmlReport() {
+    fun testMixedSourcesUseNearestPoliciesAndProduceReportsWithoutSourceData() {
         val base = Path.of(requireNotNull(project.basePath))
         put(base, CONFIG_FILENAME, """{"origin":"https://fixture-origin.example","policy":"default-src 'none'","reportUnknown":true,"exclude":["skip.ts"]}""")
         put(base, "index.html", """<button onclick="test()">Action</button><script nonce="fixture-nonce" src="https://fixture-resource.example/script.js"></script>""")
-        put(base, "scripts/main.js", """eval("example-literal"); new Function("return 1"); setTimeout("void 0", 1);""")
-        put(base, "scripts/main.ts", """function run(source: string) { eval(source); } setInterval("void 0", 2);""")
-        put(base, "allowed/$CONFIG_FILENAME", """{"policy":"script-src 'unsafe-eval'"}""")
-        put(base, "allowed/main.ts", """eval("void 0");""")
+        put(base, "scripts/main.js", """eval("example-literal"); new Function("return 1"); setTimeout("void 0", 1);
+            fetch("https://fixture-blocked.example/private-path?token=private-fetch-query");""".trimIndent())
+        put(base, "scripts/main.ts", """function run(source: string) { eval(source); fetch(source); } setInterval("void 0", 2);""")
+        put(base, "allowed/$CONFIG_FILENAME", """{"policy":"script-src 'unsafe-eval'; connect-src https://fixture-allowed.example; default-src 'none'"}""")
+        put(base, "allowed/main.ts", """eval("void 0"); fetch("https://fixture-allowed.example/data");""")
         put(base, "skip.ts", """eval("void 0");""")
         val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
         root.refresh(false, true)
@@ -42,10 +43,12 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertEquals(4, result.inspected)
         assertEquals(1, result.excluded)
         assertEquals(0, result.failed)
-        assertEquals(7, result.findings)
-        assertEquals(1, result.unknown)
+        assertEquals(9, result.findings)
+        assertEquals(2, result.unknown)
+        val fetches = result.files.flatMap { it.findings }.filter { it.rule == "CSP014" }
+        assertEquals(listOf(ScanFindingKind.BLOCKED, ScanFindingKind.UNKNOWN), fetches.map { it.kind })
         val typescript = result.files.single { it.path == "scripts/main.ts" }
-        assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
+        assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
         assertTrue(typescript.findings.all { it.line == 1 && it.directive == "default-src" })
         val allowed = result.files.single { it.path == "allowed/main.ts" }
         assertEquals("allowed/$CONFIG_FILENAME", allowed.configuration)
@@ -57,18 +60,23 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertTrue(markup.contains("<h3>scripts/main.js</h3>"))
         assertTrue(markup.contains("<h3>scripts/main.ts</h3>"))
         assertTrue(markup.contains("<td>CSP004</td>"))
+        assertTrue(markup.contains("<td>CSP014</td>"))
         assertTrue(markup.contains("<td>default-src</td>"))
         assertFalse(markup.contains("example-literal"))
         assertFalse(markup.contains(base.toString()))
+        assertFalse(markup.contains("private-fetch-query"))
+        assertFalse(markup.contains("fixture-blocked.example"))
         for (format in listOf(ScanReportFormat.JSON, ScanReportFormat.SARIF)) {
             val output = base.resolve("report.${format.extension}")
             CspScanReport.save(output, result, format)
             val exported = Files.readString(output)
             assertTrue(exported.contains("scripts/main.ts"))
             assertTrue(exported.contains("CSP009"))
+            assertTrue(exported.contains("CSP014"))
             assertTrue(exported.contains("default-src"))
             for (privateValue in listOf(base.toString(), "fixture-origin.example", "fixture-resource.example",
-                "fixture-nonce", "example-literal", "test()", "'none'")) {
+                "fixture-nonce", "example-literal", "test()", "'none'", "fixture-blocked.example", "private-fetch-query",
+                "private-path")) {
                 assertFalse("Found private value in ${format.name}", exported.contains(privateValue))
             }
         }

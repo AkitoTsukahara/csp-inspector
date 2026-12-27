@@ -15,6 +15,7 @@ import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiQualifiedReferenceElement
 import dev.cspinspector.core.CspRule
 import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.ExternalResource
 import dev.cspinspector.core.InlineResource
 import dev.cspinspector.core.InspectorConfig
 import dev.cspinspector.core.PolicyEvaluator
@@ -23,6 +24,8 @@ import dev.cspinspector.core.Verdict
 import java.util.Locale
 
 internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
+    private val browserFetchDeclarations = setOf("lib.dom.d.ts", "lib.webworker.d.ts")
+
     override fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (CspFinding) -> Unit): PsiElementVisitor {
         if (file.name.substringAfterLast('.').lowercase(Locale.ROOT) !in setOf("js", "ts"))
             return PsiElementVisitor.EMPTY_VISITOR
@@ -37,17 +40,27 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                     "eval" -> CspRule.EVAL_CALL
                     "Function" -> CspRule.FUNCTION_CONSTRUCTOR
                     "setTimeout", "setInterval" -> CspRule.STRING_TIMER
+                    "fetch" -> CspRule.FETCH_URL
                     else -> return
                 }
                 if (call is JSNewExpression && rule != CspRule.FUNCTION_CONSTRUCTOR) return
-                val literalArguments = stringCompilationIsCertain(call, rule) ?: return
+                val argument = if (rule == CspRule.FETCH_URL) unwrap(call.arguments.firstOrNull()) ?: return else null
+                val literalArguments = rule == CspRule.FETCH_URL || (stringCompilationIsCertain(call, rule) ?: return)
                 val resolved = (reference as? PsiPolyVariantReference)?.multiResolve(false).orEmpty()
                 val targets = resolved.filter { it.isValidResult }.mapNotNull { it.element }
-                val predefined = targets.count { JSResolveUtil.isFromPredefinedFile(it.containingFile) }
+                val predefined = targets.count {
+                    val declaration = it.containingFile ?: return@count false
+                    (rule != CspRule.FETCH_URL || declaration.name in browserFetchDeclarations) &&
+                        JSResolveUtil.isFromPredefinedFile(declaration)
+                }
                 // A reference resolved only to a project or third-party symbol is not a browser built-in.
                 if (targets.isNotEmpty() && predefined == 0) return
                 val knownBuiltin = predefined > 0 && predefined == targets.size
-                val decision = evaluator.evaluateInline(InlineResource(ResourceKind.EVAL,
+                val decision = if (rule == CspRule.FETCH_URL) {
+                    val url = (argument as? JSLiteralExpression)?.takeIf { it.isStringLiteral }?.value as? String
+                    evaluator.evaluateExternal(ExternalResource(ResourceKind.CONNECT, url.orEmpty(),
+                        dynamic = !knownBuiltin || url == null))
+                } else evaluator.evaluateInline(InlineResource(ResourceKind.EVAL,
                     dynamic = !knownBuiltin || !literalArguments))
                 if (decision.verdict != Verdict.ALLOWED) {
                     reportFinding(CspFinding(reference, null, rule, decision))
@@ -74,7 +87,8 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
 class CspJavaScriptInspection : CspSourceInspection() {
     override fun getStaticDescription(): String? =
         if (CspPreferences.read().diagnosticLanguage() == DiagnosticLanguage.JAPANESE)
-            "<html><body>JavaScriptとTypeScriptで、設定したCSPに抵触する文字列評価を検査します。" +
-                "<code>eval</code>、<code>Function</code>、文字列を受け取るタイマーの直接呼び出しが対象です。</body></html>"
+            "<html><body>JavaScriptとTypeScriptで、設定したCSPに抵触する文字列評価と通信先を検査します。" +
+                "<code>eval</code>、<code>Function</code>、文字列を受け取るタイマー、" +
+                "ブラウザー標準の <code>fetch</code> の直接呼び出しが対象です。</body></html>"
         else super.getStaticDescription()
 }

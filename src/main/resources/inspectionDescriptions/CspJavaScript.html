@@ -2,5 +2,6 @@
 Reports calls to browser string-evaluation functions that conflict with the configured CSP.
 This inspection analyzes direct calls in JavaScript and TypeScript files, including
 <code>eval</code>, <code>Function</code>, and string arguments to <code>setTimeout</code> or <code>setInterval</code>.
+It also checks static absolute HTTP(S) destinations passed to the browser's built-in <code>fetch</code>.
 Configure the policy in <code>csp-inspector.json</code>.
 </body></html>
