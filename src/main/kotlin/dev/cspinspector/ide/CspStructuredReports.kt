@@ -9,23 +9,28 @@ import java.util.Locale
 
 /** Export only fields from the scanner's report model. Never reopen sources or configuration files. */
 internal object CspStructuredReports {
-    private const val toolName = "CSP Inspector"
+    const val TOOL_NAME = "CSP Inspector"
+    const val JSON_SCHEMA_VERSION = 1
     private const val sarifSchema =
         "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
     fun writeJson(writer: Writer, result: ScanResult) {
         write(writer, mapOf(
-            "schemaVersion" to 1,
-            "tool" to mapOf("name" to toolName, "version" to result.version),
+            "schemaVersion" to JSON_SCHEMA_VERSION,
+            "tool" to mapOf("name" to TOOL_NAME, "version" to result.version),
             "language" to languageTag(result.language),
             "started" to result.started.toString(),
             "scope" to result.scope,
             "extensions" to result.extensions.sorted(),
+            "scanExclusions" to result.exclusions?.let { mapOf("count" to it.count, "fingerprint" to it.fingerprint) },
             "summary" to summary(result),
             "files" to result.files.map { file ->
                 fileStatus(file) + mapOf(
                     "path" to file.path,
+                    "scanConditions" to file.conditions?.let {
+                        mapOf("configurationModifiedAt" to it.modifiedAt, "reportUnknown" to it.reportUnknown)
+                    },
                     "findings" to file.findings.map {
                         mapOf(
                             "ruleId" to it.rule,
@@ -45,7 +50,7 @@ internal object CspStructuredReports {
         val artifacts = result.files.map { artifactLocation(it.path) }
         val rules = CspRule.entries.associateBy { it.id }
         val driver = mapOf(
-            "name" to toolName,
+            "name" to TOOL_NAME,
             "version" to result.version,
             "language" to languageTag(result.language),
             "rules" to result.byRule.keys.map { id ->
@@ -120,7 +125,7 @@ internal object CspStructuredReports {
     private fun message(text: String) = mapOf("text" to text)
     private fun languageTag(language: DiagnosticLanguage) = if (language == DiagnosticLanguage.JAPANESE) "ja" else "en"
 
-    private fun write(writer: Writer, value: Map<String, Any>) {
+    private fun write(writer: Writer, value: Map<String, Any?>) {
         gson.toJson(value, writer)
         writer.write("\n")
     }

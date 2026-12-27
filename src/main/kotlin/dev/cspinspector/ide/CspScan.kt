@@ -17,9 +17,12 @@ import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.InspectorConfig
 import dev.cspinspector.core.Verdict
 import dev.cspinspector.core.presentDiagnostic
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.nio.file.PathMatcher
+import java.security.MessageDigest
 import java.time.Instant
+import java.util.HexFormat
 import java.util.Locale
 
 internal enum class ScanFileStatus(val english: String, val japanese: String) {
@@ -51,8 +54,12 @@ internal data class ScanFile(
     val configuration: String? = null,
     val findings: List<ScanFinding> = emptyList(),
     val hiddenUnknown: Int = 0,
-    val error: String? = null
+    val error: String? = null,
+    val conditions: ScanFileConditions? = null
 )
+
+internal data class ScanFileConditions(val modifiedAt: Long?, val reportUnknown: Boolean)
+internal data class ScanExclusions(val count: Int, val fingerprint: String)
 
 internal data class ScanResult(
     val scope: String,
@@ -60,7 +67,8 @@ internal data class ScanResult(
     val version: String,
     val language: DiagnosticLanguage,
     val started: Instant,
-    val files: List<ScanFile>
+    val files: List<ScanFile>,
+    val exclusions: ScanExclusions? = null
 ) {
     val inspected = files.count { it.status == ScanFileStatus.POLICY || it.status == ScanFileStatus.BASELINE }
     val excluded = files.count { it.status == ScanFileStatus.EXCLUDED }
@@ -75,7 +83,18 @@ internal data class ScanResult(
     )
 }
 
-internal data class ScanOptions(val target: VirtualFile, val extensions: Set<String>, val excludes: List<PathMatcher>)
+internal class ScanOptions(val target: VirtualFile, val extensions: Set<String>, excludeGlobs: List<String>) {
+    val excludes: List<PathMatcher>
+    val exclusions: ScanExclusions
+
+    init {
+        val patterns = excludeGlobs.toSortedSet()
+        excludes = patterns.map { FileSystems.getDefault().getPathMatcher("glob:$it") }
+        val packed = patterns.joinToString("") { "${it.length}:$it" }.toByteArray(Charsets.UTF_8)
+        val fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(packed))
+        exclusions = ScanExclusions(patterns.size, fingerprint)
+    }
+}
 
 internal class CspScan(private val project: Project, private val root: VirtualFile, private val language: DiagnosticLanguage) {
     fun run(options: ScanOptions, version: String, indicator: ProgressIndicator): ScanResult {
@@ -99,7 +118,7 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
         indicator.checkCanceled()
         indicator.fraction = 1.0
         val scope = relativePath(options.target)?.ifEmpty { "." } ?: "."
-        return ScanResult(scope, options.extensions, version, language, started, files)
+        return ScanResult(scope, options.extensions, version, language, started, files, options.exclusions)
     }
 
     private fun collect(options: ScanOptions): List<Pair<VirtualFile, String>> {
@@ -171,7 +190,8 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
                             }
                         })
                         val status = if (check.config.baseline) ScanFileStatus.BASELINE else ScanFileStatus.POLICY
-                        ScanFile(path, status, check.path, findings, hiddenUnknown)
+                        ScanFile(path, status, check.path, findings, hiddenUnknown,
+                            conditions = ScanFileConditions(check.modifiedAt, check.config.reportUnknown))
                     }
                 }
             } catch (ex: ProcessCanceledException) {

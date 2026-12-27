@@ -18,7 +18,6 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import dev.cspinspector.core.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
-import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
@@ -145,8 +144,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         root.refresh(false, true)
         PsiTestUtil.addContentRoot(module, root)
 
-        val projectScan = runScan(root, ScanOptions(root, setOf("html", "htm"), listOf(
-            FileSystems.getDefault().getPathMatcher("glob:source/custom.html"))))
+        val projectScan = runScan(root, ScanOptions(root, setOf("html", "htm"), listOf("source/custom.html")))
         assertEquals(".", projectScan.scope)
         assertEquals(6, projectScan.files.size)
         assertEquals(2, projectScan.inspected)

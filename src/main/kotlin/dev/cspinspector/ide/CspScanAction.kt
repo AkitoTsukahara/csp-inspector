@@ -29,7 +29,6 @@ import dev.cspinspector.core.DiagnosticLanguage
 import java.awt.BorderLayout
 import java.awt.Dimension
 import java.nio.file.FileAlreadyExistsException
-import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.Locale
 import javax.swing.Action
@@ -143,13 +142,12 @@ private class ScanOptionsDialog(
         if (!file.isDirectory && file.extension?.lowercase(Locale.ROOT) !in selectedTypes)
             return ValidationInfo(language.text("The file must match one of the selected extensions.",
                 "指定した拡張子のファイルを選択してください。"), target)
-        val ignored = try {
-            excludes.text.split(';').map(String::trim).filter(String::isNotEmpty)
-                .map { FileSystems.getDefault().getPathMatcher("glob:$it") }
+        try {
+            val globs = excludes.text.split(';').map(String::trim).filter(String::isNotEmpty)
+            options = ScanOptions(file, selectedTypes, globs)
         } catch (_: IllegalArgumentException) {
             return ValidationInfo(language.text("Check the exclude glob syntax.", "除外パターンのglob構文を確認してください。"), excludes)
         }
-        options = ScanOptions(file, selectedTypes, ignored)
         return null
     }
 }
@@ -199,8 +197,11 @@ private class ScanResultsDialog(
                 override fun doAction(event: java.awt.event.ActionEvent?) = saveReport(format)
             }
         }
+        val compare = object : DialogWrapperAction(language.text("Compare with JSON…", "JSONと比較…")) {
+            override fun doAction(event: java.awt.event.ActionEvent?) = chooseBaseline(project, root, result)
+        }
         setCancelButtonText(language.text("Close", "閉じる"))
-        return (listOf(open) + saveActions + cancelAction).toTypedArray()
+        return (listOf(open, compare) + saveActions + cancelAction).toTypedArray()
     }
 
     private fun saveReport(format: ScanReportFormat) {
