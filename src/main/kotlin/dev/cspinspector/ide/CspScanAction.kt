@@ -194,31 +194,34 @@ private class ScanResultsDialog(
             }
         }.apply { isEnabled = false }
         table.selectionModel.addListSelectionListener { open.isEnabled = table.selectedRow >= 0 }
-        val save = object : DialogWrapperAction(language.text("Save HTML…", "HTMLを保存…")) {
-            override fun doAction(event: java.awt.event.ActionEvent?) = saveReport()
+        val saveActions = ScanReportFormat.entries.map { format ->
+            object : DialogWrapperAction(language.text("Save ${format.name}…", "${format.name}を保存…")) {
+                override fun doAction(event: java.awt.event.ActionEvent?) = saveReport(format)
+            }
         }
         setCancelButtonText(language.text("Close", "閉じる"))
-        return arrayOf(open, save, cancelAction)
+        return (listOf(open) + saveActions + cancelAction).toTypedArray()
     }
 
-    private fun saveReport() {
+    private fun saveReport(format: ScanReportFormat) {
         val title = language.text("Save CSP Inspector Report", "CSP Inspector レポートを保存")
-        val descriptor = FileSaverDescriptor(title, language.text("Choose an HTML file", "HTMLファイルを指定してください"), "html")
+        val descriptor = FileSaverDescriptor(title,
+            language.text("Choose a ${format.name} file", "${format.name}ファイルを指定してください"), format.extension)
         val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
-            .save(root, "csp-inspector-report.html")?.file?.toPath() ?: return
+            .save(root, "csp-inspector-report.${format.extension}")?.file?.toPath() ?: return
         object : Task.Backgroundable(project, title, false) {
-            override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result)
+            override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result, format)
 
             override fun onSuccess() {
                 if (!project.isDisposed) Messages.showInfoMessage(project,
-                    language.text("HTML report saved.", "HTMLレポートを保存しました。"), "CSP Inspector")
+                    language.text("${format.name} report saved.", "${format.name}レポートを保存しました。"), "CSP Inspector")
             }
 
             override fun onThrowable(error: Throwable) {
                 if (project.isDisposed) return
                 val message = if (error is FileAlreadyExistsException)
                     language.text("That file already exists. Choose a new name.", "既存ファイルがあります。別の名前を指定してください。")
-                else language.text("The HTML report could not be saved.", "HTMLレポートを保存できませんでした。")
+                else language.text("The ${format.name} report could not be saved.", "${format.name}レポートを保存できませんでした。")
                 Messages.showErrorDialog(project, message, "CSP Inspector")
             }
         }.queue()

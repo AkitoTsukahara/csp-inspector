@@ -68,7 +68,7 @@ scripts/install-local-plugin.sh
 
 ## 検証対象
 
-開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js` と `.ts` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。エディタと一括スキャンで同じ判定を使い、HTMLレポートに結果を収録します。 [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
+開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js` と `.ts` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
 同名のローカル定義を呼ぶ場合は除外し、引数や参照を静的に確認できない場合は判定不能として扱います。メンバー呼び出し、別名経由、テンプレート式の文字列評価、通信先の検査は現時点の対象外です。
 
