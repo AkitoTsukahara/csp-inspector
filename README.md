@@ -116,7 +116,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the fi
 - Script trust chains (strict-dynamic), integrity metadata, template output, unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
 - Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.
 - Configuration search uses normalized local paths within the project base directory; linked directories, symlinks and external content roots have not been validated.
-- The development build supports `.html`, `.htm`, `.js` and `.ts` in the batch scan. Blade inspections are planned.
+- The development build supports `.html` and `.htm` in the batch scan and adds `.js` and `.ts` when the IDE's JavaScript plugin is enabled. With JetBrains Blade support enabled, the editor and batch scan also check static HTML in `.blade.php` templates. IntelliJ IDEA requires Ultimate with the PHP and Blade plugins. See the [Blade scope](docs/SPEC.md#bladeテンプレート).
 - The project does not send code, URLs or policy data to a remote service. Initial development dependencies are downloaded by Gradle.
 
 Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK: Code Inspections](https://plugins.jetbrains.com/docs/intellij/code-inspections.html).

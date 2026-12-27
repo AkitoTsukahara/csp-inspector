@@ -85,6 +85,8 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
 }
 
 class CspJavaScriptInspection : CspSourceInspection() {
+    override val languageId = "JavaScript"
+
     override fun getStaticDescription(): String? =
         if (CspPreferences.read().diagnosticLanguage() == DiagnosticLanguage.JAPANESE)
             "<html><body>JavaScriptとTypeScriptで、設定したCSPに抵触する文字列評価と通信先を検査します。" +

@@ -139,7 +139,7 @@ private class ScanOptionsDialog(
             val supported = supportedExtensions.joinToString(", ")
             return ValidationInfo(language.text("Choose extensions from $supported.", "$supported から拡張子を指定してください。"), extensions)
         }
-        if (!file.isDirectory && file.extension?.lowercase(Locale.ROOT) !in selectedTypes)
+        if (!file.isDirectory && scanExtension(file.name) !in selectedTypes)
             return ValidationInfo(language.text("The file must match one of the selected extensions.",
                 "指定した拡張子のファイルを選択してください。"), target)
         try {

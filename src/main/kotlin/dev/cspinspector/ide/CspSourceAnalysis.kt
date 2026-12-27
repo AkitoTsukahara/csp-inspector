@@ -39,14 +39,26 @@ internal sealed interface CspFileCheck {
 }
 
 internal interface CspSourceAnalyzer {
+    fun sourceFile(file: PsiFile): PsiFile? = file
+
     fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (CspFinding) -> Unit): PsiElementVisitor
 }
 
 internal object CspSourceAnalysis {
     private val analyzers = LanguageExtension<CspSourceAnalyzer>("dev.cspinspector.sourceAnalyzer")
-    private val scanLanguages = mapOf("html" to "HTML", "htm" to "HTML", "js" to "JavaScript", "ts" to "JavaScript")
+    private val scanLanguages = mapOf(
+        "html" to "HTML", "htm" to "HTML", "js" to "JavaScript", "ts" to "JavaScript", "blade.php" to "Blade"
+    )
 
-    fun analyzer(file: PsiFile): CspSourceAnalyzer? = analyzers.forLanguage(file.language)
+    fun target(file: PsiFile): Pair<PsiFile, CspSourceAnalyzer>? {
+        val baseFile = if (scanExtension(file.name) == "blade.php") {
+            val provider = file.viewProvider
+            if (provider.baseLanguage.id != "Blade") return null
+            provider.getPsi(provider.baseLanguage) ?: return null
+        } else file
+        val analyzer = analyzers.forLanguage(baseFile.language) ?: return null
+        return analyzer.sourceFile(baseFile)?.let { it to analyzer }
+    }
 
     fun scanExtensions(): Set<String> = scanLanguages.filterValues { id ->
         Language.findLanguageByID(id)?.let { analyzers.forLanguage(it) } != null

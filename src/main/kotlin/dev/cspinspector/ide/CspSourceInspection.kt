@@ -8,9 +8,11 @@ import dev.cspinspector.core.DiagnosticEmphasis
 import dev.cspinspector.core.presentDiagnostic
 
 abstract class CspSourceInspection : LocalInspectionTool() {
+    protected abstract val languageId: String
+
     override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
-        val file = holder.file
-        val analyzer = CspSourceAnalysis.analyzer(file) ?: return PsiElementVisitor.EMPTY_VISITOR
+        val (file, analyzer) = CspSourceAnalysis.target(holder.file) ?: return PsiElementVisitor.EMPTY_VISITOR
+        if (!file.language.isKindOf(languageId)) return PsiElementVisitor.EMPTY_VISITOR
         val preferences = CspPreferences.read()
         val language = preferences.diagnosticLanguage()
         return when (val check = CspSourceAnalysis.prepare(file)) {

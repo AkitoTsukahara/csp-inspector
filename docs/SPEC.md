@@ -21,12 +21,12 @@ CSP（Content Security Policy）を設定したWebアプリケーションで、
 
 | 項目 | 現状・方針 |
 | --- | --- |
-| 対応ファイル | HTML。JavaScriptプラグインが有効なら `.js`、`.ts` の文字列評価とブラウザー標準の `fetch` の通信先も検査する。 |
+| 対応ファイル | HTML。JavaScriptプラグインが有効なら `.js`、`.ts` の文字列評価とブラウザー標準の `fetch` の通信先も検査する。Blade言語機能が有効なら `.blade.php` の静的なHTMLも対象。 |
 | PhpStorm | 2026.3.2（263、第一の検証対象） |
 | IntelliJ IDEA | 2026.1（261、SDKビルド基準）、利用可能なバージョンで手動検証 |
 | ポリシー入力 | 単一のCSPヘッダー値を持つJSON設定 |
 | 診断表示 | 標準Inspectionのハイライト、問題一覧 |
-| 将来拡張 | Bladeテンプレートの検査、CSS関連の検査。優先順はロードマップを参照。 |
+| 将来拡張 | CSS関連の検査。優先順はロードマップを参照。 |
 | データ処理 | ローカルのみ。コード・ポリシーの送信なし |
 | 収益化 | 対象外。無料公開を想定。ライセンス未確定 |
 
@@ -41,6 +41,12 @@ CSP（Content Security Policy）を設定したWebアプリケーションで、
 | UNKNOWN | 静的値・対応範囲では判定できない | 既定で非表示、設定で弱い警告 |
 
 設定未作成時は現行ポリシー違反とは断定せず、想定する厳格なCSP導入の障害候補のみを弱い警告とする。設定不正（未知・重複キー、不正な型や値など）は静かに既定ポリシーへ置き換えず、設定の問題を理由付きで警告しファイル内の検査を中止する。警告に生の設定値は含めない。
+
+## Bladeテンプレート
+
+IDEのBladeパーサーが提供するHTMLのPSIを使い、インライン`script`、イベント属性、`javascript:` URL、`style`、既存の外部リソース検査を適用する。エディタと一括スキャンは、同じHTML検査と最寄りのCSP設定を使う。テンプレートの条件分岐内に書かれた静的な要素も、出力される可能性がある箇所として検査する。 [PhpStormのBlade対応](https://www.jetbrains.com/help/phpstorm/blade-templates-support.html) [IntelliJ PlatformのFile View Provider](https://plugins.jetbrains.com/docs/intellij/file-view-providers.html)
+
+対象となる値や属性の構造がBlade式・ディレクティブによって決まる場合は、ポリシーが適用され、実行時の情報が必要であればUNKNOWNとする。BladeコメントやPHPの文字列内に書かれたマークアップは対象外。テンプレートを実行せず、コンポーネントの属性転送、includeや継承の展開、出力されるタグや属性の推定は行わない。通常の `.php` ファイルは対象外。IDEでBladeが無効なときは、Bladeの検査とスキャン形式の選択肢が無効になる。 [Laravel Bladeの構文](https://laravel.com/docs/12.x/blade)
 
 ## fetch の通信先
 

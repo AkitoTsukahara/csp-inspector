@@ -13,6 +13,7 @@
 - `core/Policy.kt` — CSP単一ポリシーの解析、フォールバック、インライン/URL評価
 - `core/Config.kt` — 専用JSON設定ファイルの検証、除外パターン、基準ポリシー
 - `ide/CspHtmlAnalysis.kt` — HTML PSIの抽出、CSPの設定探索。エディタと一括スキャンで共有
+- `ide/CspBladeAnalysis.kt` — Bladeのテンプレートデータを既存のHTML解析に接続。JetBrains Bladeの任意依存が有効な場合に登録
 - `ide/CspHtmlInspection.kt` — エディタのIDE警告
 - `ide/CspScan.kt`、`ide/CspScanAction.kt`、`ide/CspScanReport.kt` — 一括スキャン、対象と結果の画面、HTML出力
 - `src/test/kotlin/…/core` — IDE不要のJUnitテスト
@@ -25,7 +26,7 @@
 2. CSP3仕様・ブラウザテストとの比較を行い、URLマッチングやhash・nonce・strict-dynamicを段階的に拡張する。
 3. 設定変更時の自動再解析とポリシー設定自体の診断を追加する。
 4. TypeScript/JavaScript PSIで eval、Function、文字列タイマー、静的通信先の検出を追加する。
-5. CSS関連の検査拡張を検討し、Bladeなどのテンプレート対応はオプションとして評価する。
+5. CSS関連の検査拡張を検討し、他のテンプレート対応はオプションとして評価する。
 6. WebStorm/PhpStormのバージョン別互換性確認、改善提案と誤警告抑制。
 7. OSSライセンス、リポジトリ、MarketplaceのプラグインID等を確定し公開。
 
@@ -37,6 +38,16 @@
 - サポート外の動的条件は UNKNOWN とする。
 - ソースコードや設定内容を外部へ送信しない。
 - IDE標準Inspectionのため、プロジェクト全体の診断にも利用できることを検証する。
+
+## Bladeのfixture
+
+通常の `./gradlew test` では、Blade未導入時の一括スキャンとHTMLの回帰を確認する。Bladeを有効にしたIDE fixtureでは、同じHTML Inspectionを使うエディタと一括スキャンの行・列・診断文、許可・拒否・判定不能、除外、HTML・JSON・SARIF出力を確認する。
+
+IntelliJ IDEA 2026.1 SDKに対応するJetBrains提供の [PHP 261.22158.182](https://plugins.jetbrains.com/plugin/6610-php/versions/stable/989361) と [Blade 261.22158.182](https://plugins.jetbrains.com/plugin/7569-blade/versions/stable/989369) を同じディレクトリに展開する。`php-impl/` と `blade/` を含むディレクトリを指定してテストを実行する。両プラグインはfixtureにだけ追加される。
+
+```sh
+./gradlew test --tests '*CspBladeInspectionTest' -PbladeFixturePlugins=/path/to/extracted-plugins
+```
 
 ## ローカルプラグインの更新
 

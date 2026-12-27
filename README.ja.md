@@ -15,6 +15,10 @@ CSP導入済みのWebアプリケーションを対象に、開発中のHTMLか�
 
 v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
 
+## 開発版のBlade対応
+
+IDEのBlade機能を有効にすると、`.blade.php` に書かれた静的なHTMLをエディタと一括スキャンで検査できます。レポートにも同じ結果が出ます。PhpStormにはBlade機能が付属します。IntelliJ IDEAではUltimateとJetBrainsのPHP・Bladeプラグインが必要です。Blade式やディレクティブで検査対象の値が変わる箇所は、最寄りの設定で `"reportUnknown": true` にすると判定不能として表示します。 [対応範囲](docs/SPEC.md#bladeテンプレート) [JetBrainsのPHP対応](https://www.jetbrains.com/help/idea/php-specific-guidelines.html)
+
 ## IDE標準のプラグイン更新
 
 配布元から案内された `updatePlugins.xml` のHTTPS URLを、**Settings → Plugins → 歯車 → Manage Plugin Repositories** に追加します。そこからCSP Inspectorをインストールすると、IDEが更新元を記録します。ZIPでインストール済みの場合は **Installed → CSP Inspector → Additional Info → Updates from** で同じリポジトリを選択してください。

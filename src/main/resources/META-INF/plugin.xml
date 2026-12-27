@@ -5,7 +5,7 @@
     <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[
-        Static Content Security Policy checks for HTML, JavaScript and TypeScript.
+        Static Content Security Policy checks for HTML, JavaScript, TypeScript and Blade templates.
         Inspect inline code, selected resource URLs and JavaScript string evaluation against a project policy.
         Local analysis only. This experimental plugin does not replace browser-level CSP testing.
     ]]></description>
@@ -14,6 +14,7 @@
     <depends>com.intellij.modules.xml</depends>
     <depends optional="true" config-file="csp-json.xml">com.intellij.modules.json</depends>
     <depends optional="true" config-file="csp-javascript.xml">JavaScript</depends>
+    <depends optional="true" config-file="csp-blade.xml">com.jetbrains.php.blade</depends>
     <extensionPoints>
         <extensionPoint name="sourceAnalyzer" beanClass="com.intellij.lang.LanguageExtensionPoint" dynamic="true">
             <with attribute="implementationClass" implements="dev.cspinspector.ide.CspSourceAnalyzer"/>

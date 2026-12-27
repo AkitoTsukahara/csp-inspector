@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="dev.cspinspector">
+        <sourceAnalyzer language="Blade" implementationClass="dev.cspinspector.ide.CspBladeAnalysis"/>
+    </extensions>
+</idea-plugin>
