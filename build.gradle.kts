@@ -17,6 +17,7 @@ dependencies {
     intellijPlatform {
         intellijIdea("2026.1")
         bundledPlugin("JavaScript")
+        bundledPlugin("com.intellij.modules.json")
         testFramework(TestFrameworkType.Platform)
     }
 }

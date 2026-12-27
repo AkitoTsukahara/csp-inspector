@@ -17,6 +17,7 @@ import dev.cspinspector.core.CspRule
 import dev.cspinspector.core.Decision
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.InspectorConfig
+import dev.cspinspector.core.MAX_CONFIG_BYTES
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -76,7 +77,7 @@ internal object CspSourceAnalysis {
         val config = located.config
         val path = scope.projectRoot.relativize(located.directory.resolve(CONFIG_FILENAME)).joinToString("/")
         return try {
-            if (config.isDirectory || config.length > 128 * 1024)
+            if (config.isDirectory || config.length > MAX_CONFIG_BYTES)
                 return CspFileCheck.Invalid(path, ConfigProblem.TOO_LARGE)
             // The config's PSI may still contain the old text just after a VFS write.
             val text = VfsUtilCore.loadText(config)

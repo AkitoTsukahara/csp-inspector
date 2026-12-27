@@ -31,6 +31,10 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 
 Rules CSP004–006 are available in development version 0.1.6-SNAPSHOT for `.js` and `.ts` files. They inspect direct, unqualified calls under the configured browser policy. A call to a shadowing definition is skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. Qualified calls, aliases, template expressions and network requests are outside this detection scope. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
+## Review the policy
+
+Open `csp-inspector.json` to review its `policy` in the editor. The **Content Security Policy: policy configuration** inspection shows configuration issues such as ignored duplicate directives and review suggestions such as replacing string evaluation or checking who may frame the page. Message language follows CSP Inspector preferences. Policy review uses the IDE's bundled JSON support and provides guidance alongside the policy without editing it. [Policy review rules](docs/SPEC.md#ポリシー自体の診断)
+
 ## Run locally
 
 Prerequisites: JDK 21, network access for first dependency download, Git (optional).

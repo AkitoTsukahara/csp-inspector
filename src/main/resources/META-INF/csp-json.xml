@@ -1,0 +1,11 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <localInspection language="JSON"
+                         shortName="CspPolicy"
+                         displayName="Content Security Policy: policy configuration"
+                         groupName="Security"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="dev.cspinspector.ide.CspPolicyInspection"/>
+    </extensions>
+</idea-plugin>

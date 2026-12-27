@@ -87,6 +87,10 @@ scripts/install-local-plugin.sh
 
 v0.1.5-SNAPSHOTは、PhpStormの `examples/` スキャンとIntelliJ IDEAのサンプルプロジェクト全体のスキャンで、いずれも上の8件を検出しました。CSPを取得できないプロジェクトでは、厳格なCSP導入の障害候補を弱い警告として検出します。
 
+## ポリシー自体を確認する
+
+`csp-inspector.json` を開くと、**Content Security Policy: policy configuration** が `policy` を確認します。無視される重複指定などは警告、文字列評価の見直しや埋め込み元の確認などは弱い警告で、対象ディレクティブと確認箇所を表示します。表示言語はCSP Inspectorの設定に従います。診断にはIDEのJSON機能を使い、設定は自動変更しません。 [診断ルール](docs/SPEC.md#ポリシー自体の診断)
+
 ## 設定連動を確認する
 
 最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になります。IDEの外で設定ファイルを編集し、自動で取り込まれない場合は、File → Reload All from Diskで再読込します。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
