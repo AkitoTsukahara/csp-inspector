@@ -12,6 +12,7 @@ import java.nio.file.Path
 import java.nio.file.PathMatcher
 
 const val CONFIG_FILENAME = "csp-inspector.json"
+internal const val MAX_CONFIG_BYTES = 128 * 1024
 
 /** Stable configuration errors with safe, localizable text (no raw values). */
 enum class ConfigProblem(private val english: String, private val japanese: String) {

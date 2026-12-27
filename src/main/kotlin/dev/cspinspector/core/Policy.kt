@@ -27,27 +27,43 @@ enum class ResourceKind(val fallback: List<String>) {
 data class Decision(val verdict: Verdict, val directive: String?, val reason: String)
 data class Directive(val name: String, val sources: List<String>)
 
+internal data class DirectiveLocation(val name: String, val nameRange: IntRange)
+
+internal val nonceSourcePattern = Regex("^'nonce-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
+internal val hashSourcePattern = Regex("^'(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
+internal fun Directive.has(keyword: String): Boolean = sources.any { it.equals(keyword, ignoreCase = true) }
+
 /** Single serialized CSP policy. First occurrence of a directive wins. */
-class Policy private constructor(val directives: Map<String, Directive>) {
+class Policy private constructor(
+    val directives: Map<String, Directive>,
+    internal val locations: List<DirectiveLocation>
+) {
     fun effective(kind: ResourceKind): Directive? =
         kind.fallback.firstNotNullOfOrNull { directives[it] }
 
     companion object {
         private val directiveName = Regex("[A-Za-z][A-Za-z0-9-]*")
+        private val whitespace = Regex("[ \\t\\n\\r\\u000C]+")
         fun parse(input: String): Policy {
             require(input.isNotBlank()) { "policy must not be empty" }
             require(',' !in input) { "Multiple policies (or commas in sources) are not supported" }
             require(input.none { it == '\u0000' }) { "Unexpected NUL in policy" }
             val result = linkedMapOf<String, Directive>()
+            val locations = mutableListOf<DirectiveLocation>()
+            var offset = 0
             for (part in input.split(';')) {
-                val pieces = part.trim().split(Regex("[ \\t\\n\\r\\u000C]+")).filter { it.isNotEmpty() }
-                if (pieces.isEmpty()) continue
+                val first = part.indexOfFirst { !it.isWhitespace() }
+                val start = offset + first
+                offset += part.length + 1
+                if (first == -1) continue
+                val pieces = part.trim().split(whitespace)
                 require(directiveName.matches(pieces[0])) { "Invalid CSP directive name" }
                 val name = pieces[0].lowercase(Locale.ROOT)
+                locations.add(DirectiveLocation(name, start until start + pieces[0].length))
                 result.putIfAbsent(name, Directive(name, pieces.drop(1)))
             }
             require(result.isNotEmpty()) { "policy must contain a directive" }
-            return Policy(result.toMap())
+            return Policy(result.toMap(), locations.toList())
         }
     }
 }
@@ -77,16 +93,13 @@ data class ExternalResource(
  * No network, no IDE APIs, no claim to emulate a browser.
  */
 class PolicyEvaluator(private val policy: Policy, private val origin: URI? = null) {
-    private val noncePattern = Regex("^'nonce-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
-    private val hashPattern = Regex("^'(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
     private val schemePattern = Regex("^[A-Za-z][A-Za-z0-9+.-]*:$")
     private val exactHost = Regex("^(https?://)?([A-Za-z0-9.-]+)(?::([0-9]+))?/?$", RegexOption.IGNORE_CASE)
 
     private fun result(d: Directive?, v: Verdict, reason: String) = Decision(v, d?.name, reason)
     private fun unrestricted() = result(null, Verdict.ALLOWED, "No applicable fetch directive")
-    private fun Directive.has(keyword: String) = sources.any { it.equals(keyword, ignoreCase = true) }
-    private fun Directive.nonces() = sources.mapNotNull { noncePattern.matchEntire(it)?.groupValues?.get(1) }
-    private fun Directive.hashes() = sources.mapNotNull { hashPattern.matchEntire(it) }
+    private fun Directive.nonces() = sources.mapNotNull { nonceSourcePattern.matchEntire(it)?.groupValues?.get(1) }
+    private fun Directive.hashes() = sources.mapNotNull { hashSourcePattern.matchEntire(it) }
 
     fun evaluateInline(resource: InlineResource): Decision {
         val directive = policy.effective(resource.kind) ?: return unrestricted()
@@ -171,7 +184,7 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         if (src == "*") return if (scheme == "http" || scheme == "https") Verdict.ALLOWED else Verdict.UNKNOWN
         if (src in setOf("'none'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'",
                 "'unsafe-hashes'", "'report-sample'", "'strict-dynamic'", "'inline-speculation-rules'") ||
-            noncePattern.matches(source) || hashPattern.matches(source)) return Verdict.BLOCKED
+            nonceSourcePattern.matches(source) || hashSourcePattern.matches(source)) return Verdict.BLOCKED
         if (schemePattern.matches(source)) {
             val expected = src.dropLast(1)
             return if (expected == scheme || expected == "http" && scheme == "https" ||

@@ -12,6 +12,7 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
     <depends>com.intellij.modules.xml</depends>
+    <depends optional="true" config-file="csp-json.xml">com.intellij.modules.json</depends>
     <depends optional="true" config-file="csp-javascript.xml">JavaScript</depends>
     <extensionPoints>
         <extensionPoint name="sourceAnalyzer" beanClass="com.intellij.lang.LanguageExtensionPoint" dynamic="true">
