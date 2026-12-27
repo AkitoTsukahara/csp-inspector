@@ -114,6 +114,34 @@ class PolicyTest {
         assertEquals(Verdict.BLOCKED, decision.verdict)
         assertEquals("child-src", decision.directive)
     }
+    @Test fun fetchUsesConnectSourceBeforeDefaultAndChecksTheConfiguredOrigin() {
+        val destination = "https://api.example:8443/data?key=example"
+        val policy = "connect-src https://api.example:8443; default-src 'none'"
+        assertEquals(Verdict.ALLOWED, url(policy, destination, ResourceKind.CONNECT).verdict)
+        val blocked = url(policy, "https://api.example/data", ResourceKind.CONNECT)
+        assertEquals(Verdict.BLOCKED, blocked.verdict)
+        assertEquals("connect-src", blocked.directive)
+        val fallback = url("script-src https:; default-src 'none'", destination, ResourceKind.CONNECT)
+        assertEquals(Verdict.BLOCKED, fallback.verdict)
+        assertEquals("default-src", fallback.directive)
+        assertEquals(Verdict.ALLOWED, url("connect-src 'self'", "https://app.example/data", ResourceKind.CONNECT).verdict)
+        assertEquals(Verdict.UNKNOWN, url("connect-src 'self'", destination, ResourceKind.CONNECT, origin = null).verdict)
+        assertEquals(Verdict.ALLOWED, url("script-src 'none'", destination, ResourceKind.CONNECT).verdict)
+    }
+
+    @Test fun fetchTreatsUnsupportedUrlsAndRuntimeHostChangesAsUnknown() {
+        for (destination in listOf("/api", "//api.example/data", "https://user:password@api.example/data",
+            "https://api.example:65536/data", "https://%61pi.example/data", "https://127.1/",
+            "https://0x7f000001/", "https://0177.0.0.1/", "https://[::1]/", "data:text/plain,sample")) {
+            assertEquals(destination, Verdict.UNKNOWN, url("connect-src 'none'", destination, ResourceKind.CONNECT).verdict)
+        }
+        assertEquals(Verdict.UNKNOWN, url("connect-src http://127.0.0.1", "http://127.0.0.1/api", ResourceKind.CONNECT).verdict)
+        assertEquals(Verdict.ALLOWED, url("connect-src 'self'", "http://127.0.0.1/api", ResourceKind.CONNECT,
+            origin = URI("http://127.0.0.1")).verdict)
+        assertEquals(Verdict.UNKNOWN, url("connect-src https:; upgrade-insecure-requests",
+            "http://api.example/data", ResourceKind.CONNECT).verdict)
+        assertEquals(Verdict.UNKNOWN, url("connect-src https://*.example", "https://api.example/data", ResourceKind.CONNECT).verdict)
+    }
     @Test fun unsupportedSourcesNeverReportedAsDefiniteViolation() {
         assertEquals(Verdict.UNKNOWN, url("script-src https://*.example", "https://cdn.example/a.js").verdict)
         assertEquals(Verdict.UNKNOWN, url("script-src https://cdn.example/path/", "https://cdn.example/path/a.js").verdict)

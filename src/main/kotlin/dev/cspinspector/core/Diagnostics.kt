@@ -39,7 +39,8 @@ enum class CspRule(val id: String, private val english: String, private val japa
     EXTERNAL_SCRIPT("CSP009", "External script", "外部スクリプト"),
     EXTERNAL_STYLESHEET("CSP010", "External stylesheet", "外部スタイルシート"),
     IMAGE_URL("CSP011", "Image URL", "画像URL"),
-    FRAME_URL("CSP013", "Frame URL", "フレームURL");
+    FRAME_URL("CSP013", "Frame URL", "フレームURL"),
+    FETCH_URL("CSP014", "Browser fetch destination", "fetch の通信先");
 
     fun label(language: DiagnosticLanguage): String = language.text(english, japanese)
 }

@@ -21,7 +21,7 @@ CSP（Content Security Policy）を設定したWebアプリケーションで、
 
 | 項目 | 現状・方針 |
 | --- | --- |
-| 対応ファイル | HTML。開発版0.1.6-SNAPSHOTから、JavaScriptプラグインが有効なら `.js`、`.ts` の文字列評価も検査する。 |
+| 対応ファイル | HTML。JavaScriptプラグインが有効なら `.js`、`.ts` の文字列評価とブラウザー標準の `fetch` の通信先も検査する。 |
 | PhpStorm | 2026.3.2（263、第一の検証対象） |
 | IntelliJ IDEA | 2026.1（261、SDKビルド基準）、利用可能なバージョンで手動検証 |
 | ポリシー入力 | 単一のCSPヘッダー値を持つJSON設定 |
@@ -41,6 +41,14 @@ CSP（Content Security Policy）を設定したWebアプリケーションで、
 | UNKNOWN | 静的値・対応範囲では判定できない | 既定で非表示、設定で弱い警告 |
 
 設定未作成時は現行ポリシー違反とは断定せず、想定する厳格なCSP導入の障害候補のみを弱い警告とする。設定不正（未知・重複キー、不正な型や値など）は静かに既定ポリシーへ置き換えず、設定の問題を理由付きで警告しファイル内の検査を中止する。警告に生の設定値は含めない。
+
+## fetch の通信先
+
+CSP014はIDEがブラウザーの標準宣言に解決した、修飾のない `fetch` に対して、最初の引数の文字列リテラルを検査する。適用順は `connect-src` → `default-src`。どちらもない場合、この検査の指摘は出ない。エディタと一括スキャンは既存の外部リソース判定を共有する。 [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) [フォールバック順](https://www.w3.org/TR/CSP3/#get-fetch-directive-fallback-list)
+
+静的に判定するのは通常のDNSホストまたは標準表記のIPv4アドレスを含む絶対HTTP(S) URLの最初の通信先。相対・スキーム相対URLは実行時のAPIベースURLに依存するため、設定に `origin` がある場合も判定不能とする。 `origin` は絶対URLの `'self'` 判定に用いる。動的な引数、`Request` オブジェクト、曖昧な参照、資格情報を含むURL、ブラウザー固有の正規化やHTTPからHTTPSへの書き換えが必要なURL、IPアドレスを直接指定するCSPソースとの照合も判定不能とする。 [Fetch StandardのRequest構築](https://fetch.spec.whatwg.org/#dom-request) [URL Standardのホスト解析](https://url.spec.whatwg.org/#concept-host-parser) [CSP Level 3のホスト照合](https://www.w3.org/TR/CSP3/#host-part-match)
+
+同名のローカル関数やブラウザー以外の宣言だけに解決する呼び出し、メンバー呼び出し、別名、XHRやWebSocketは対象範囲外。リダイレクト後の通信先や実際の通信結果は扱わない。診断は関数名を示し、URL・クエリ・資格情報・ソース断片はレポートに含めない。
 
 ## ポリシー自体の診断
 
