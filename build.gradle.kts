@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.cspinspector"
-version = "0.1.5"
+version = "0.1.6-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -16,6 +16,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         intellijIdea("2026.1")
+        bundledPlugin("JavaScript")
         testFramework(TestFrameworkType.Platform)
     }
 }

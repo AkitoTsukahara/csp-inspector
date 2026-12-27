@@ -35,6 +35,6 @@ class CspScanTest : BasePlatformTestCase() {
         assertEquals(ScanFileStatus.FAILED, scan.status)
         assertTrue(scan.findings.isEmpty())
         assertEquals(0, scan.hiddenUnknown)
-        assertEquals("このHTMLファイルを検査できませんでした。", scan.error)
+        assertEquals("このファイルを検査できませんでした。", scan.error)
     }
 }

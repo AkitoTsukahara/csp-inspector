@@ -9,7 +9,7 @@ Tools → CSP Inspector スキャンとレポートから起動する。スキ�
 | 項目 | 対応範囲 |
 |---|---|
 | スキャン範囲 | プロジェクト全体、対象のディレクトリまたはファイルを選択 |
-| 対象形式 | `.html`、`.htm` の一方または両方。IDEがHTMLとして扱うファイルを検査する。 |
+| 対象形式 | `.html`、`.htm`。開発版0.1.6-SNAPSHOTではIDEのJavaScriptプラグインが有効なとき、`.js`、`.ts` も選べる。 |
 | ポリシー | ファイルごとに最も近い csp-inspector.json を用いる（エディタと同じ設定探索）。なし/不正/設定済みを明示 |
 | 除外 | 設定のディレクトリ基準の`exclude`と、スキャン時に指定するプロジェクト相対globを適用する。vendor、node_modules、distは既定除外。IDEのコンテンツ外は対象外。 |
 | 出力 | ローカル単一ファイルのHTML。JSON/SARIFは後続。 |
@@ -34,4 +34,4 @@ HTMLにはソース本文、nonce、ポリシー値を記載しない。ファ�
 
 JDK 21で54件のテストが成功した。IDE fixtureでは各スコープ、設定探索、除外、キャンセルとエディタの診断との一致を確認した。HTML出力のエスケープと上書き防止もテスト済み。v0.1.5-SNAPSHOTのサンプルはPhpStorm PS-263.9005.83とIntelliJ IDEA IU-261.22158.277のCLI検査でそれぞれ8件だった。
 
-関連: GitHub Issue #10。PhpStormの画面での対象指定、キャンセル、ソースへの移動、保存ダイアログは未確認。
+HTML版の実機検証と、JavaScript／TypeScriptの対応範囲は関連Issueを参照。 [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10) [Issue #5](https://github.com/AkitoTsukahara/csp-inspector/issues/5)

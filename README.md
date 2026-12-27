@@ -1,6 +1,6 @@
 # CSP Inspector
 
-Experimental JetBrains plugin for identifying potential Content Security Policy conflicts while editing HTML. Framework-neutral by design; additional language and template integrations are optional.
+Experimental JetBrains plugin for identifying potential Content Security Policy conflicts while editing HTML, JavaScript and TypeScript. JavaScript and TypeScript analysis uses the IDE's bundled JavaScript plugin when available.
 
 > CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
 
@@ -19,6 +19,9 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 | CSP001 | Inline classic/module script | script-src-elem → script-src → default-src |
 | CSP002 | Common HTML event-handler attributes | script-src-attr → script-src → default-src |
 | CSP003 | javascript: URL in a/area href | script-src-elem → script-src → default-src |
+| CSP004 | String argument to the built-in `eval` | script-src → default-src |
+| CSP005 | Direct built-in `Function` call or construction | script-src → default-src |
+| CSP006 | String argument to the built-in `setTimeout` or `setInterval` | script-src → default-src |
 | CSP007 | Inline CSS style block | style-src-elem → style-src → default-src |
 | CSP008 | Inline style attribute | style-src-attr → style-src → default-src |
 | CSP009 | Script src | script-src-elem → script-src → default-src |
@@ -26,7 +29,7 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 | CSP011 | Image src | img-src → default-src |
 | CSP013 | Frame src (not srcdoc) | frame-src → child-src → default-src |
 
-Unimplemented rule numbers are reserved for later versions. The core includes evaluator support for unsafe-eval and connect-src fallback, but the HTML inspection does not detect JavaScript calls or network requests yet.
+Rules CSP004–006 are available in development version 0.1.6-SNAPSHOT for `.js` and `.ts` files. They inspect direct, unqualified calls under the configured browser policy. A call to a shadowing definition is skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. Qualified calls, aliases, template expressions and network requests are outside this detection scope. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
 ## Run locally
 
@@ -64,11 +67,11 @@ IntelliJ IDEA can be selected with `--ide idea`; use `--app PATH` or `--plugins-
 
 Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE display language by default, with English as the fallback for unsupported languages. You can explicitly select English or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.
 
-Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select HTML extensions and optional exclusion globs, then browse findings, jump to source, or save an offline HTML report. See [scan and report](docs/SCAN_REPORT.md).
+Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select supported file extensions and optional exclusion globs, then browse findings, jump to source, or save an offline HTML report. The IDE offers HTML extensions and adds JavaScript and TypeScript extensions when the bundled language plugin is enabled. [Scan and report](docs/SCAN_REPORT.md)
 
 ## Configure a project
 
-Add `csp-inspector.json` at the project root or in a directory containing the HTML files to which it applies:
+Add `csp-inspector.json` at the project root or in a directory containing the files to which it applies:
 
 ```json
 {
@@ -83,8 +86,8 @@ Add `csp-inspector.json` at the project root or in a directory containing the HT
 - `origin` is optional; it is the protected document's HTTP(S) origin, without a path, credentials, query or fragment.
 - `exclude` contains glob patterns relative to the selected configuration’s directory. The default vendor, node_modules and dist exclusions apply across the project.
 - `reportUnknown` optionally shows weak warnings for cases that cannot be determined statically. Defaults to false.
-- For each HTML file, the closest ancestor directory containing `csp-inspector.json` wins, searching up to and including the project root. Parent and child configurations are not merged. Configurations from sibling directories or ancestors above the project root are not searched.
-- With no config, only strict-CSP inline adoption checks run, as weak warnings. No external allowlist is assumed.
+- For each file, the closest ancestor directory containing `csp-inspector.json` wins, searching up to and including the project root. Parent and child configurations are not merged. Configurations from sibling directories or ancestors above the project root are not searched.
+- With no config, inline code and supported string evaluation are checked as strict-CSP adoption candidates, shown as weak warnings by default. No external allowlist is assumed.
 - Invalid config, including duplicate or unknown fields, disables checks for the file and reports a configuration warning with a reason (without echoing policy or other raw values); it is not silently replaced by the baseline.
 - The development build refreshes open editor diagnostics when `csp-inspector.json` is saved. If a change made outside the IDE has not appeared, use File → Reload All from Disk. Run the batch scan again to get updated results.
 
@@ -96,7 +99,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the HT
 - Script trust chains (strict-dynamic), integrity metadata, template output, unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
 - Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.
 - Configuration search uses normalized local paths within the project base directory; linked directories, symlinks and external content roots have not been validated.
-- HTML only. Blade and JavaScript/TypeScript inspections are planned.
+- The development build supports `.html`, `.htm`, `.js` and `.ts` in the batch scan. Blade inspections are planned.
 - The project does not send code, URLs or policy data to a remote service. Initial development dependencies are downloaded by Gradle.
 
 Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK: Code Inspections](https://plugins.jetbrains.com/docs/intellij/code-inspections.html).

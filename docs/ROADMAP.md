@@ -55,11 +55,12 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 
 ### 4. JavaScript／TypeScriptの検出
 
-- [ ] eval、Function、文字列のタイマー等の構文とCSPディレクティブの関係を一次資料で確認する。
-- [ ] `.js` と `.ts` を対象に、静的に判定できる動的コード評価をエディタと一括スキャンで検査する。判定を共有し、HTMLレポートに収録する。
-- [ ] シャドーイングや判定不能のケースをテストする。言語機能がないIDEでもHTML検査を利用できるようにする。
-- [ ] テストと対応IDEの検証結果を記録する。
-- [ ] 静的通信先（connect-src）やCSS関連の追加検査は別タスクとして検討する。
+- [x] eval、Function、文字列のタイマー等の構文とCSPディレクティブの関係を一次資料で確認する。
+- [x] `.js` と `.ts` を対象に、静的に判定できる動的コード評価をエディタと一括スキャンで検査する。判定を共有し、HTMLレポートに収録する。
+- [x] シャドーイングや判定不能のケースをテストする。言語機能がないIDEでもHTML検査を利用できるようにする。
+- [x] テストと対応IDEの検証結果を記録する。
+- [x] 静的通信先（connect-src）の検討を [Issue #25](https://github.com/AkitoTsukahara/csp-inspector/issues/25) に分ける。
+- [ ] CSS関連の追加検査は別タスクとして検討する。
 
 対象範囲と受け入れ条件は [Issue #5](https://github.com/AkitoTsukahara/csp-inspector/issues/5) を参照。
 
