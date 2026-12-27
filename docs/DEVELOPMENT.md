@@ -44,6 +44,24 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 スクリプトはJetBrainsの標準macOSプラグインディレクトリを使用し、`idea.plugins.path`が明示されていればそれを優先する。対象はプラグインID `dev.cspinspector`だけとし、他のプラグインやIDE設定は変更しない。
 
+## 配布版の更新リポジトリ
+
+限定配布にはIDE標準のカスタムプラグインリポジトリ方式を使う。更新元は、対象利用者のIDEが `updatePlugins.xml` とZIPの両方を取得できるHTTPS配信先とする。Private GitHub Releaseの配布URLを使う場合も、ブラウザーのログインとは別に、IDEが必要なアクセス権を持つことを確認する。配信先とアクセス方法は配布承認時に決める。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+
+1. JDK 21でテストとビルドを実行し、承認済みの配布ZIPを用意する。
+2. Python 3.9以上でZIPから一覧を生成する。第2引数はZIPを置くHTTPSディレクトリのURL。プラグインID、バージョン、対応ビルドはZIP内の `plugin.xml` から取得する。
+
+   ```sh
+   python3 scripts/generate-plugin-repository.py build/distributions/csp-inspector-0.1.6-SNAPSHOT.zip \
+     https://updates.example.com/csp-inspector/ > updatePlugins.xml
+   ```
+
+3. 照合済みのZIPを先に配信先へ配置し、対象利用者と同じ権限で取得できることを確認してから、`updatePlugins.xml` を同じディレクトリに反映する。クライアントには一覧XMLのURLを案内する。複数の配布範囲を運用する場合は、範囲ごとに一覧URLを用意する。
+
+更新の取得・適用はIDEが担う。公開時はリリース版のバージョンに対応するZIPを用いる。 [JetBrainsのカスタムリポジトリ仕様](https://plugins.jetbrains.com/docs/intellij/custom-plugin-repository.html)
+
+PhpStorm PS-263.9005.83とIntelliJ IDEA IU-263.9005.84の検証用プロファイルで、ローカルのHTTPSリポジトリから0.1.5を0.1.6-SNAPSHOTに更新した。264系専用の検証版は更新候補に入らなかった。IDE標準の自動更新サービスが互換ZIPを取得し、再起動時に同じプラグインIDで新版を読み込んだ。診断言語（PhpStormは日本語、IntelliJ IDEAは英語）と導入候補の強調を引き継いだ。 [Issue #19](https://github.com/AkitoTsukahara/csp-inspector/issues/19)
+
 ## Plugin Verifier 1.411での互換性検証
 
 v0.1.5-SNAPSHOTをJDK 21でオフライン検証した結果。実IDEの列は、インストール後に `examples/index.html` を検査した結果を示す。
