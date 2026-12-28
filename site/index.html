@@ -3,21 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Find potential Content Security Policy conflicts in your editor, scan projects, and export local reports.">
-  <title>CSP Inspector for JetBrains IDEs</title>
+  <meta name="description" content="Find what needs attention as you roll out or tighten your Content Security Policy in a JetBrains IDE. Hand batch scan results to your coding agent, then rescan to see what changed.">
+  <title>CSP Inspector — Make CSP adoption easier</title>
   <link rel="alternate" hreflang="en" href="./">
   <link rel="alternate" hreflang="ja" href="./ja/">
   <link rel="stylesheet" href="./site.css">
+  <script src="./site.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top-inner">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">C</span> CSP Inspector</a>
-      <nav class="menu">
-        <a href="#features">Features</a>
-        <a href="#faq">Q&A</a>
-        <a href="#install">Install</a>
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">C</span>CSP Inspector</a>
+      <nav class="menu" aria-label="On this page">
+        <a href="#features">Features</a><a href="#agent">AI handoff</a><a href="#faq">Q&A</a>
       </nav>
       <nav class="languages" aria-label="Language">
         <a href="./" lang="en" hreflang="en" aria-current="page">English</a>
@@ -28,64 +27,94 @@
   <main id="main">
     <section class="hero">
       <div class="wrap hero-grid">
-        <div class="hero-text">
+        <div class="lead">
           <p class="platform">Plugin for JetBrains IDEs</p>
-          <h1>Catch CSP conflicts as you code.</h1>
-          <p class="intro">Inspect HTML, JavaScript, TypeScript and Blade against your Content Security Policy. See findings in the editor or review the whole project in one scan.</p>
-          <div class="actions">
-            <a class="button primary" href="#features">See the features</a>
-            <a class="button" href="#install">Installation guide</a>
-          </div>
+          <h1>Make CSP adoption<br><em>easier.</em></h1>
+          <p class="intro">Find what needs attention as you roll out or tighten your Content Security Policy in a JetBrains IDE. Hand batch scan results to your coding agent, then rescan to see what changed.</p>
+          <div class="actions"><a class="button primary" href="#features">See how it works</a><a class="button secondary" href="#agent">Hand off to an agent <span aria-hidden="true">↓</span></a></div>
+          <ul class="formats" aria-label="Features"><li>HTML</li><li>JavaScript</li><li>TypeScript</li><li>Blade</li></ul>
         </div>
-        <figure class="example">
-          <figcaption>Example findings</figcaption>
-          <div class="source">
-            <code class="filename">views/account.blade.php</code>
-            <pre><code><span class="code-tag">&lt;button</span> <span class="code-attr">onclick</span>=<span class="code-value">"save()"</span><span class="code-tag">&gt;</span>Save<span class="code-tag">&lt;/button&gt;</span>
-<span class="code-tag">&lt;script</span> <span class="code-attr">src</span>=<span class="code-value">"{{ asset('app.js') }}"</span><span class="code-tag">&gt;&lt;/script&gt;</span></code></pre>
+        <figure class="demo">
+          <figcaption><span class="indicator" aria-hidden="true"></span>Example CSP workflow</figcaption>
+          <div class="stages" role="group" aria-label="Example CSP workflow" hidden>
+          <button type="button" aria-controls="demo-1" aria-pressed="true">Scan</button>
+          <button type="button" aria-controls="demo-2" aria-pressed="false">Plan the fix</button>
+          <button type="button" aria-controls="demo-3" aria-pressed="false">Rescan</button>
           </div>
-          <ul class="findings">
-            <li><span class="verdict blocked">Blocked</span><div><code>CSP002 · script-src</code><p>Inline event handler</p></div></li>
-            <li><span class="verdict unknown">Unknown</span><div><code>CSP009 · script-src</code><p>The external script URL needs a runtime value.</p></div></li>
-          </ul>
+          <div class="stage-content">
+          <div id="demo-1" class="stage"><h2>Find code that needs attention</h2><p>The configured policy blocks a click handler written directly on this button.</p><div class="stage-data"><div class="finding"><span class="tag danger">Blocked</span><code>CSP002 · script-src</code></div>
+            <pre><code>&lt;button <mark>onclick="save()"</mark>&gt;Save&lt;/button&gt;</code></pre></div></div>
+          <div id="demo-2" class="stage"><h2>Give your agent a starting point</h2><p>Share the file, line, and rule ID. Ask your agent to register the event from a script that the policy already allows.</p><div class="stage-data"><div class="finding"><code>views/account.blade.php:18</code><span class="tag">CSP002</span></div>
+            <pre><code>button.addEventListener("click", save)</code></pre></div></div>
+          <div id="demo-3" class="stage"><h2>Rescan with the same settings</h2><p>Use the same scope and policy to verify that the original finding is now marked resolved.</p><div class="stage-data"><div class="finding"><span class="tag success">Resolved</span><code>CSP002 · views/account.blade.php:18</code></div>
+            <div class="finding continued"><span class="tag">Continued</span><code>CSP014 · scripts/account.ts:42</code></div></div></div>
+          </div>
         </figure>
       </div>
     </section>
     <section id="features" class="section wrap">
-      <h2>Features</h2>
+      <h2>From the first finding to the final rescan.</h2>
+      <p class="section-intro">Use CSP Inspector when introducing CSP or reviewing a policy you already deploy.</p>
       <div class="feature-grid">
-          <article><h3>Diagnose in the editor</h3><p>See which CSP directive applies as you edit. Each file uses the closest <code>csp-inspector.json</code>, and projects without a policy show candidates for CSP adoption.</p></article>
-          <article><h3>Scan the scope you choose</h3><p>Scan a project, directory, or file in the background. Filter by file type, exclude generated files, and jump from a finding to the source line.</p></article>
-          <article><h3>Export and compare results</h3><p>Save an offline HTML report, structured JSON, or SARIF. Compare with an earlier JSON report to see new, resolved, continued, and unconfirmed findings.</p></article>
+          <article><h3>Know where to start</h3><p>See the file, line, and rule in the editor or batch scan. Before you configure a policy, the plugin highlights code you may need to revise to adopt CSP.</p></article>
+          <article><h3>Check against your current policy</h3><p>Each file uses the closest <code>csp-inspector.json</code>. Findings that depend on runtime details are kept separate as unknown.</p></article>
+          <article><h3>See what your changes resolved</h3><p>Save results as HTML, JSON, or SARIF. Compare scans using JSON to see which findings are new, continued, or resolved.</p></article>
       </div>
     </section>
-    <section id="install" class="section install">
+    <section id="agent" class="section handoff">
+      <div class="wrap">
+        <h2>Hand batch scan results to your coding agent.</h2>
+        <p class="section-intro">Give your agent a JSON report with file paths and line numbers so it can start by reviewing the relevant code.</p>
+        <div class="handoff-grid">
+          <ol class="flow">
+            <li><h3>Save the scan before editing</h3><p>Open Tools → CSP Inspector Scan and Report in your IDE. Run a scan and select Save JSON to save <code>csp-inspector-before.json</code>.</p></li>
+            <li><h3>Ask an agent with access to the same working tree</h3><p>Set the report path in the prompt and give it to your coding agent.</p></li>
+            <li><h3>Rescan under the same conditions</h3><p>After the edits, use the same scope, file types, exclusions, and policy. Select Compare with JSON and open the first report.</p></li>
+          </ol>
+          <div class="prompt">
+            <div class="prompt-head">
+              <h3>Prompt for your coding agent</h3>
+              <button class="copy" type="button" data-success="Copied" data-failure="Text selected. Copy it manually." hidden>Copy prompt</button>
+            </div>
+            <pre id="agent-prompt">Use the CSP Inspector scan results to improve CSP compatibility in this working tree.
+The baseline report is csp-inspector-before.json. If you cannot locate it, ask for its path.
+
+1. Use the reported paths, lines, and rule IDs to review the source. Separate blocked findings, adoption candidates, and unknowns. Start with blocked findings.
+2. Make the smallest change that preserves the current CSP and application behavior. If a policy change is needed, explain why and what it would affect, then wait for approval.
+3. Summarize the files changed, rule IDs addressed, tests run, and anything that needs manual verification. Leave the project ready to rescan in the IDE under the same conditions and compare the results.</pre>
+            <span class="copy-status" role="status"></span>
+          </div>
+        </div>
+        <p class="privacy">The plugin scans and saves reports locally. Before sharing a report with an external service, check that details such as file names can be shared under your data handling rules.</p>
+      </div>
+    </section>
+    <section id="install" class="section wrap split">
+      <h2>Installation</h2>
+      <ol class="install-list">
+          <li>In Settings → Plugins → Install Plugin from Disk, select the ZIP supplied by your distributor.</li>
+          <li>Open a supported file. To scan against a specific policy, place <code>csp-inspector.json</code> at the project root or in the relevant directory.</li>
+          <li>Open Tools → CSP Inspector Scan and Report to select a scope and scan.</li>
+      </ol>
+    </section>
+    <section id="faq" class="section faq">
       <div class="wrap split">
-        <h2>Install and run your first scan</h2>
-        <ol>
-          <li>In Settings → Plugins → Install Plugin from Disk, select the CSP Inspector ZIP from your distributor.</li>
-          <li>Open a supported file. To check against a specific policy, add <code>csp-inspector.json</code> at the project root or in the relevant directory.</li>
-          <li>Open Tools → CSP Inspector Scan and Report to scan a scope and export the results.</li>
-        </ol>
-      </div>
-    </section>
-    <section id="faq" class="section wrap split">
-      <h2>Q&A</h2>
-      <div class="questions">
-            <details><summary>Which IDEs and files are supported?</summary><p>CSP Inspector targets JetBrains IDE builds 261–263. HTML uses the IDE’s HTML support. JavaScript and TypeScript require the JavaScript plugin. Blade requires JetBrains Blade support, which is bundled with PhpStorm. In IntelliJ IDEA, Blade requires Ultimate and the PHP and Blade plugins.</p></details>
-            <details><summary>What can the checks find?</summary><p>HTML and Blade checks cover inline scripts, event handlers, styles, javascript: URLs, and selected external resources. JavaScript and TypeScript checks cover built-in string evaluation and static HTTP(S) destinations passed to the browser’s fetch. The plugin also flags selected issues in the policy itself.</p></details>
-            <details><summary>What does “Unknown” mean?</summary><p>The checker needs information that is only available at runtime or outside its static analysis scope. Enable <code>reportUnknown</code> in <code>csp-inspector.json</code> to show these findings. Use browser testing to check the deployed policy.</p></details>
-            <details><summary>Can I scan without configuring CSP?</summary><p>Yes. The plugin highlights code that may complicate adopting a strict CSP. Configure a policy to classify findings against the rules you plan to deploy.</p></details>
-            <details><summary>What is included in a report?</summary><p>Reports record findings, relative paths, line numbers, and the applied directive. The exported report omits source snippets, resource URLs, and nonce values. Analysis and report generation run locally.</p></details>
-            <details><summary>How do I update the plugin?</summary><p>If your distributor provides a JetBrains update repository, add its HTTPS URL under Settings → Plugins → Manage Plugin Repositories. The IDE can then check for compatible versions and apply updates at restart. You can also install a newer ZIP from disk.</p></details>
+        <h2>Q&A</h2>
+        <div class="questions">
+          <details><summary>Which IDEs and file types are supported?</summary><p>The declared JetBrains IDE build range is 261–263. JavaScript and TypeScript analysis requires the IDE’s JavaScript support. Blade needs JetBrains Blade support. In IntelliJ IDEA, enable Ultimate with the PHP and Blade plugins to use Blade analysis.</p></details>
+          <details><summary>What can the checks find?</summary><p>HTML and Blade checks cover inline scripts, event handlers, styles, and selected external resources. JavaScript and TypeScript checks cover built-in string evaluation and static destinations passed to the browser’s <code>fetch</code>. The plugin also identifies policy issues such as duplicate directives.</p></details>
+          <details><summary>Can I use it before adopting CSP?</summary><p>Yes. Without a configured policy, the plugin identifies code such as inline scripts and event handlers that may need changes for a strict CSP.</p></details>
+          <details><summary>How should I handle unknowns?</summary><p>Unknowns need runtime information or another check outside the supported static analysis. Set <code>reportUnknown</code> in <code>csp-inspector.json</code> to see them. Test the deployed policy in a browser to review actual behavior.</p></details>
+          <details><summary>What does a report contain?</summary><p>Reports include relative paths, line numbers, rule IDs, verdicts, and the applied directive. They omit raw source, policy values, nonce values, and the resource URLs being checked.</p></details>
+          <details><summary>How do I update the plugin?</summary><p>If a distributor provides an update repository, add it under Settings → Plugins → Manage Plugin Repositories. The IDE can check for compatible versions. You can also install a newer ZIP from disk.</p></details>
+        </div>
       </div>
     </section>
   </main>
   <footer>
     <div class="wrap footer-inner">
-      <span>CSP Inspector</span>
+      <strong>CSP Inspector</strong>
       <a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub repository</a>
-      <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">Report a problem</a>
+      <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">Report an issue</a>
     </div>
   </footer>
 </body>
