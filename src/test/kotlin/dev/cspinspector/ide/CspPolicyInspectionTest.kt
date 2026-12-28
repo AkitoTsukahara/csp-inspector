@@ -52,13 +52,69 @@ class CspPolicyInspectionTest : BasePlatformTestCase() {
             assertTrue(warnings.none { it.description!!.contains("PrivateNonce") })
         }
 
-    fun testOtherJsonAndInvalidConfigurationsAreLeftToTheirExistingInspections() =
+    fun testOtherJsonIsIgnoredAndInvalidConfigSkipsPolicyReview() =
         withLanguage(DiagnosticLanguagePreference.ENGLISH) {
-            myFixture.configureByText("example.json", """{"policy":"default-src 'unsafe-eval'"}""")
+            myFixture.configureByText("example.json", """{"policy":"default-src 'unsafe-eval'","reportUnknown":"yes"}""")
             assertTrue(findings().isEmpty())
+            assertTrue(configWarnings().isEmpty())
             myFixture.configureByText(CONFIG_FILENAME, """{"policy":"default-src 'unsafe-eval'","reportUnknown":"yes"}""")
             assertTrue(findings().isEmpty())
+            assertTrue(configWarnings().single().description!!.contains("reportUnknown must be boolean"))
         }
+
+    fun testHighlightsUnknownAndDuplicateKeysAtTheResponsibleOccurrence() =
+        withLanguage(DiagnosticLanguagePreference.ENGLISH) {
+            val unknown = """{"policy":"default-src 'none'","private-key":{"origin":"masked"}}"""
+            assertConfigWarning(unknown, "\"private-key\"", "Unknown configuration field", "private-key", "masked")
+
+            val duplicate = """{"policy":"default-src 'none'","pol\u0069cy":"default-src 'self'"}"""
+            assertConfigWarning(duplicate, "\"pol\\u0069cy\"", "Duplicate configuration field", "default-src")
+        }
+
+    fun testInvalidValuesAndArrayItemsAreLocalizedAndRedacted() =
+        withLanguage(DiagnosticLanguagePreference.JAPANESE) {
+            assertConfigWarning("""{"policy":"default-src 'none'","reportUnknown":"private"}""",
+                "\"private\"", "真偽値", "private")
+            assertConfigWarning("""{"policy":"default-src 'none'","origin":"https://private.test/path"}""",
+                "\"https://private.test/path\"", "HTTP(S)", "private.test")
+            assertConfigWarning("""{"policy":"script-src 'nonce-PrivateNonce', style-src 'none'"}""",
+                "\"script-src 'nonce-PrivateNonce', style-src 'none'\"", "CSPヘッダー値", "PrivateNonce")
+            assertConfigWarning("""{"policy":"default-src 'none'","exclude":["public/**",123]}""",
+                "123", "文字列", "123")
+            assertConfigWarning("""{"policy":"default-src 'none'","exclude":["public/**","[private"]}""",
+                "\"[private\"", "glob", "private")
+        }
+
+    fun testMissingPolicyWarningClearsWhenFixedInTheEditor() = withLanguage(DiagnosticLanguagePreference.ENGLISH) {
+        assertConfigWarning("{}", "{", "policy is required")
+        val document = myFixture.editor.document
+        WriteCommandAction.runWriteCommandAction(project) {
+            document.setText("""{"policy":"script-src 'self'; base-uri 'none'; frame-ancestors 'none'"}""")
+        }
+        PsiDocumentManager.getInstance(project).commitDocument(document)
+        assertTrue(configWarnings().isEmpty())
+    }
+
+    fun testConfigSizeLimitUsesEncodedBytes() = withLanguage(DiagnosticLanguagePreference.ENGLISH) {
+        val text = """{"policy":"default-src 'none'","exclude":["${"あ".repeat(44_000)}"]}"""
+        assertConfigWarning(text, "{", "128 KiB")
+    }
+
+    fun testJsonShapeErrorsAreReported() = withLanguage(DiagnosticLanguagePreference.ENGLISH) {
+        assertConfigWarning("[123]", "[", "Expected a single JSON object", "123")
+        myFixture.configureByText(CONFIG_FILENAME, """{"policy":"default-src 'none'",}""")
+        assertTrue(configWarnings().single().description!!.contains("Expected a single valid JSON object"))
+    }
+
+    private fun assertConfigWarning(text: String, target: String, message: String, vararg redacted: String) {
+        myFixture.configureByText(CONFIG_FILENAME, text)
+        val warning = configWarnings().single()
+        assertEquals(HighlightSeverity.WARNING, warning.severity)
+        assertEquals(target, text.substring(warning.startOffset, warning.endOffset))
+        val description = warning.description!!
+        assertTrue(description, description.contains(message))
+        assertTrue(description, redacted.none { description.contains(it) })
+    }
 
     private fun withLanguage(preference: DiagnosticLanguagePreference, assertions: () -> Unit) {
         val previous = CspPreferences.read()
@@ -72,4 +128,6 @@ class CspPolicyInspectionTest : BasePlatformTestCase() {
     }
 
     private fun findings() = myFixture.doHighlighting().filter { it.description?.startsWith("CSPP") == true }
+
+    private fun configWarnings() = myFixture.doHighlighting().filter { it.description?.startsWith("CSP Inspector:") == true }
 }

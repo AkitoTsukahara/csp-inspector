@@ -99,7 +99,7 @@ v0.1.5-SNAPSHOTは、PhpStormの `examples/` スキャンとIntelliJ IDEAのサ�
 
 ## ポリシー自体を確認する
 
-`csp-inspector.json` を開くと、**Content Security Policy: policy configuration** が `policy` を確認します。無視される重複指定などは警告、文字列評価の見直しや埋め込み元の確認などは弱い警告で、対象ディレクティブと確認箇所を表示します。表示言語はCSP Inspectorの設定に従います。診断にはIDEのJSON機能を使い、設定は自動変更しません。 [診断ルール](docs/SPEC.md#ポリシー自体の診断)
+`csp-inspector.json` を開くと、**Content Security Policy: policy configuration** が不明なキー、重複キー、不正な値を該当箇所に表示します。設定が有効な場合は、CSPディレクティブの重複や見直し箇所も確認できます。表示言語はCSP Inspectorの設定に従います。 [診断ルール](docs/SPEC.md#ポリシー自体の診断)
 
 ## 設定連動を確認する
 

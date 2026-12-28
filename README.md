@@ -36,7 +36,7 @@ CSP014 inspects the initial destination of direct calls to the browser's built-i
 
 ## Review the policy
 
-Open `csp-inspector.json` to review its `policy` in the editor. The **Content Security Policy: policy configuration** inspection shows configuration issues such as ignored duplicate directives and review suggestions such as replacing string evaluation or checking who may frame the page. Message language follows CSP Inspector preferences. Policy review uses the IDE's bundled JSON support and provides guidance alongside the policy without editing it. [Policy review rules](docs/SPEC.md#ポリシー自体の診断)
+Open `csp-inspector.json` to review it in the editor. The **Content Security Policy: policy configuration** inspection highlights invalid configuration keys and values, ignored duplicate directives, and CSP settings to review. Message language follows CSP Inspector preferences. [Policy review rules](docs/SPEC.md#ポリシー自体の診断)
 
 ## Run locally
 
