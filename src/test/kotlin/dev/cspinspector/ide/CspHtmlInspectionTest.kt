@@ -16,6 +16,19 @@ class CspHtmlInspectionTest : BasePlatformTestCase() {
         myFixture.checkHighlighting(false, false, true)
     }
 
+    fun testInlineBodyWithLiteralPrefixRemainsAnAdoptionCandidate() {
+        myFixture.enableInspections(CspHtmlInspection())
+        myFixture.configureByText("index.html", """
+            <script>const greeting = `Hello ${'$'}{name}`</script>
+            <style>button { color: {{ color }}; }</style>
+            <script>{{ wholeBody }}</script>
+            <style> </style>
+            <script type="application/json">{"key":"{{ value }}"}</script>
+        """.trimIndent())
+        val findings = myFixture.doHighlighting().filter { it.description?.startsWith("CSP0") == true }
+        assertEquals(listOf("CSP001", "CSP007"), findings.map { it.description!!.substringBefore(':') })
+    }
+
     fun testStyleAttribute() {
         myFixture.enableInspections(CspHtmlInspection())
         myFixture.configureByText("index.html", """
