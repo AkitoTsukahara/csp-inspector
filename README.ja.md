@@ -80,6 +80,8 @@ scripts/install-local-plugin.sh
 
 CSP014は、ブラウザー標準の `fetch` の直接呼び出しを対象に、文字列リテラルで渡された絶対HTTP(S) URLを `connect-src`、未指定なら `default-src` で検査します。相対URLや動的な引数は判定不能として扱い、`reportUnknown` で表示できます。エディタ、一括スキャン、全レポート形式で判定を共有します。 [connect-srcの仕様](https://www.w3.org/TR/CSP3/#directive-connect-src) [対応範囲](docs/SPEC.md#fetch-の通信先)
 
+外部リソースの検査では、最初のURLをCSPのホスト名、ワイルドカード、ポート、パスと照合します。末尾が `/` のパスはディレクトリ配下に適用されます。ブラウザーによって解釈が変わり得るパスは判定不能として扱います。 [CSPのパス照合](https://www.w3.org/TR/CSP3/#path-part-match)
+
 | 対象 | 期待される結果（examples の設定使用時） |
 |---|---|
 | インラインscript | CSP001 |

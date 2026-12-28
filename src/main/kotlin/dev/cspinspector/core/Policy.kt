@@ -1,6 +1,7 @@
 package dev.cspinspector.core
 
 import java.net.URI
+import java.net.URLDecoder
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Locale
@@ -94,8 +95,12 @@ data class ExternalResource(
  */
 class PolicyEvaluator(private val policy: Policy, private val origin: URI? = null) {
     private val schemePattern = Regex("^[A-Za-z][A-Za-z0-9+.-]*:$")
-    private val exactHost = Regex("^(https?://)?([A-Za-z0-9.-]+)(?::([0-9]+))?/?$", RegexOption.IGNORE_CASE)
+    private val hostSource = Regex(
+        "(?i:(https?://))?(\\*|(?:\\*\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.?)" +
+            "(?::([0-9]+|\\*))?(/(?!/)[A-Za-z0-9._~!$&'()*+=:@%/-]*)?"
+    )
     private val ipv4Number = Regex("(?:[0-9]+|0x[0-9a-f]*)", RegexOption.IGNORE_CASE)
+    private val ambiguousPathEscape = Regex("%(?:2f|5c|[89a-f][0-9a-f])", RegexOption.IGNORE_CASE)
 
     private fun result(d: Directive?, v: Verdict, reason: String) = Decision(v, d?.name, reason)
     private fun unrestricted() = result(null, Verdict.ALLOWED, "No applicable fetch directive")
@@ -167,7 +172,7 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
             return result(directive, Verdict.UNKNOWN, "javascript: navigation requires an inline check")
         if (url.scheme.equals("blob", true) || url.scheme.equals("filesystem", true))
             return result(directive, Verdict.UNKNOWN, "Object URL origin is determined at runtime")
-        val outcomes = directive.sources.map { matchSource(it, url, connection) }
+        val outcomes = directive.sources.map { matchSource(it, url, raw, connection) }
         return when {
             Verdict.ALLOWED in outcomes -> result(directive, Verdict.ALLOWED, "URL matches a source expression")
             Verdict.UNKNOWN in outcomes -> result(directive, Verdict.UNKNOWN, "A source expression requires additional context")
@@ -194,7 +199,7 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         }
     }
 
-    private fun matchSource(source: String, url: URI, connection: Boolean): Verdict {
+    private fun matchSource(source: String, url: URI, raw: URI, connection: Boolean): Verdict {
         val src = source.lowercase(Locale.ROOT)
         val scheme = url.scheme?.lowercase(Locale.ROOT) ?: return Verdict.UNKNOWN
         if (src == "'self'") {
@@ -206,7 +211,11 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
             // Upgrade/WebSocket and nonstandard-port cases are deliberately conservative.
             return Verdict.UNKNOWN
         }
-        if (src == "*") return if (scheme == "http" || scheme == "https") Verdict.ALLOWED else Verdict.UNKNOWN
+        if (src == "*") return when {
+            scheme == "http" || scheme == "https" || scheme.equals(origin?.scheme, true) -> Verdict.ALLOWED
+            scheme == "data" && origin != null -> Verdict.BLOCKED
+            else -> Verdict.UNKNOWN
+        }
         if (src in setOf("'none'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'",
                 "'unsafe-hashes'", "'report-sample'", "'strict-dynamic'", "'inline-speculation-rules'") ||
             nonceSourcePattern.matches(source) || hashSourcePattern.matches(source)) return Verdict.BLOCKED
@@ -216,21 +225,54 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
                 expected == "ws" && scheme == "wss") Verdict.ALLOWED
             else if (expected == "ws" || expected == "wss") Verdict.UNKNOWN else Verdict.BLOCKED
         }
-        val host = exactHost.matchEntire(source) ?: return Verdict.UNKNOWN
-        if (url.host == null) return Verdict.BLOCKED
-        val sourceHost = host.groupValues[2]
-        if (!sourceHost.equals(url.host, true)) return Verdict.BLOCKED
+        val (schemePrefix, sourceHost, portText, path) = hostSource.matchEntire(source)?.destructured
+            ?: return Verdict.UNKNOWN
+        if ('%' in path && runCatching { URI(path) }.isFailure) return Verdict.UNKNOWN
+        val urlHost = url.host ?: return Verdict.BLOCKED
+        if (sourceHost.startsWith('*') && urlHost.endsWith('.')) return Verdict.UNKNOWN
+        val hostMatches = when {
+            sourceHost == "*" -> true
+            sourceHost.startsWith("*.") -> urlHost.endsWith(sourceHost.substring(1), ignoreCase = true)
+            else -> sourceHost.equals(urlHost, ignoreCase = true)
+        }
+        if (!hostMatches) return Verdict.BLOCKED
+        if (scheme == "http" && "upgrade-insecure-requests" in policy.directives) return Verdict.UNKNOWN
         // Literal IP host sources have changed across CSP versions and browser implementations.
+        if (sourceHost.startsWith('*') && (!isSupportedConnectionHost(urlHost) ||
+                ipv4Number.matches(urlHost.substringAfterLast('.')))) return Verdict.UNKNOWN
         if (connection && ipv4Number.matches(sourceHost.substringAfterLast('.'))) return Verdict.UNKNOWN
-        val expectedScheme = host.groupValues[1].removeSuffix("://").ifEmpty { origin?.scheme ?: return Verdict.UNKNOWN }
+        val expectedScheme = schemePrefix.removeSuffix("://").ifEmpty { origin?.scheme ?: return Verdict.UNKNOWN }
         if (!expectedScheme.equals(scheme, true)) {
             if (expectedScheme.equals("http", true) && scheme == "https") return Verdict.UNKNOWN
             return Verdict.BLOCKED
         }
-        val portText = host.groupValues[3]
-        val expectedPort = if (portText.isEmpty()) defaultPort(scheme) else portText.toIntOrNull() ?: return Verdict.UNKNOWN
-        return if (port(url) == expectedPort) Verdict.ALLOWED else Verdict.BLOCKED
+        if (portText != "*") {
+            val expectedPort = if (portText.isEmpty()) defaultPort(scheme) else portText.toIntOrNull() ?: return Verdict.UNKNOWN
+            if (port(url) != expectedPort) return Verdict.BLOCKED
+        }
+        if (path.isEmpty() || path == "/") return Verdict.ALLOWED
+        return matchPath(path, url.rawPath, raw)
     }
+
+    private fun matchPath(sourcePath: String, urlPath: String, raw: URI): Verdict {
+        val rawPath = raw.rawPath.orEmpty()
+        // Browser normalization and decoding can differ around dot segments, encoded separators, and non-ASCII bytes.
+        if (ambiguousPathEscape.containsMatchIn(sourcePath) || ambiguousPathEscape.containsMatchIn(urlPath) ||
+            rawPath.any { it > '\u007f' } || !raw.isAbsolute && "//" in rawPath ||
+            rawPath.split('/').any { decodePathSegment(it) in setOf(".", "..") }) return Verdict.UNKNOWN
+
+        val expected = sourcePath.split('/')
+        val actual = urlPath.ifEmpty { "/" }.split('/')
+        val isPrefix = sourcePath.endsWith('/')
+        if (expected.size > actual.size || !isPrefix && expected.size != actual.size) return Verdict.BLOCKED
+        val comparedSegments = if (isPrefix) expected.dropLast(1) else expected
+        return if (comparedSegments.indices.all { decodePathSegment(comparedSegments[it]) == decodePathSegment(actual[it]) })
+            Verdict.ALLOWED else Verdict.BLOCKED
+    }
+
+    // Compare decoded bytes per segment while preserving literal plus signs.
+    private fun decodePathSegment(segment: String): String =
+        URLDecoder.decode(segment.replace("+", "%2B"), Charsets.ISO_8859_1)
 
     private fun port(uri: URI): Int = if (uri.port != -1) uri.port else defaultPort(uri.scheme)
     private fun defaultPort(scheme: String?): Int = when (scheme?.lowercase(Locale.ROOT)) {
