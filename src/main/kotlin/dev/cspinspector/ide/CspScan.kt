@@ -25,6 +25,11 @@ import java.time.Instant
 import java.util.HexFormat
 import java.util.Locale
 
+internal fun scanExtension(fileName: String): String {
+    val name = fileName.lowercase(Locale.ROOT)
+    return if (name.endsWith(".blade.php")) "blade.php" else name.substringAfterLast('.', "")
+}
+
 internal enum class ScanFileStatus(val english: String, val japanese: String) {
     POLICY("Configured policy", "設定済みポリシー"), BASELINE("No policy", "設定なし"),
     EXCLUDED("Excluded", "除外"), INVALID_CONFIG("Invalid configuration", "設定不正"),
@@ -126,7 +131,7 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
         val files = mutableListOf<Pair<VirtualFile, String>>()
         fun add(file: VirtualFile): Boolean {
             ProgressManager.checkCanceled()
-            if (!file.isDirectory && file.extension?.lowercase(Locale.ROOT) in options.extensions) {
+            if (!file.isDirectory && scanExtension(file.name) in options.extensions) {
                 relativePath(file)?.let { files.add(file to it) }
             }
             return true
@@ -151,12 +156,10 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
         fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
             val failure = language.text("Could not inspect this file.", "このファイルを検査できませんでした。")
             return try {
-                val psi = PsiManager.getInstance(project).findFile(file)
-                val document = psi?.let { PsiDocumentManager.getInstance(project).getLastCommittedDocument(it) }
-                val analyzer = psi?.let(CspSourceAnalysis::analyzer)
-                if (psi == null || analyzer == null || document == null) {
-                    return ScanFile(path, ScanFileStatus.FAILED, error = failure)
-                }
+                val (psi, analyzer) = PsiManager.getInstance(project).findFile(file)?.let(CspSourceAnalysis::target)
+                    ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                val document = PsiDocumentManager.getInstance(project).getLastCommittedDocument(psi)
+                    ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
                 when (val check = CspSourceAnalysis.prepare(psi)) {
                     is CspFileCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
                     is CspFileCheck.Invalid -> ScanFile(path,

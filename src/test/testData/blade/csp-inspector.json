@@ -1,0 +1,5 @@
+{
+  "policy": "default-src 'none'; script-src https://allowed.example 'nonce-fixture-nonce'",
+  "reportUnknown": true,
+  "exclude": ["excluded.blade.php"]
+}

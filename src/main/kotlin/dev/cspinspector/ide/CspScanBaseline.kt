@@ -19,7 +19,7 @@ internal class InvalidScanBaseline(val unsupportedSchema: Boolean = false) : Ill
 /** Read JSON reports produced by CSP Inspector, including version 1 reports that predate comparisons. */
 internal object CspScanBaseline {
     private val ruleId = Regex("CSP[0-9]+")
-    private val extension = Regex("[a-z0-9]+")
+    private val extension = Regex("[a-z0-9]+(?:\\.[a-z0-9]+)*")
     private val fingerprint = Regex("[0-9a-f]{64}")
 
     fun read(reader: Reader, checkCanceled: () -> Unit = {}): ScanResult {

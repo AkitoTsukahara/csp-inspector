@@ -1,7 +1,6 @@
 package dev.cspinspector.ide
 
 import java.time.Instant
-import java.util.Locale
 
 internal enum class ScanChange { NEW, RESOLVED, CONTINUED, UNCONFIRMED }
 internal enum class IncompleteScan { OUTSIDE_SCOPE, NOT_LISTED, EXCLUDED, INVALID_CONFIG, FAILED, UNKNOWN }
@@ -135,5 +134,5 @@ internal object CspScanComparison {
 
     private fun inScope(scan: ScanResult, path: String): Boolean =
         (scan.scope == "." || path == scan.scope || path.startsWith("${scan.scope}/")) &&
-            path.substringAfterLast('/').substringAfterLast('.', "").lowercase(Locale.ROOT) in scan.extensions
+            scanExtension(path.substringAfterLast('/')) in scan.extensions
 }

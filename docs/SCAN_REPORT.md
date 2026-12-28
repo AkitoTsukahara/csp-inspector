@@ -9,7 +9,7 @@ Tools → CSP Inspector スキャンとレポートから起動する。スキ�
 | 項目 | 対応範囲 |
 |---|---|
 | スキャン範囲 | プロジェクト全体、対象のディレクトリまたはファイルを選択 |
-| 対象形式 | `.html`、`.htm`。開発版0.1.6-SNAPSHOTではIDEのJavaScriptプラグインが有効なとき、`.js`、`.ts` も選べる。 |
+| 対象形式 | `.html`、`.htm`。開発版0.1.6-SNAPSHOTではIDEのJavaScriptプラグインが有効なとき、`.js`、`.ts` も選べる。IDEのBlade機能が有効なときは `.blade.php`（入力欄では `blade.php`）を指定できる。 |
 | ポリシー | ファイルごとに最も近い csp-inspector.json を用いる（エディタと同じ設定探索）。なし/不正/設定済みを明示 |
 | 除外 | 設定のディレクトリ基準の`exclude`と、スキャン時に指定するプロジェクト相対globを適用する。vendor、node_modules、distは既定除外。IDEのコンテンツ外は対象外。 |
 | 出力 | ローカル単一ファイルのHTML、JSON（スキーマ版1）、SARIF 2.1.0。 |

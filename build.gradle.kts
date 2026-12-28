@@ -11,6 +11,7 @@ repositories {
     mavenCentral()
     intellijPlatform { defaultRepositories() }
 }
+val bladeFixturePlugins = providers.gradleProperty("bladeFixturePlugins")
 dependencies {
     implementation("com.google.code.gson:gson:2.13.2")
     testImplementation("junit:junit:4.13.2")
@@ -19,6 +20,10 @@ dependencies {
         bundledPlugin("JavaScript")
         bundledPlugin("com.intellij.modules.json")
         testFramework(TestFrameworkType.Platform)
+        bladeFixturePlugins.orNull?.let { directory ->
+            testLocalPlugin(file(directory).resolve("php-impl"))
+            testLocalPlugin(file(directory).resolve("blade"))
+        }
     }
 }
 kotlin { jvmToolchain(21) }
@@ -32,6 +37,7 @@ intellijPlatform {
 }
 tasks.test {
     useJUnit()
+    systemProperty("csp.fixture.blade", bladeFixturePlugins.isPresent)
 }
 
 val reportPluginVersion = project.version.toString()
