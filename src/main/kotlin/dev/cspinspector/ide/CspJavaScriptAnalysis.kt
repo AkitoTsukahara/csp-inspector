@@ -1,12 +1,18 @@
 package dev.cspinspector.ide
 
+import com.intellij.lang.javascript.JSTokenTypes
+import com.intellij.lang.javascript.psi.JSBinaryExpression
 import com.intellij.lang.javascript.psi.JSCallExpression
 import com.intellij.lang.javascript.psi.JSExpression
 import com.intellij.lang.javascript.psi.JSFunction
 import com.intellij.lang.javascript.psi.JSLiteralExpression
 import com.intellij.lang.javascript.psi.JSNewExpression
 import com.intellij.lang.javascript.psi.JSParenthesizedExpression
+import com.intellij.lang.javascript.psi.ecma6.JSStringTemplateExpression
+import com.intellij.lang.javascript.psi.ecma6.TypeScriptParameter
+import com.intellij.lang.javascript.psi.ecma6.TypeScriptVariable
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
+import com.intellij.lang.javascript.psi.types.primitives.JSStringType
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
@@ -45,9 +51,8 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                 }
                 if (call is JSNewExpression && rule != CspRule.FUNCTION_CONSTRUCTOR) return
                 val argument = if (rule == CspRule.FETCH_URL) unwrap(call.arguments.firstOrNull()) ?: return else null
-                val literalArguments = rule == CspRule.FETCH_URL || (stringCompilationIsCertain(call, rule) ?: return)
-                val resolved = (reference as? PsiPolyVariantReference)?.multiResolve(false).orEmpty()
-                val targets = resolved.filter { it.isValidResult }.mapNotNull { it.element }
+                val compilesStrings = rule == CspRule.FETCH_URL || (stringCompilationIsCertain(call, rule) ?: return)
+                val targets = resolveTargets(reference)
                 val predefined = targets.count {
                     val declaration = it.containingFile ?: return@count false
                     (rule != CspRule.FETCH_URL || declaration.name in browserFetchDeclarations) &&
@@ -61,7 +66,7 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                     evaluator.evaluateExternal(ExternalResource(ResourceKind.CONNECT, url.orEmpty(),
                         dynamic = !knownBuiltin || url == null))
                 } else evaluator.evaluateInline(InlineResource(ResourceKind.EVAL,
-                    dynamic = !knownBuiltin || !literalArguments))
+                    dynamic = !knownBuiltin || !compilesStrings))
                 if (decision.verdict != Verdict.ALLOWED) {
                     reportFinding(CspFinding(reference, null, rule, decision))
                 }
@@ -71,14 +76,34 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
 
     // Null means this call is outside the supported string-compilation forms.
     private fun stringCompilationIsCertain(call: JSCallExpression, rule: CspRule): Boolean? {
-        if (rule == CspRule.FUNCTION_CONSTRUCTOR)
-            return call.arguments.all { (unwrap(it) as? JSLiteralExpression)?.isStringLiteral == true }
-        return when (val argument = unwrap(call.arguments.firstOrNull())) {
-            null, is JSFunction -> null
-            is JSLiteralExpression -> true.takeIf { argument.isStringLiteral }
-            else -> false
+        // The built-in Function coerces its arguments to strings before asking the CSP whether it can compile them.
+        if (rule == CspRule.FUNCTION_CONSTRUCTOR) return true
+        val argument = unwrap(call.arguments.firstOrNull()) ?: return null
+        if (argument is JSFunction) return null
+        val declaration = resolveTargets(argument).singleOrNull()
+        if (declaration is JSFunction) return null
+        if (isStringExpression(argument)) return true
+        if (argument is JSLiteralExpression) return null
+        val typedDeclaration = when (declaration) {
+            is TypeScriptParameter -> declaration.takeUnless { it.isOptional || it.isRest }
+            is TypeScriptVariable -> declaration
+            else -> null
         }
+        val type = typedDeclaration?.takeIf { it.typeElement != null }?.jsType
+        return type is JSStringType && type.isPrimitive
     }
+
+    private fun isStringExpression(expression: JSExpression?): Boolean = when (val argument = unwrap(expression)) {
+        is JSStringTemplateExpression -> true
+        is JSLiteralExpression -> argument.isStringLiteral
+        is JSBinaryExpression -> argument.operationSign == JSTokenTypes.PLUS &&
+            (isStringExpression(argument.lOperand) || isStringExpression(argument.rOperand))
+        else -> false
+    }
+
+    private fun resolveTargets(element: PsiElement): List<PsiElement> =
+        (element as? PsiPolyVariantReference)?.multiResolve(false).orEmpty()
+            .filter { it.isValidResult }.mapNotNull { it.element }
 
     private tailrec fun unwrap(expression: JSExpression?): JSExpression? =
         if (expression is JSParenthesizedExpression) unwrap(expression.innerExpression) else expression

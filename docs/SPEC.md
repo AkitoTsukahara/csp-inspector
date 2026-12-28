@@ -50,6 +50,10 @@ IDEのBladeパーサーが提供するHTMLのPSIを使い、インライン`scri
 
 インラインの `script` や `style` の本文が空白以外の固定テキストから始まる場合、後続に式があっても既存のポリシーで検査する。ハッシュの照合にレンダリング後の本文が必要な場合はUNKNOWNとする。 [CSP Level 3のインライン検査](https://www.w3.org/TR/CSP3/#should-block-inline)
 
+## 文字列コンパイル
+
+IDEが組み込みの `Function` に解決した直接呼び出しは、引数の形にかかわらず検査する。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、参照先がプリミティブの `string` と明示された変数と必須引数を対象とする。値の型や参照先が定まらなければUNKNOWNとする。同名のローカル関数や、関数を直接渡すタイマーは対象外。 [ECMAScriptのFunctionコンストラクタ](https://tc39.es/ecma262/#sec-createdynamicfunction) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
+
 ## fetch の通信先
 
 CSP014はIDEがブラウザーの標準宣言に解決した、修飾のない `fetch` に対して、最初の引数の文字列リテラルを検査する。適用順は `connect-src` → `default-src`。どちらもない場合、この検査の指摘は出ない。エディタと一括スキャンは既存の外部リソース判定を共有する。 [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) [フォールバック順](https://www.w3.org/TR/CSP3/#get-fetch-directive-fallback-list)

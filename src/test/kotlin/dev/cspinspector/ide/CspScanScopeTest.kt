@@ -44,11 +44,11 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertEquals(1, result.excluded)
         assertEquals(0, result.failed)
         assertEquals(9, result.findings)
-        assertEquals(2, result.unknown)
+        assertEquals(1, result.unknown)
         val fetches = result.files.flatMap { it.findings }.filter { it.rule == "CSP014" }
         assertEquals(listOf(ScanFindingKind.BLOCKED, ScanFindingKind.UNKNOWN), fetches.map { it.kind })
         val typescript = result.files.single { it.path == "scripts/main.ts" }
-        assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
+        assertEquals(listOf(ScanFindingKind.BLOCKED, ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
         assertTrue(typescript.findings.all { it.line == 1 && it.directive == "default-src" })
         val allowed = result.files.single { it.path == "allowed/main.ts" }
         assertEquals("allowed/$CONFIG_FILENAME", allowed.configuration)
