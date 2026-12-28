@@ -44,7 +44,7 @@ tasks.processResources {
 
 tasks.buildPlugin {
     from(layout.projectDirectory.dir("licenses")) {
-        into("${project.name}/licenses")
+        into("licenses")
     }
 }
 
