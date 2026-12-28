@@ -40,6 +40,18 @@ class CspPolicyInspectionTest : BasePlatformTestCase() {
         assertFalse(finding.description!!.contains("PRIVATE"))
     }
 
+    fun testSpellingSuggestionsHighlightEscapedTokensWithoutEchoingValues() =
+        withLanguage(DiagnosticLanguagePreference.ENGLISH) {
+            val text = """{"policy":"scr\u0070t-src 'self'; script-src\tse\u006cf nonce-PrivateNonce; base-uri 'none'; frame-ancestors 'self'"}"""
+            myFixture.configureByText(CONFIG_FILENAME, text)
+            val warnings = findings().sortedBy { it.startOffset }
+            assertEquals(listOf("CSPP007", "CSPP008", "CSPP008"), warnings.map { it.description!!.substringBefore(' ') })
+            assertEquals(listOf("scr\\u0070t-src", "se\\u006cf", "nonce-PrivateNonce"),
+                warnings.map { text.substring(it.startOffset, it.endOffset) })
+            assertTrue(warnings.all { it.severity == HighlightSeverity.WEAK_WARNING })
+            assertTrue(warnings.none { it.description!!.contains("PrivateNonce") })
+        }
+
     fun testOtherJsonAndInvalidConfigurationsAreLeftToTheirExistingInspections() =
         withLanguage(DiagnosticLanguagePreference.ENGLISH) {
             myFixture.configureByText("example.json", """{"policy":"default-src 'unsafe-eval'"}""")
