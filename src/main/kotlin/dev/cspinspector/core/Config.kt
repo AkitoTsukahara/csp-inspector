@@ -39,8 +39,12 @@ enum class ConfigProblem(private val english: String, private val japanese: Stri
         field?.takeIf { it in setOf("policy", "origin", "exclude", "reportUnknown") } ?: "?"
 }
 
-class ConfigValidationException(val problem: ConfigProblem, val field: String? = null) :
-    IllegalArgumentException(problem.message(DiagnosticLanguage.ENGLISH, field))
+class ConfigValidationException(
+    val problem: ConfigProblem,
+    val field: String? = null,
+    internal val propertyIndex: Int? = null,
+    internal val itemIndex: Int? = null
+) : IllegalArgumentException(problem.message(DiagnosticLanguage.ENGLISH, field))
 
 data class InspectorConfig(
     val policy: Policy,
@@ -72,36 +76,40 @@ data class InspectorConfig(
             val policy = try {
                 Policy.parse(policyText)
             } catch (_: IllegalArgumentException) {
-                invalid(ConfigProblem.INVALID_POLICY)
+                invalid(ConfigProblem.INVALID_POLICY, "policy")
             }
             val origin = obj.string("origin")?.let {
                 val uri = try {
                     URI(it)
                 } catch (_: java.net.URISyntaxException) {
-                    invalid(ConfigProblem.INVALID_ORIGIN)
+                    invalid(ConfigProblem.INVALID_ORIGIN, "origin")
                 }
                 checkField(uri.scheme in listOf("http", "https") && uri.host != null &&
                     uri.userInfo == null && uri.query == null && uri.fragment == null &&
                     (uri.port == -1 || uri.port in 1..65535) &&
                     (uri.path.isNullOrEmpty() || uri.path == "/"),
-                    ConfigProblem.INVALID_ORIGIN)
+                    ConfigProblem.INVALID_ORIGIN, "origin")
                 uri
             }
             val excludes = obj.get("exclude")?.let { array ->
-                checkField(array.isJsonArray, ConfigProblem.EXCLUDE_ARRAY)
-                array.asJsonArray.map {
-                    checkField(it.isJsonPrimitive && it.asJsonPrimitive.isString, ConfigProblem.EXCLUDE_STRING)
+                checkField(array.isJsonArray, ConfigProblem.EXCLUDE_ARRAY, "exclude")
+                array.asJsonArray.mapIndexed { index, it ->
+                    if (!it.isJsonPrimitive || !it.asJsonPrimitive.isString) {
+                        throw ConfigValidationException(ConfigProblem.EXCLUDE_STRING, "exclude", itemIndex = index)
+                    }
                     it.asString
                 }
             }.orEmpty()
             val reportUnknown = obj.get("reportUnknown")?.let {
-                checkField(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean, ConfigProblem.UNKNOWN_BOOLEAN)
+                checkField(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean, ConfigProblem.UNKNOWN_BOOLEAN, "reportUnknown")
                 it.asBoolean
             } ?: false
-            val matchers = try {
-                defaultMatchers + excludes.map(::matcher)
-            } catch (_: IllegalArgumentException) {
-                invalid(ConfigProblem.INVALID_GLOB)
+            val matchers = defaultMatchers + excludes.mapIndexed { index, pattern ->
+                try {
+                    matcher(pattern)
+                } catch (_: IllegalArgumentException) {
+                    throw ConfigValidationException(ConfigProblem.INVALID_GLOB, "exclude", itemIndex = index)
+                }
             }
             return InspectorConfig(policy, origin, matchers, reportUnknown)
         }
@@ -116,8 +124,12 @@ data class InspectorConfig(
                 reader.beginObject()
                 while (reader.hasNext()) {
                     val name = reader.nextName()
-                    checkField(name in supportedFields, ConfigProblem.UNKNOWN_FIELD)
-                    checkField(!obj.has(name), ConfigProblem.DUPLICATE_FIELD, name)
+                    if (name !in supportedFields) {
+                        throw ConfigValidationException(ConfigProblem.UNKNOWN_FIELD, propertyIndex = obj.size())
+                    }
+                    if (obj.has(name)) {
+                        throw ConfigValidationException(ConfigProblem.DUPLICATE_FIELD, name, propertyIndex = obj.size())
+                    }
                     obj.add(name, JsonParser.parseReader(reader))
                 }
                 reader.endObject()

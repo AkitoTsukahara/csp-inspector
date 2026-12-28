@@ -3,13 +3,19 @@ package dev.cspinspector.ide
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.json.psi.JsonArray
 import com.intellij.json.psi.JsonFile
 import com.intellij.json.psi.JsonObject
 import com.intellij.json.psi.JsonStringLiteral
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
+import com.intellij.psi.util.PsiTreeUtil
 import dev.cspinspector.core.CONFIG_FILENAME
+import dev.cspinspector.core.ConfigProblem
 import dev.cspinspector.core.ConfigValidationException
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.InspectorConfig
@@ -26,17 +32,25 @@ class CspPolicyInspection : LocalInspectionTool() {
     private fun inspectPolicy(psi: PsiFile, holder: ProblemsHolder) {
         val file = psi as? JsonFile ?: return
         val virtualFile = file.virtualFile
-        if (!file.name.equals(CONFIG_FILENAME, ignoreCase = virtualFile?.fileSystem?.isCaseSensitive == false) ||
-            file.textLength > MAX_CONFIG_BYTES || (virtualFile?.length ?: 0) > MAX_CONFIG_BYTES) return
-        val property = (file.topLevelValue as? JsonObject)?.findProperty("policy") ?: return
-        val literal = property.value as? JsonStringLiteral ?: return
+        if (!file.name.equals(CONFIG_FILENAME, ignoreCase = virtualFile?.fileSystem?.isCaseSensitive == false)) return
+        val language = CspPreferences.read().diagnosticLanguage()
         val config = try {
-            InspectorConfig.parse(file.text)
-        } catch (_: ConfigValidationException) {
-            // The configuration validation path owns file-format errors.
+            if (file.textLength > MAX_CONFIG_BYTES || (virtualFile != null && virtualFile.length > MAX_CONFIG_BYTES &&
+                    !FileDocumentManager.getInstance().isFileModified(virtualFile))) {
+                throw ConfigValidationException(ConfigProblem.TOO_LARGE)
+            }
+            val text = file.text
+            if (text.toByteArray(virtualFile?.charset ?: Charsets.UTF_8).size > MAX_CONFIG_BYTES) {
+                throw ConfigValidationException(ConfigProblem.TOO_LARGE)
+            }
+            InspectorConfig.parse(text)
+        } catch (error: ConfigValidationException) {
+            val message = "CSP Inspector: " + error.problem.message(language, error.field)
+            holder.registerProblem(validationTarget(file, error), message, ProblemHighlightType.GENERIC_ERROR_OR_WARNING)
             return
         }
-        val language = CspPreferences.read().diagnosticLanguage()
+        val property = (file.topLevelValue as? JsonObject)?.findProperty("policy") ?: return
+        val literal = property.value as? JsonStringLiteral ?: return
         val offsets by lazy { decodedOffsets(literal) }
         for (finding in PolicyDiagnostics.inspect(config.policy)) {
             if (finding.kind == PolicyFindingKind.UNKNOWN && !config.reportUnknown) continue
@@ -53,6 +67,24 @@ class CspPolicyInspection : LocalInspectionTool() {
                 else holder.registerProblem(literal, message, highlight, mapped)
             }
         }
+    }
+
+    private fun validationTarget(file: JsonFile, error: ConfigValidationException): PsiElement {
+        val value = file.topLevelValue
+        val obj = value as? JsonObject
+        val indexedProperty = error.propertyIndex?.let { obj?.propertyList?.getOrNull(it) }
+        if (indexedProperty != null) return indexedProperty.nameElement
+        val property = error.field?.let { obj?.findProperty(it) }
+        if (property != null) {
+            val fieldValue = property.value
+            val item = error.itemIndex?.let { (fieldValue as? JsonArray)?.valueList?.getOrNull(it) }
+            return item ?: fieldValue ?: property.nameElement
+        }
+        if (error.problem == ConfigProblem.MALFORMED_OBJECT) {
+            val syntaxError = PsiTreeUtil.findChildOfType(file, PsiErrorElement::class.java)
+            if (syntaxError != null && syntaxError.textLength > 0) return syntaxError
+        }
+        return value?.firstChild ?: value ?: file
     }
 
     // Strict JSON validation has already succeeded. Each escape encodes one UTF-16 unit.
@@ -76,6 +108,6 @@ class CspPolicyInspection : LocalInspectionTool() {
 
     override fun getStaticDescription(): String? =
         if (CspPreferences.read().diagnosticLanguage() == DiagnosticLanguage.JAPANESE)
-            "<html><body><code>csp-inspector.json</code> のCSPを検査し、無視される指定や見直し箇所を表示します。</body></html>"
+            "<html><body><code>csp-inspector.json</code> の設定エラーと、CSPの見直し箇所を表示します。</body></html>"
         else super.getStaticDescription()
 }
