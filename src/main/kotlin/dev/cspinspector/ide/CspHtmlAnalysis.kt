@@ -131,7 +131,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
     private fun hasTemplateAttributes(tag: XmlTag): Boolean =
         tagParts(tag).takeWhile { !isOpeningTagEnd(it) }.any { it !is XmlAttribute && hasTemplateCode(it) }
 
-    private fun tagParts(tag: XmlTag): Sequence<PsiElement> = generateSequence(tag.firstChild) { it.nextSibling }
+    private fun tagParts(tag: PsiElement): Sequence<PsiElement> = generateSequence(tag.firstChild) { it.nextSibling }
 
     private fun isOpeningTagEnd(element: PsiElement): Boolean =
         element is XmlToken && element.tokenType in openingTagEnds
