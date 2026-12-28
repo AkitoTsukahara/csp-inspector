@@ -113,7 +113,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the fi
 ## Deliberate limitations
 
 - This is analysis against the supplied single policy, not necessarily the policy deployed to browsers. Multiple policies, report-only policies, redirects, CSP meta tags, and framework/server-generated policies are not discovered.
-- Exact HTTP(S) host, simple port, scheme, self and limited wildcard matching are supported. Path expressions, wildcard subdomains, object URLs, some scheme upgrades and unrecognized expressions may yield UNKNOWN.
+- Static HTTP(S) URLs are checked against exact and wildcard hosts, ports, and literal path expressions. A path ending in `/` matches a directory prefix. The check uses the starting URL. Browser-dependent path normalization, object URLs, some scheme upgrades, and unrecognized expressions may yield UNKNOWN. [CSP host and path matching](https://www.w3.org/TR/CSP3/#host-part-match)
 - The core can match a known literal nonce/hash. The PSI adapter does not claim hash mismatch for raw HTML blocks or attributes, since rendered bytes may differ. It does not verify nonce randomness or generation.
 - Script trust chains (strict-dynamic), integrity metadata, template output, unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
 - Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.

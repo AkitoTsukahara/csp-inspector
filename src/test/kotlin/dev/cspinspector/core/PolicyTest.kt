@@ -140,12 +140,50 @@ class PolicyTest {
             origin = URI("http://127.0.0.1")).verdict)
         assertEquals(Verdict.UNKNOWN, url("connect-src https:; upgrade-insecure-requests",
             "http://api.example/data", ResourceKind.CONNECT).verdict)
-        assertEquals(Verdict.UNKNOWN, url("connect-src https://*.example", "https://api.example/data", ResourceKind.CONNECT).verdict)
+        assertEquals(Verdict.ALLOWED, url("connect-src https://*.example", "https://api.example/data", ResourceKind.CONNECT).verdict)
     }
+
+    @Test fun wildcardHostMatchesOnlySubdomainsAndChecksSchemeAndPort() {
+        val policy = "script-src 'self' https://*.example.test:8443"
+        assertEquals(Verdict.ALLOWED, url(policy, "https://CDN.a.example.test:8443/lib.js").verdict)
+        for (destination in listOf("https://example.test:8443/lib.js", "https://otherexample.test:8443/lib.js",
+            "https://cdn.example.test.other.test:8443/lib.js", "https://cdn.example.test/lib.js", "http://cdn.example.test:8443/lib.js")) {
+            assertEquals(destination, Verdict.BLOCKED, url(policy, destination).verdict)
+        }
+        assertEquals(Verdict.ALLOWED, url("script-src https://*.example.test:*", "https://cdn.example.test:8443/lib.js").verdict)
+        assertEquals(Verdict.ALLOWED, url("script-src https://*:8443", "https://cdn.example.test:8443/lib.js").verdict)
+        assertEquals(Verdict.UNKNOWN, url("script-src *.example.test", "https://cdn.example.test/lib.js", origin = null).verdict)
+        assertEquals(Verdict.BLOCKED, url("script-src *.example.test", "https://different.test/lib.js", origin = null).verdict)
+    }
+
+    @Test fun hostSourcePathUsesDecodedSegmentsAndPreservesPathBoundaries() {
+        val prefix = "script-src https://cdn.example.test/lib/"
+        val exact = "script-src https://cdn.example.test/lib/main+app.js"
+        assertEquals(Verdict.ALLOWED, url(prefix, "https://cdn.example.test/lib/").verdict)
+        assertEquals(Verdict.ALLOWED, url(prefix, "https://cdn.example.test/l%69b/app.js?version=1#section").verdict)
+        for (path in listOf("", "/lib", "/library/a.js", "/Lib/a.js")) {
+            assertEquals(path, Verdict.BLOCKED, url(prefix, "https://cdn.example.test$path").verdict)
+        }
+        assertEquals(Verdict.ALLOWED, url(exact, "https://cdn.example.test/lib/main%2Bapp.js").verdict)
+        assertEquals(Verdict.BLOCKED, url(exact, "https://cdn.example.test/lib/main%20app.js").verdict)
+        assertEquals(Verdict.BLOCKED, url(exact, "https://cdn.example.test/lib/main+app.js/other").verdict)
+        assertEquals(Verdict.UNKNOWN, url(prefix, "https://cdn.example.test/lib%2Fa.js").verdict)
+        assertEquals(Verdict.UNKNOWN, url(prefix, "https://cdn.example.test/lib/%C3%A9.js").verdict)
+        assertEquals(Verdict.UNKNOWN, url(prefix, "https://cdn.example.test/lib/%2e%2e/app.js").verdict)
+        assertEquals(Verdict.BLOCKED, url(prefix, "https://other.example.test/lib/%2e%2e/app.js").verdict)
+        assertEquals(Verdict.ALLOWED, url("script-src https://app.example/lib/", "/lib/a.js").verdict)
+    }
+
+    @Test fun wildcardDoesNotAuthorizeDataUrlsFromAnHttpOrigin() {
+        val image = "data:image/png;base64,abc"
+        assertEquals(Verdict.BLOCKED, url("img-src *", image, ResourceKind.IMAGE).verdict)
+        assertEquals(Verdict.ALLOWED, url("img-src * data:", image, ResourceKind.IMAGE).verdict)
+    }
+
     @Test fun unsupportedSourcesNeverReportedAsDefiniteViolation() {
-        assertEquals(Verdict.UNKNOWN, url("script-src https://*.example", "https://cdn.example/a.js").verdict)
-        assertEquals(Verdict.UNKNOWN, url("script-src https://cdn.example/path/", "https://cdn.example/path/a.js").verdict)
-        assertEquals(Verdict.ALLOWED, url("script-src https://*.example https://cdn.example", "https://cdn.example/a.js").verdict)
+        assertEquals(Verdict.UNKNOWN, url("script-src https://**.example", "https://cdn.example/a.js").verdict)
+        assertEquals(Verdict.UNKNOWN, url("script-src https://cdn.example/bad%escape", "https://cdn.example/a.js").verdict)
+        assertEquals(Verdict.ALLOWED, url("script-src https://**.example https://cdn.example", "https://cdn.example/a.js").verdict)
     }
     @Test fun browserSpecificHostNormalizationIsUnknown() {
         assertEquals(Verdict.UNKNOWN, url("script-src 'self'", "https://%61pp.example/app.js").verdict)
