@@ -13,6 +13,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
+import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
@@ -28,16 +29,26 @@ import com.intellij.util.ui.FormBuilder
 import dev.cspinspector.core.DiagnosticLanguage
 import java.awt.BorderLayout
 import java.awt.Dimension
+import java.awt.FlowLayout
+import java.awt.event.ActionEvent
+import java.awt.event.KeyEvent
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Path
 import java.util.Locale
+import javax.swing.AbstractAction
 import javax.swing.Action
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.JTable
+import javax.swing.KeyStroke
 import javax.swing.ListSelectionModel
+import javax.swing.RowFilter
+import javax.swing.SwingUtilities
 import javax.swing.table.AbstractTableModel
 import javax.swing.table.DefaultTableCellRenderer
+import javax.swing.table.TableRowSorter
 
 class CspScanAction : AnAction() {
     override fun getActionUpdateThread() = ActionUpdateThread.BGT
@@ -57,7 +68,7 @@ class CspScanAction : AnAction() {
         val options = dialog.options ?: return
         val version = CspScanAction::class.java.getResourceAsStream("/dev/cspinspector/version.txt")
             ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: "—"
-        val title = language.text("Scanning for CSP conflicts", "CSPの衝突候補を検査中")
+        val title = language.text("Scanning for CSP issues", "CSPを検査中")
         object : Task.Backgroundable(project, title, true) {
             private lateinit var result: ScanResult
 
@@ -159,23 +170,31 @@ private class ScanResultsDialog(
 ) : DialogWrapper(project, true, IdeModalityType.MODELESS) {
     private val language = result.language
     private val model = ScanResultsModel(result)
-    private val table = JBTable(model).apply {
-        autoCreateRowSorter = true
-        autoResizeMode = JTable.AUTO_RESIZE_OFF
-        setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
-        setDefaultRenderer(Any::class.java, DefaultTableCellRenderer().also { it.putClientProperty("html.disable", true) })
-        listOf(205, 65, 155, 160, 110, 400).forEachIndexed { index, width -> columnModel.getColumn(index).preferredWidth = width }
-    }
+    private val verdictFilter = ComboBox((listOf(language.text("All verdicts and statuses", "すべての判定・状態")) +
+        model.verdicts).toTypedArray())
+    private val ruleFilter = ComboBox((listOf(language.text("All rules", "すべてのルール")) + result.byRule.keys).toTypedArray())
+    private val table = ScanResultsTable(model, language, ::openSource)
 
     init {
         title = language.text("CSP Inspector Results", "CSP Inspector の検査結果")
+        verdictFilter.addActionListener { updateFilters() }
+        ruleFilter.addActionListener { updateFilters() }
         init()
     }
 
+    override fun getPreferredFocusedComponent(): JComponent = table
+
     override fun createCenterPanel(): JComponent {
         val rules = result.byRule.entries.joinToString(" · ") { "${it.key} ${it.value}" }
+        val filters = JPanel(FlowLayout(FlowLayout.LEADING, 8, 0)).apply {
+            add(JBLabel(language.text("Verdict", "判定")).apply { labelFor = verdictFilter })
+            add(verdictFilter)
+            add(JBLabel(language.text("Rule", "ルール")).apply { labelFor = ruleFilter })
+            add(ruleFilter)
+        }
         val summary = FormBuilder.createFormBuilder().addComponent(JBLabel(result.summary())).apply {
             if (rules.isNotEmpty()) addComponent(JBLabel(rules))
+            addComponent(filters)
         }.panel
         return JPanel(BorderLayout(0, 8)).apply {
             add(summary, BorderLayout.NORTH)
@@ -185,11 +204,7 @@ private class ScanResultsDialog(
 
     override fun createActions(): Array<Action> {
         val open = object : DialogWrapperAction(language.text("Open Source", "ソースを開く")) {
-            override fun doAction(event: java.awt.event.ActionEvent?) {
-                val row = table.selectedRow.takeIf { it >= 0 }?.let { model.rows[table.convertRowIndexToModel(it)] } ?: return
-                val file = root.findFileByRelativePath(row.file.path) ?: return
-                OpenFileDescriptor(project, file, (row.finding?.line ?: 1) - 1, (row.finding?.column ?: 1) - 1).navigate(true)
-            }
+            override fun doAction(event: ActionEvent?) = table.openSelectedSource()
         }.apply { isEnabled = false }
         table.selectionModel.addListSelectionListener { open.isEnabled = table.selectedRow >= 0 }
         val saveActions = ScanReportFormat.entries.map { format ->
@@ -202,6 +217,19 @@ private class ScanResultsDialog(
         }
         setCancelButtonText(language.text("Close", "閉じる"))
         return (listOf(open, compare) + saveActions + cancelAction).toTypedArray()
+    }
+
+    private fun updateFilters() {
+        val verdict = verdictFilter.selectedItem as? String
+        val rule = ruleFilter.selectedItem as? String
+        table.applyFilters(verdict.takeIf { verdictFilter.selectedIndex > 0 },
+            rule.takeIf { ruleFilter.selectedIndex > 0 })
+    }
+
+    private fun openSource(row: ScanResultsModel.Row) {
+        if (project.isDisposed) return
+        val file = root.findFileByRelativePath(row.file.path) ?: return
+        OpenFileDescriptor(project, file, (row.finding?.line ?: 1) - 1, (row.finding?.column ?: 1) - 1).navigate(true)
     }
 
     private fun saveReport(format: ScanReportFormat) {
@@ -229,13 +257,65 @@ private class ScanResultsDialog(
     }
 }
 
-private class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
-    data class Row(val file: ScanFile, val finding: ScanFinding?)
+internal class ScanResultsTable(
+    private val results: ScanResultsModel,
+    language: DiagnosticLanguage,
+    private val open: (ScanResultsModel.Row) -> Unit
+) : JBTable(results) {
+    private val sorter = TableRowSorter(results)
 
-    val rows = result.files.flatMap { file ->
-        if (file.findings.isEmpty()) listOf(Row(file, null)) else file.findings.map { Row(file, it) }
+    init {
+        rowSorter = sorter
+        autoResizeMode = JTable.AUTO_RESIZE_OFF
+        setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
+        emptyText.text = language.text("No rows match the filters.", "条件に一致する結果はありません。")
+        setDefaultRenderer(Any::class.java, DefaultTableCellRenderer().also { it.putClientProperty("html.disable", true) })
+        listOf(205, 65, 155, 160, 110, 400).forEachIndexed { index, width -> columnModel.getColumn(index).preferredWidth = width }
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "openCspSource")
+        actionMap.put("openCspSource", object : AbstractAction() {
+            override fun actionPerformed(event: ActionEvent) = openSelectedSource()
+        })
+        addMouseListener(object : MouseAdapter() {
+            override fun mouseClicked(event: MouseEvent) {
+                if (event.clickCount == 2 && SwingUtilities.isLeftMouseButton(event)) openRow(rowAtPoint(event.point))
+            }
+        })
     }
+
+    fun applyFilters(verdict: String?, rule: String?) {
+        sorter.rowFilter = results.filter(verdict, rule)
+    }
+
+    fun openSelectedSource() = openRow(selectedRow)
+
+    private fun openRow(viewRow: Int) {
+        if (viewRow >= 0) open(results.rows[convertRowIndexToModel(viewRow)])
+    }
+}
+
+internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
+    data class Row(val file: ScanFile, val finding: ScanFinding?) {
+        val priority: Int get() = when {
+            file.status == ScanFileStatus.INVALID_CONFIG || file.status == ScanFileStatus.FAILED -> 0
+            finding?.kind == ScanFindingKind.BLOCKED -> 1
+            finding?.kind == ScanFindingKind.ADOPTION -> 2
+            finding?.kind == ScanFindingKind.UNKNOWN || file.hiddenUnknown > 0 -> 3
+            file.status == ScanFileStatus.EXCLUDED -> 5
+            else -> 4
+        }
+
+        fun verdict(language: DiagnosticLanguage): String = finding?.kind?.label(language)
+            ?: if (file.hiddenUnknown > 0) ScanFindingKind.UNKNOWN.label(language) else file.status.label(language)
+    }
+
     private val language = result.language
+    val rows = buildList {
+        for (file in result.files) {
+            for (finding in file.findings) add(Row(file, finding))
+            if (file.findings.isEmpty() || file.hiddenUnknown > 0) add(Row(file, null))
+        }
+    }.sortedBy { it.priority }
+    val verdicts = rows.map { it.verdict(language) }.distinct()
     private val columns = listOf("File" to "ファイル", "Line" to "行", "Verdict" to "判定",
         "Config" to "設定", "Directive" to "ディレクティブ", "Diagnostic" to "診断")
 
@@ -245,17 +325,28 @@ private class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
     override fun getColumnClass(columnIndex: Int): Class<*> = if (columnIndex == 1) Int::class.javaObjectType else String::class.java
 
     override fun getValueAt(rowIndex: Int, columnIndex: Int): Any? {
-        val (file, finding) = rows[rowIndex]
+        val row = rows[rowIndex]
+        val (file, finding) = row
         return when (columnIndex) {
             0 -> file.path
             1 -> finding?.line
-            2 -> finding?.kind?.label(language) ?: file.status.label(language)
+            2 -> row.verdict(language)
             3 -> file.configuration
             4 -> finding?.directive
             5 -> finding?.message ?: file.error ?: file.hiddenUnknown.takeIf { it > 0 }?.let {
                 language.text("$it hidden unknown findings", "非表示の判定不能 $it 件")
             }
             else -> null
+        }
+    }
+
+    fun filter(verdict: String?, rule: String?): RowFilter<ScanResultsModel, Int>? {
+        if (verdict == null && rule == null) return null
+        return object : RowFilter<ScanResultsModel, Int>() {
+            override fun include(entry: Entry<out ScanResultsModel, out Int>): Boolean {
+                val row = rows[entry.identifier]
+                return (verdict == null || row.verdict(language) == verdict) && (rule == null || row.finding?.rule == rule)
+            }
         }
     }
 }
