@@ -52,17 +52,17 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                 val dynamicNonce = blade && dynamicValue(nonce)
 
                 fun inline(kind: ResourceKind, rule: CspRule, dynamicType: Boolean) {
-                    val dynamicBody = blade && tagParts(tag)
-                        .dropWhile { !isOpeningTagEnd(it) }.drop(1)
-                        .takeWhile { it !is XmlToken || it.tokenType != XmlTokenType.XML_END_TAG_START }
-                        .any(::hasTemplateCode)
                     val content = tag.value.text
-                    if (content.isBlank() && !dynamicBody) return
-                    // Raw HTML block contents are not guaranteed to be the rendered bytes.
-                    // Do not claim a hash mismatch from PSI text in the first release.
+                    val templatePrefix = if (blade) literalPrefixBeforeBladeOutput(tag, file) else null
+                    if (content.isBlank() && templatePrefix == null) return
+                    // If the body starts with literal content, subsequent interpolation cannot make it empty.
+                    // Keep the rendered bytes unknown so the evaluator still defers applicable hash checks.
+                    val staticPrefix = templatePrefix ?: content
+                    val firstMarker = staticPrefix.indexOfAny(templateMarkers).takeIf { it >= 0 } ?: staticPrefix.length
+                    val bodyMayBeEmpty = staticPrefix.subSequence(0, firstMarker).isBlank()
                     report(tag, evaluator.evaluateInline(InlineResource(kind, text = null,
                         nonce = literalNonce, hasNonce = hasNonce,
-                        dynamic = dynamicOpeningTag || dynamicNonce || dynamicType || dynamicBody || isDynamic(content))),
+                        dynamic = dynamicOpeningTag || dynamicNonce || dynamicType || bodyMayBeEmpty)),
                         rule, tag.name.length)
                 }
 
@@ -136,13 +136,23 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
     private fun isOpeningTagEnd(element: PsiElement): Boolean =
         element is XmlToken && element.tokenType in openingTagEnds
 
-    private fun hasTemplateCode(element: PsiElement): Boolean =
-        element is OuterLanguageElement || PsiTreeUtil.findChildOfType(element, OuterLanguageElement::class.java) != null
+    private fun literalPrefixBeforeBladeOutput(tag: XmlTag, file: PsiFile): CharSequence? {
+        val openingEnd = tagParts(tag).firstOrNull(::isOpeningTagEnd) ?: return null
+        val templateCode = generateSequence(openingEnd.nextSibling) { it.nextSibling }
+            .takeWhile { it !is XmlToken || it.tokenType != XmlTokenType.XML_END_TAG_START }
+            .firstNotNullOfOrNull(::firstTemplateCode) ?: return null
+        return file.viewProvider.contents.subSequence(openingEnd.textRange.endOffset, templateCode.textRange.startOffset)
+    }
+
+    private fun hasTemplateCode(element: PsiElement): Boolean = firstTemplateCode(element) != null
+
+    private fun firstTemplateCode(element: PsiElement): PsiElement? =
+        if (element is OuterLanguageElement) element else PsiTreeUtil.findChildOfType(element, OuterLanguageElement::class.java)
 
     private val openingTagEnds = setOf(XmlTokenType.XML_TAG_END, XmlTokenType.XML_EMPTY_ELEMENT_END)
+    private val templateMarkers = listOf("{{", "{%", "<%", "<?", "${'$'}{", "@php")
 
-    private fun isDynamic(text: String): Boolean =
-        listOf("{{", "{%", "<%", "<?", "${'$'}{", "@php").any { it in text }
+    private fun isDynamic(text: String): Boolean = text.indexOfAny(templateMarkers) >= 0
 
     private val SCRIPT_TYPES = setOf(
         "text/javascript", "application/javascript", "application/ecmascript", "text/ecmascript",

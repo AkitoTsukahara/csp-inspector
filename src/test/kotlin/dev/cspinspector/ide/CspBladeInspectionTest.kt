@@ -24,6 +24,7 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
         val code = Files.readString(fixtures.resolve("sample.blade.php"))
         Files.copy(fixtures.resolve(CONFIG_FILENAME), views.resolve(CONFIG_FILENAME))
         Files.writeString(views.resolve("sample.blade.php"), code)
+        Files.copy(fixtures.resolve("inline-body.blade.php"), views.resolve("inline-body.blade.php"))
         Files.writeString(views.resolve("excluded.blade.php"), code)
         Files.writeString(views.resolve("ordinary.php"), code)
         Files.writeString(base.resolve("control.html"), """<button onclick="run()">Control</button>""")
@@ -46,10 +47,18 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
         }
 
         assertTrue("Blade plugin fixture must load", "blade.php" in extensions)
-        assertEquals(listOf("control.html", "views/excluded.blade.php", "views/sample.blade.php"),
+        assertEquals(listOf("control.html", "views/excluded.blade.php", "views/inline-body.blade.php", "views/sample.blade.php"),
             result.files.map { it.path })
         assertEquals(ScanFileStatus.EXCLUDED, result.files[1].status)
-        val file = result.files[2]
+        val inline = result.files[2]
+        assertEquals(ScanFileStatus.POLICY, inline.status)
+        assertEquals(listOf(
+            Triple(1, "CSP001", ScanFindingKind.BLOCKED),
+            Triple(2, "CSP007", ScanFindingKind.BLOCKED),
+            Triple(3, "CSP001", ScanFindingKind.UNKNOWN),
+            Triple(4, "CSP007", ScanFindingKind.UNKNOWN),
+        ), inline.findings.map { Triple(it.line, it.rule, it.kind) })
+        val file = result.files[3]
         assertEquals(ScanFileStatus.POLICY, file.status)
         assertEquals("views/$CONFIG_FILENAME", file.configuration)
         assertEquals(

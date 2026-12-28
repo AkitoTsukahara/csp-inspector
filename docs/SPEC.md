@@ -48,6 +48,8 @@ IDEのBladeパーサーが提供するHTMLのPSIを使い、インライン`scri
 
 対象となる値や属性の構造がBlade式・ディレクティブによって決まる場合は、ポリシーが適用され、実行時の情報が必要であればUNKNOWNとする。BladeコメントやPHPの文字列内に書かれたマークアップは対象外。テンプレートを実行せず、コンポーネントの属性転送、includeや継承の展開、出力されるタグや属性の推定は行わない。通常の `.php` ファイルは対象外。IDEでBladeが無効なときは、Bladeの検査とスキャン形式の選択肢が無効になる。 [Laravel Bladeの構文](https://laravel.com/docs/12.x/blade)
 
+インラインの `script` や `style` の本文が空白以外の固定テキストから始まる場合、後続に式があっても既存のポリシーで検査する。ハッシュの照合にレンダリング後の本文が必要な場合はUNKNOWNとする。 [CSP Level 3のインライン検査](https://www.w3.org/TR/CSP3/#should-block-inline)
+
 ## fetch の通信先
 
 CSP014はIDEがブラウザーの標準宣言に解決した、修飾のない `fetch` に対して、最初の引数の文字列リテラルを検査する。適用順は `connect-src` → `default-src`。どちらもない場合、この検査の指摘は出ない。エディタと一括スキャンは既存の外部リソース判定を共有する。 [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) [フォールバック順](https://www.w3.org/TR/CSP3/#get-fetch-directive-fallback-list)
