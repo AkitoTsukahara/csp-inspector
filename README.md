@@ -86,6 +86,8 @@ Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, o
 
 To compare two scans, save the first as JSON and choose **Compare with JSON** from the next scan's results. The comparison shows new, resolved, continued and unconfirmed findings, with totals by file and rule and a separate view for differences in scan conditions. [Comparison behavior](docs/SCAN_REPORT.md#差分比較)
 
+To try a focused example, [fix your first CSP finding](docs/SCAN_REPORT.md#最初の指摘を修正する). For a read-only review, use the [coding agent prompt](site/csp-review.md).
+
 ## Configure a project
 
 Add `csp-inspector.json` at the project root or in a directory containing the files to which it applies:

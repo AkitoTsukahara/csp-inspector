@@ -70,6 +70,8 @@ scripts/install-local-plugin.sh
 
 変更を加えずに確認するには`--dry-run`、IntelliJ IDEAを対象にするには`--ide idea`を指定します。標準外の構成には`--app PATH`または`--plugins-dir PATH`を利用できます。全オプションは`scripts/install-local-plugin.sh --help`で確認できます。
 
+最初に一件だけ試す場合は、[CSP002の修正と再スキャン](docs/SCAN_REPORT.md#最初の指摘を修正する)を参照してください。改善案をAIエージェントに依頼する場合は、[読み取り専用のテンプレート](site/ja/csp-review.md)を利用できます。
+
 ## 検証対象
 
 開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js` と `.ts` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
