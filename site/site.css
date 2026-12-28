@@ -127,3 +127,21 @@ footer { border-top: 1px solid var(--line); }
   .feature-grid, .split { grid-template-columns: 1fr; }
   .split { gap: 1rem; }
 }
+
+.prompt-download { color: #d7e5ff; font-size: .84rem; }
+.guide-link { align-self: start; grid-column: 2; }
+.guide-link a { font-weight: 700; }
+.guide { max-width: 54rem; padding-block: clamp(2rem, 5vw, 4.5rem); }
+.guide header p { color: var(--muted); font-size: 1.1rem; margin-top: .7rem; }
+.guide h1, :lang(ja) .guide h1 { font-size: clamp(2.25rem, 5vw, 3.8rem); margin-top: 1rem; }
+.guide section { padding-top: 2.35rem; margin-top: 2.35rem; border-top: 1px solid var(--line); }
+.guide h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.guide section p { color: var(--muted); margin-top: .8rem; }
+.guide-code { margin-top: .95rem; border-radius: .68rem; background: var(--night); color: #edf4ff; }
+.guide-code figcaption { padding: .6rem .95rem; border-bottom: 1px solid var(--night-line); }
+.guide-code pre { padding: .8rem .95rem; white-space: pre-wrap; }
+.guide > .guide-link { margin-top: 2rem; }
+
+@media (max-width: 620px) {
+  .guide-link { grid-column: 1; }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Move an inline click handler into an external JavaScript file, then verify the fix against the same CSP.">
+  <title>Fix your first CSP finding · CSP Inspector</title>
+  <link rel="alternate" hreflang="en" href="./">
+  <link rel="alternate" hreflang="ja" href="../ja/first-scan/">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">C</span>CSP Inspector</a>
+      <nav class="languages" aria-label="Language">
+        <a href="./" lang="en" hreflang="en" aria-current="page">English</a>
+        <a href="../ja/first-scan/" lang="ja" hreflang="ja">日本語</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap guide" id="main">
+    <header>
+      <a href="../">← Back to CSP Inspector</a>
+      <h1>Fix your first CSP finding</h1>
+      <p>Move an inline click handler into an external JavaScript file, then verify the fix against the same CSP.</p>
+    </header>
+<section><h2>1. Find your first issue</h2>
+<p>Save the following two files in a new folder and open that folder in your JetBrains IDE.</p>
+<figure class="guide-code"><figcaption><code>csp-inspector.json</code></figcaption><pre><code>{
+  &quot;origin&quot;: &quot;http://127.0.0.1:8000&quot;,
+  &quot;policy&quot;: &quot;default-src &#x27;self&#x27;; script-src &#x27;self&#x27;; script-src-attr &#x27;none&#x27;&quot;
+}</code></pre></figure>
+<figure class="guide-code"><figcaption><code>index.html</code></figcaption><pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;CSP first scan&lt;/title&gt;
+&lt;button type=&quot;button&quot; onclick=&quot;document.querySelector(&#x27;#status&#x27;).textContent = &#x27;Done&#x27;&quot;&gt;
+  Change status
+&lt;/button&gt;
+&lt;p id=&quot;status&quot;&gt;Ready&lt;/p&gt;
+&lt;/html&gt;</code></pre></figure>
+<p>The editor highlights <code>onclick</code> with <strong>CSP002</strong>. With <code>script-src-attr 'none'</code>, the policy blocks event handlers written directly in HTML attributes.</p>
+<p>Open <strong>Tools → CSP Inspector Scan and Report</strong>, scan the full folder, and use <strong>Save JSON</strong> to keep the baseline.</p>
+</section>
+<section><h2>2. Register the click handler in external JavaScript</h2>
+<p>Replace <code>index.html</code> and add <code>app.js</code> in the same folder. The handler now comes from a same-origin script allowed by the existing <code>script-src 'self'</code> directive.</p>
+<figure class="guide-code"><figcaption><code>index.html</code></figcaption><pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;CSP first scan&lt;/title&gt;
+&lt;script src=&quot;app.js&quot; defer&gt;&lt;/script&gt;
+&lt;button id=&quot;action&quot; type=&quot;button&quot;&gt;Change status&lt;/button&gt;
+&lt;p id=&quot;status&quot;&gt;Ready&lt;/p&gt;
+&lt;/html&gt;</code></pre></figure>
+<figure class="guide-code"><figcaption><code>app.js</code></figcaption><pre><code>const button = document.querySelector(&#x27;#action&#x27;);
+const status = document.querySelector(&#x27;#status&#x27;);
+
+button.addEventListener(&#x27;click&#x27;, () =&gt; {
+  status.textContent = &#x27;Done&#x27;;
+});</code></pre></figure>
+
+</section>
+<section><h2>3. Rescan and check that the button still works</h2>
+<p>Run the scan again with the same scope, file types, exclusions, and CSP. Select <strong>Compare with JSON</strong> and open the baseline. You should see <strong>one resolved finding for CSP002</strong>.</p>
+
+<p>To check the browser behavior, serve the page locally with the same policy in the <code>Content-Security-Policy</code> response header. Clicking the button should change <code>Ready</code> to <code>Done</code>. The IDE reads <code>csp-inspector.json</code> to run its checks.</p>
+</section>
+    <p class="guide-link"><a href="../#agent">Ask an agent to propose changes <span aria-hidden="true">→</span></a></p>
+  </main>
+</body>
+</html>
