@@ -1,5 +1,7 @@
 package dev.cspinspector.core
 
+import java.util.Locale
+
 internal enum class PolicyFindingKind { CONFIGURATION, REVIEW, UNKNOWN }
 
 internal enum class PolicyRule(
@@ -25,7 +27,13 @@ internal enum class PolicyRule(
         "このポリシーは文書のベースURLを制限しません。base-uri を 'none' または 'self' に制限できるか確認してください。"),
     MISSING_FRAME_ANCESTORS("CSPP006", PolicyFindingKind.REVIEW,
         "This policy leaves framing by other documents unrestricted. Review which origins need to embed the page and set frame-ancestors accordingly.",
-        "このポリシーは他の文書からの埋め込みを制限しません。埋め込みに必要なオリジンを確認し、frame-ancestors の指定を検討してください。");
+        "このポリシーは他の文書からの埋め込みを制限しません。埋め込みに必要なオリジンを確認し、frame-ancestors の指定を検討してください。"),
+    POSSIBLE_DIRECTIVE_TYPO("CSPP007", PolicyFindingKind.REVIEW,
+        "Check whether the highlighted name is a misspelling of this directive.",
+        "ハイライトされた名前が、このディレクティブの入力ミスか確認してください。"),
+    POSSIBLE_UNQUOTED_SOURCE("CSPP008", PolicyFindingKind.REVIEW,
+        "Check the single quotes if you intended a CSP keyword, nonce, or hash. A bare source can be interpreted as a hostname.",
+        "CSPのキーワード、nonce、ハッシュを指定する場合は、シングルクォートで囲んでください。引用符のないソースはホスト名として解釈されることがあります。");
 
     fun message(language: DiagnosticLanguage): String = language.text(english, japanese)
 }
@@ -61,6 +69,11 @@ internal object PolicyDiagnostics {
     private val knownDirectives = sourceLists + setOf(
         "report-to", "report-uri", "require-trusted-types-for", "sandbox", "trusted-types", "upgrade-insecure-requests"
     )
+    private val unquotedKeywords = setOf(
+        "self", "none", "unsafe-inline", "unsafe-eval", "strict-dynamic", "unsafe-hashes", "report-sample",
+        "wasm-unsafe-eval", "inline-speculation-rules", "trusted-types-eval", "unsafe-allow-redirects",
+        "report-sha256", "report-sha384", "report-sha512", "unsafe-webtransport-hashes"
+    )
     private val possibleNonceOrHash = Regex("^'(?:nonce|sha256|sha384|sha512)-.*", RegexOption.IGNORE_CASE)
 
     fun inspect(policy: Policy): List<PolicyFinding> = buildList {
@@ -68,13 +81,24 @@ internal object PolicyDiagnostics {
         val inlineNames = listOf(ResourceKind.SCRIPT_ELEMENT, ResourceKind.SCRIPT_ATTRIBUTE)
             .mapNotNull { policy.effective(it)?.name }.toSet()
         val seen = mutableSetOf<String>()
-        for ((name, range) in policy.locations) {
-            if (name !in knownDirectives) continue
+        for ((name, range, sourceRanges) in policy.locations) {
+            if (name !in knownDirectives) {
+                val suggestion = knownDirectives.singleOrNull { isOneEditAway(name, it) }
+                if (suggestion != null) add(PolicyFinding(PolicyRule.POSSIBLE_DIRECTIVE_TYPO, suggestion, range))
+                continue
+            }
             if (!seen.add(name)) {
                 add(PolicyFinding(PolicyRule.DUPLICATE, name, range))
                 continue
             }
             val directive = policy.directives.getValue(name)
+            if (name in sourceLists) {
+                for ((index, source) in directive.sources.withIndex()) {
+                    if (isPossiblyUnquoted(source)) {
+                        add(PolicyFinding(PolicyRule.POSSIBLE_UNQUOTED_SOURCE, name, sourceRanges[index]))
+                    }
+                }
+            }
             if (name in sourceLists && directive.has("'none'") &&
                 directive.sources.any { !it.equals("'none'", true) }) {
                 add(PolicyFinding(PolicyRule.MIXED_NONE, name, range))
@@ -91,5 +115,23 @@ internal object PolicyDiagnostics {
         }
         if ("base-uri" !in policy.directives) add(PolicyFinding(PolicyRule.MISSING_BASE_URI, "base-uri"))
         if ("frame-ancestors" !in policy.directives) add(PolicyFinding(PolicyRule.MISSING_FRAME_ANCESTORS, "frame-ancestors"))
+    }
+
+    private fun isPossiblyUnquoted(source: String): Boolean {
+        if (source.startsWith('\'') || source.endsWith('\'')) return false
+        if (source.lowercase(Locale.ROOT) in unquotedKeywords) return true
+        val quoted = "'$source'"
+        return nonceSourcePattern.matches(quoted) || hashSourcePattern.matches(quoted)
+    }
+
+    private fun isOneEditAway(name: String, known: String): Boolean {
+        if (kotlin.math.abs(name.length - known.length) > 1) return false
+        val (shorter, longer) = if (name.length <= known.length) name to known else known to name
+        val first = shorter.commonPrefixWith(longer).length
+        if (shorter.length < longer.length) return shorter.substring(first) == longer.substring(first + 1)
+        if (first == shorter.length) return false
+        if (shorter.substring(first + 1) == longer.substring(first + 1)) return true
+        return first + 1 < shorter.length && shorter[first] == longer[first + 1] &&
+            shorter[first + 1] == longer[first] && shorter.substring(first + 2) == longer.substring(first + 2)
     }
 }

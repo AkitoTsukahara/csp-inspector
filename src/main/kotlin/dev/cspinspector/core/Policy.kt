@@ -28,7 +28,7 @@ enum class ResourceKind(val fallback: List<String>) {
 data class Decision(val verdict: Verdict, val directive: String?, val reason: String)
 data class Directive(val name: String, val sources: List<String>)
 
-internal data class DirectiveLocation(val name: String, val nameRange: IntRange)
+internal data class DirectiveLocation(val name: String, val nameRange: IntRange, val sourceRanges: List<IntRange>)
 
 internal val nonceSourcePattern = Regex("^'nonce-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
 internal val hashSourcePattern = Regex("^'(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
@@ -44,7 +44,7 @@ class Policy private constructor(
 
     companion object {
         private val directiveName = Regex("[A-Za-z][A-Za-z0-9-]*")
-        private val whitespace = Regex("[ \\t\\n\\r\\u000C]+")
+        private val token = Regex("[^ \\t\\n\\r\\u000C]+")
         fun parse(input: String): Policy {
             require(input.isNotBlank()) { "policy must not be empty" }
             require(',' !in input) { "Multiple policies (or commas in sources) are not supported" }
@@ -57,11 +57,14 @@ class Policy private constructor(
                 val start = offset + first
                 offset += part.length + 1
                 if (first == -1) continue
-                val pieces = part.trim().split(whitespace)
-                require(directiveName.matches(pieces[0])) { "Invalid CSP directive name" }
-                val name = pieces[0].lowercase(Locale.ROOT)
-                locations.add(DirectiveLocation(name, start until start + pieces[0].length))
-                result.putIfAbsent(name, Directive(name, pieces.drop(1)))
+                val pieces = token.findAll(part.trim()).toList()
+                val originalName = pieces.first().value
+                require(directiveName.matches(originalName)) { "Invalid CSP directive name" }
+                val name = originalName.lowercase(Locale.ROOT)
+                val sources = pieces.drop(1)
+                val sourceRanges = sources.map { start + it.range.first..start + it.range.last }
+                locations.add(DirectiveLocation(name, start until start + originalName.length, sourceRanges))
+                result.putIfAbsent(name, Directive(name, sources.map { it.value }))
             }
             require(result.isNotEmpty()) { "policy must contain a directive" }
             return Policy(result.toMap(), locations.toList())
