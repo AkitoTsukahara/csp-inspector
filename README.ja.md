@@ -121,11 +121,14 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 
 ## 次のステップ
 
-1. IDE標準のInspect CodeとInspectionの切り替えを確認する。
-2. 修正版のPlugin Verifierが公開されたら、両製品の263系を再検証する。
-3. ライセンス、配布名、配布範囲を合意し、公開候補のZIPを検証する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+1. 修正版のPlugin Verifierが公開されたら、両製品の263系を再検証する。
+2. ライセンス、配布名、配布範囲を合意し、公開候補のZIPを検証する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 仕様の詳細と制約は `README.md`、`docs/DEVELOPMENT.md` を参照してください。
+
+## 不具合の報告
+
+**About** に表示されるIDEの製品名とビルド番号、CSP Inspectorのバージョン、表示されたルールID、再現手順と期待結果・実際の結果を記載してください。スキャンが遅い場合は、範囲、ファイル形式、おおよその件数と所要時間も添えてください。再現には小さな合成サンプルを使い、ログやレポートを添える場合は非公開のパス、URL、ポリシー値、nonceを除いてください。 [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues)
 
 ## 仕様・今後の開発
 

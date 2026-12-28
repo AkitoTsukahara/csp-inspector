@@ -129,6 +129,10 @@ JUnit core tests and IntelliJ fixture tests are separate. See [development notes
 
 License proposal: MIT. Confirm the license and project identity before publishing.
 
+## Report a problem
+
+Include the IDE name and build number from **About**, the CSP Inspector version, the rule ID if shown, and the steps with the expected and actual outcomes. For scan performance, include the selected scope, file types, approximate file count, and elapsed time. Use a small synthetic example and remove private paths, URLs, policy values, and nonces from any attached logs or reports. [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues)
+
 ## Planning and collaboration
 
 - [製品仕様](docs/SPEC.md)

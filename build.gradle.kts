@@ -48,6 +48,12 @@ tasks.processResources {
     }
 }
 
+tasks.buildPlugin {
+    from(layout.projectDirectory.dir("licenses")) {
+        into("licenses")
+    }
+}
+
 val localPluginArchive = tasks.buildPlugin.flatMap { it.archiveFile }
 tasks.register("printLocalPluginArchive") {
     dependsOn(tasks.buildPlugin)
