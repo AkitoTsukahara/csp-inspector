@@ -15,26 +15,38 @@ class CspJavaScriptInspectionTest : BasePlatformTestCase() {
         eval("void 0");
         new Function("return 1");
         Function();
+        Function(1);
         setTimeout(("void 0"), 1);
         setInterval("void 0", 2);
+        eval(`void ${'$'}{1}`);
+        setTimeout("void " + value, 1);
+        function callback() {}
+        setTimeout(callback, 1);
         setTimeout(() => {}, 1);
         eval(123);
         handler.eval("void 0");
-    """.trimIndent(), listOf("CSP004", "CSP005", "CSP005", "CSP006", "CSP006"))
+        function tag() { return 0; }
+        eval(tag`custom result`);
+    """.trimIndent(), listOf("CSP004", "CSP005", "CSP005", "CSP005", "CSP006", "CSP006", "CSP004", "CSP006"), unknown = 1)
 
     fun testTypeScriptEditorAndScanIgnoreShadowedFunctionsAndHideUnknowns() = checkFindings("script.ts", """
         eval("void 0");
         new Function("return 1");
         setTimeout("void 0", 1);
-        function simulate(eval: (input: string) => void): void {
+        function simulate(eval: (input: string) => void, Function: (input: number) => void): void {
             eval("local declaration");
+            Function(1);
         }
-        function dynamic(source: string): void {
+        function dynamic(source: string, mixed: string | number, optional?: string): void {
             eval(source);
             new Function(source);
             setInterval(source, 1);
+            eval(mixed);
+            eval(optional);
         }
-    """.trimIndent(), listOf("CSP004", "CSP005", "CSP006"), unknown = 3)
+        const body: string = "void 0";
+        eval(body);
+    """.trimIndent(), listOf("CSP004", "CSP005", "CSP006", "CSP004", "CSP005", "CSP006", "CSP004"), unknown = 2)
 
     private fun checkFindings(name: String, text: String, rules: List<String>, unknown: Int = 0) {
         val previous = CspPreferences.read()
