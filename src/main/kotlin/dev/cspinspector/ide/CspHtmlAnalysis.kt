@@ -36,7 +36,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
         return object : PsiElementVisitor() {
             override fun visitElement(element: PsiElement) {
                 ProgressManager.checkCanceled()
-                if (element !is XmlTag || blade && element.containingFile != file) return
+                if (element !is XmlTag || blade && !belongsToTemplateView(element, file)) return
                 val tag = element
                 val tagName = tag.localName.lowercase(Locale.ROOT)
                 if (blade && (tag.name.startsWith("x-") || tag.name.startsWith("x:"))) return
@@ -124,6 +124,8 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
             }
         }
     }
+
+    private fun belongsToTemplateView(element: PsiElement, file: PsiFile): Boolean = element.containingFile == file
 
     // Blade directives among attributes can add or replace CSP-relevant attributes at render time.
     private fun hasTemplateAttributes(tag: XmlTag): Boolean =
