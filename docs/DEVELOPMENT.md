@@ -59,6 +59,12 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 配布ZIPの `csp-inspector/licenses/` に、同梱するライブラリの一覧とライセンス文書が入る。依存ライブラリを更新した場合は、`buildPlugin` で生成したZIPの `lib/` と [第三者ライブラリの一覧](../licenses/THIRD_PARTY_NOTICES.md) を照合し、配布元のライセンスと表示要件を確認する。
 
+## GitHub Pagesの案内サイト
+
+英語は `site/index.html`、日本語は `site/ja/index.html` を編集する。両ページが同じCSSを使う。ローカルで見るにはリポジトリルートから `python3 -m http.server --bind 127.0.0.1 --directory site 8000` を実行し、`http://127.0.0.1:8000/` を開く。
+
+公開範囲の合意後に、リポジトリの **Settings → Pages → Build and deployment** で **GitHub Actions** を選ぶ。既定ブランチから **Publish CSP Inspector site** を手動実行すると、`site/` だけが配布される。実行結果のURLで日英両ページと切り替えを確認する。 [GitHub Pagesの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
 ## 配布版の更新リポジトリ
 
 限定配布にはIDE標準のカスタムプラグインリポジトリ方式を使う。更新元は、対象利用者のIDEが `updatePlugins.xml` とZIPの両方を取得できるHTTPS配信先とする。Private GitHub Releaseの配布URLを使う場合も、ブラウザーのログインとは別に、IDEが必要なアクセス権を持つことを確認する。配信先とアクセス方法は配布承認時に決める。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
