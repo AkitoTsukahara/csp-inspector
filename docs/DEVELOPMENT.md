@@ -44,6 +44,10 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 スクリプトはJetBrainsの標準macOSプラグインディレクトリを使用し、`idea.plugins.path`が明示されていればそれを優先する。対象はプラグインID `dev.cspinspector`だけとし、他のプラグインやIDE設定は変更しない。
 
+## 同梱ライブラリのライセンス
+
+配布ZIPの `csp-inspector/licenses/` に、同梱するライブラリの一覧とライセンス文書が入る。依存ライブラリを更新した場合は、`buildPlugin` で生成したZIPの `lib/` と [第三者ライブラリの一覧](../licenses/THIRD_PARTY_NOTICES.md) を照合し、配布元のライセンスと表示要件を確認する。
+
 ## 配布版の更新リポジトリ
 
 限定配布にはIDE標準のカスタムプラグインリポジトリ方式を使う。更新元は、対象利用者のIDEが `updatePlugins.xml` とZIPの両方を取得できるHTTPS配信先とする。Private GitHub Releaseの配布URLを使う場合も、ブラウザーのログインとは別に、IDEが必要なアクセス権を持つことを確認する。配信先とアクセス方法は配布承認時に決める。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
