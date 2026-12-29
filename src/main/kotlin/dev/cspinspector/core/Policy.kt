@@ -25,7 +25,7 @@ enum class ResourceKind(val fallback: List<String>) {
         get() = this == SCRIPT_ELEMENT || this == SCRIPT_ATTRIBUTE || this == JAVASCRIPT_URL || this == EVAL
 }
 
-data class Decision(val verdict: Verdict, val directive: String?, val reason: String)
+data class Decision(val verdict: Verdict, val directive: String?, val reason: String, val unknownReason: UnknownReason? = null)
 data class Directive(val name: String, val sources: List<String>)
 
 internal data class DirectiveLocation(val name: String, val nameRange: IntRange, val sourceRanges: List<IntRange>)
@@ -106,6 +106,8 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
     private val ambiguousPathEscape = Regex("%(?:2f|5c|[89a-f][0-9a-f])", RegexOption.IGNORE_CASE)
 
     private fun result(d: Directive?, v: Verdict, reason: String) = Decision(v, d?.name, reason)
+    private fun unknown(d: Directive, reason: UnknownReason) =
+        Decision(Verdict.UNKNOWN, d.name, reason.label(DiagnosticLanguage.ENGLISH), reason)
     private fun unrestricted() = result(null, Verdict.ALLOWED, "No applicable fetch directive")
     private fun Directive.nonces() = sources.mapNotNull { nonceSourcePattern.matchEntire(it)?.groupValues?.get(1) }
     private fun Directive.hashes() = sources.mapNotNull { hashSourcePattern.matchEntire(it) }
@@ -117,9 +119,9 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         if (resource.kind == ResourceKind.EVAL) {
             if (directive.has("'unsafe-eval'"))
                 return result(directive, Verdict.ALLOWED, "JavaScript string evaluation is allowed")
-            if (resource.dynamic || (directive.has("'trusted-types-eval'") &&
-                    policy.directives["require-trusted-types-for"]?.has("'script'") == true))
-                return result(directive, Verdict.UNKNOWN, "String evaluation needs runtime information")
+            if (resource.dynamic) return unknown(directive, UnknownReason.STRING_EVALUATION)
+            if (directive.has("'trusted-types-eval'") && policy.directives["require-trusted-types-for"]?.has("'script'") == true)
+                return unknown(directive, UnknownReason.TRUSTED_TYPES)
             return result(directive, Verdict.BLOCKED, "JavaScript string evaluation is not allowed")
         }
         val strictDynamic = resource.kind.isScript && directive.has("'strict-dynamic'")
@@ -134,13 +136,13 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         if (directive.has("'unsafe-inline'") && nonces.isEmpty() && hashes.isEmpty() && !strictDynamic)
             return result(directive, Verdict.ALLOWED, "Inline execution/style is allowed by policy")
         if (!resource.kind.isAttribute && resource.hasNonce && (resource.nonce == null || resource.dynamic) && nonces.isNotEmpty())
-            return result(directive, Verdict.UNKNOWN, "Runtime nonce cannot be checked statically")
+            return unknown(directive, UnknownReason.NONCE)
         if (hashesApplicable && hashes.isNotEmpty() && (resource.text == null || resource.dynamic))
-            return result(directive, Verdict.UNKNOWN, "Rendered text is needed to check a hash")
+            return unknown(directive, UnknownReason.HASH)
         if (resource.dynamic)
-            return result(directive, Verdict.UNKNOWN, "Template output cannot be checked statically")
+            return unknown(directive, UnknownReason.RENDERED_MARKUP)
         if (strictDynamic)
-            return result(directive, Verdict.UNKNOWN, "strict-dynamic requires contextual script evaluation")
+            return unknown(directive, UnknownReason.STRICT_DYNAMIC)
         if (directive.has("'report-sample'") && resource.text == null && directive.sources.size == 1)
             return result(directive, Verdict.BLOCKED, "No inline source is authorized")
         return result(directive, Verdict.BLOCKED, "Inline execution/style is not authorized by the policy")
@@ -149,36 +151,41 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
     fun evaluateExternal(resource: ExternalResource): Decision {
         val directive = policy.effective(resource.kind) ?: return unrestricted()
         if (resource.dynamic)
-            return result(directive, Verdict.UNKNOWN, "URL is generated at runtime")
+            return unknown(directive, if (resource.kind == ResourceKind.CONNECT) UnknownReason.FETCH_URL else UnknownReason.DYNAMIC_URL)
         val nonces = directive.nonces()
         if (resource.kind == ResourceKind.SCRIPT_ELEMENT && resource.nonce in nonces)
             return result(directive, Verdict.ALLOWED, "Script nonce matches the configured policy")
         if (resource.hasNonce && nonces.isNotEmpty())
-            return result(directive, Verdict.UNKNOWN, "Nonce authorization depends on the rendered element")
+            return unknown(directive, UnknownReason.NONCE)
         if (resource.kind == ResourceKind.SCRIPT_ELEMENT && directive.has("'strict-dynamic'"))
-            return result(directive, Verdict.UNKNOWN, "strict-dynamic needs the script trust chain")
+            return unknown(directive, UnknownReason.STRICT_DYNAMIC)
         if (resource.hasIntegrity && directive.hashes().isNotEmpty() && resource.kind == ResourceKind.SCRIPT_ELEMENT)
-            return result(directive, Verdict.UNKNOWN, "Integrity metadata needs contextual hash evaluation")
+            return unknown(directive, UnknownReason.INTEGRITY)
 
         val connection = resource.kind == ResourceKind.CONNECT
         val text = if (connection) resource.url.trim { it <= ' ' } else resource.url.trim()
         val raw = runCatching { URI(text) }.getOrNull()
-            ?: return result(directive, Verdict.UNKNOWN, "URL is not a supported static URI")
+            ?: return unknown(directive, UnknownReason.BROWSER_URL)
         if (connection && !isSupportedConnection(raw))
-            return result(directive, Verdict.UNKNOWN, "Fetch destination needs browser URL or runtime information")
-        if (!raw.isAbsolute && (origin == null || resource.baseMayDiffer))
-            return result(directive, Verdict.UNKNOWN, "Relative URL requires the document origin/base URL")
+            return unknown(directive, UnknownReason.FETCH_URL)
+        if (!raw.isAbsolute && resource.baseMayDiffer) return unknown(directive, UnknownReason.DOCUMENT_BASE)
+        if (!raw.isAbsolute && origin == null) return unknown(directive, UnknownReason.MISSING_ORIGIN)
         val url = if (raw.isAbsolute) raw else origin!!.resolve(raw)
         if (url.scheme.lowercase(Locale.ROOT) in setOf("http", "https", "ws", "wss") && url.host == null)
-            return result(directive, Verdict.UNKNOWN, "URL host needs browser-specific normalization")
+            return unknown(directive, UnknownReason.BROWSER_URL)
         if (url.scheme.equals("javascript", true))
-            return result(directive, Verdict.UNKNOWN, "javascript: navigation requires an inline check")
+            return unknown(directive, UnknownReason.JAVASCRIPT_URL)
         if (url.scheme.equals("blob", true) || url.scheme.equals("filesystem", true))
-            return result(directive, Verdict.UNKNOWN, "Object URL origin is determined at runtime")
+            return unknown(directive, UnknownReason.OBJECT_URL)
         val outcomes = directive.sources.map { matchSource(it, url, raw, connection) }
         return when {
             Verdict.ALLOWED in outcomes -> result(directive, Verdict.ALLOWED, "URL matches a source expression")
-            Verdict.UNKNOWN in outcomes -> result(directive, Verdict.UNKNOWN, "A source expression requires additional context")
+            Verdict.UNKNOWN in outcomes -> {
+                val needsOrigin = origin == null && outcomes.indices.all { index ->
+                    outcomes[index] != Verdict.UNKNOWN || directive.sources[index].equals("'self'", ignoreCase = true)
+                }
+                unknown(directive, if (needsOrigin) UnknownReason.MISSING_ORIGIN else UnknownReason.SOURCE_EXPRESSION)
+            }
             else -> result(directive, Verdict.BLOCKED, "URL does not match the configured sources")
         }
     }

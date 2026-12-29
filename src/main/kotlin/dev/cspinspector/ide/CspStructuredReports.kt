@@ -3,6 +3,7 @@ package dev.cspinspector.ide
 import com.google.gson.GsonBuilder
 import dev.cspinspector.core.CspRule
 import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.UnknownReason
 import java.io.Writer
 import java.net.URI
 import java.util.Locale
@@ -26,7 +27,7 @@ internal object CspStructuredReports {
             "scanExclusions" to result.exclusions?.let { mapOf("count" to it.count, "fingerprint" to it.fingerprint) },
             "summary" to summary(result),
             "files" to result.files.map { file ->
-                fileStatus(file) + mapOf(
+                fileStatus(file, result.language) + mapOf(
                     "path" to file.path,
                     "scanConditions" to file.conditions?.let {
                         mapOf("configurationModifiedAt" to it.modifiedAt, "reportUnknown" to it.reportUnknown)
@@ -66,7 +67,7 @@ internal object CspStructuredReports {
                 "startTimeUtc" to result.started.toString()
             )),
             "artifacts" to result.files.mapIndexed { index, file ->
-                mapOf("location" to artifacts[index], "properties" to fileStatus(file))
+                mapOf("location" to artifacts[index], "properties" to fileStatus(file, result.language))
             },
             "results" to result.files.flatMapIndexed { index, file ->
                 file.findings.map { finding -> sarifResult(finding, artifacts[index] + ("index" to index)) }
@@ -104,10 +105,11 @@ internal object CspStructuredReports {
         "uriBaseId" to "SRCROOT"
     )
 
-    private fun fileStatus(file: ScanFile) = mapOf(
+    private fun fileStatus(file: ScanFile, language: DiagnosticLanguage) = mapOf(
         "status" to file.status.name.lowercase(Locale.ROOT),
         "configuration" to file.configuration,
         "hiddenUnknown" to file.hiddenUnknown,
+        "hiddenUnknownByReason" to unknownBreakdown(file.hiddenUnknownReasons, language),
         "error" to file.error
     )
 
@@ -116,10 +118,22 @@ internal object CspStructuredReports {
         "inspected" to result.inspected,
         "findings" to result.findings,
         "unknown" to result.unknown,
+        "hiddenUnknown" to result.hiddenUnknown,
+        "hiddenUnknownByReason" to unknownBreakdown(result.hiddenUnknownReasons, result.language),
         "excluded" to result.excluded,
         "failed" to result.failed,
         "byRule" to result.byRule
     )
+
+    private fun unknownBreakdown(reasons: Map<UnknownReason, Int>, language: DiagnosticLanguage) =
+        reasons.toSortedMap().takeIf { it.isNotEmpty() }?.map { (reason, count) ->
+            mapOf(
+                "reasonId" to reason.name.lowercase(Locale.ROOT),
+                "count" to count,
+                "reason" to reason.label(language),
+                "guidance" to reason.guidance(language)
+            )
+        }
 
     private fun verdict(finding: ScanFinding) = finding.kind.name.lowercase(Locale.ROOT)
     private fun message(text: String) = mapOf("text" to text)

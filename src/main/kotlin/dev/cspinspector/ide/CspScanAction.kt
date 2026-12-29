@@ -23,6 +23,7 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.table.JBTable
 import com.intellij.util.ui.FormBuilder
@@ -194,11 +195,31 @@ private class ScanResultsDialog(
         }
         val summary = FormBuilder.createFormBuilder().addComponent(JBLabel(result.summary())).apply {
             if (rules.isNotEmpty()) addComponent(JBLabel(rules))
+            if (result.hiddenUnknown > 0) {
+                val count = result.hiddenUnknown
+                addComponent(JBLabel(language.text(
+                    "$count hidden unknown findings · Set reportUnknown to true in the applicable settings to show each location.",
+                    "非表示の判定不能 $count 件 · 適用される設定で reportUnknown を true にすると個別の箇所を表示できます。"
+                )))
+            }
             addComponent(filters)
         }.panel
+        val selectedDiagnostic = JBTextArea(3, 0).apply {
+            isEditable = false
+            lineWrap = true
+            wrapStyleWord = true
+            accessibleContext.accessibleName = language.text("Selected diagnostic", "選択した診断")
+        }
+        table.selectionModel.addListSelectionListener {
+            val row = table.selectedRow
+            val column = table.convertColumnIndexToView(ScanResultsModel.DIAGNOSTIC_COLUMN)
+            selectedDiagnostic.text = if (row < 0 || column < 0) "" else table.getValueAt(row, column) as? String ?: ""
+            selectedDiagnostic.caretPosition = 0
+        }
         return JPanel(BorderLayout(0, 8)).apply {
             add(summary, BorderLayout.NORTH)
             add(JBScrollPane(table).apply { preferredSize = Dimension(900, 360) }, BorderLayout.CENTER)
+            add(JBScrollPane(selectedDiagnostic), BorderLayout.SOUTH)
         }
     }
 
@@ -294,6 +315,10 @@ internal class ScanResultsTable(
 }
 
 internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
+    companion object {
+        const val DIAGNOSTIC_COLUMN = 5
+    }
+
     data class Row(val file: ScanFile, val finding: ScanFinding?) {
         val priority: Int get() = when {
             file.status == ScanFileStatus.INVALID_CONFIG || file.status == ScanFileStatus.FAILED -> 0
@@ -333,9 +358,7 @@ internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
             2 -> row.verdict(language)
             3 -> file.configuration
             4 -> finding?.directive
-            5 -> finding?.message ?: file.error ?: file.hiddenUnknown.takeIf { it > 0 }?.let {
-                language.text("$it hidden unknown findings", "非表示の判定不能 $it 件")
-            }
+            DIAGNOSTIC_COLUMN -> finding?.message ?: file.error ?: file.hiddenUnknownSummary(language)
             else -> null
         }
     }

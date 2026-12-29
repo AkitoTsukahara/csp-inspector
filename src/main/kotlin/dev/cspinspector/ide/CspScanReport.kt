@@ -58,8 +58,22 @@ internal object CspScanReport {
             <dt>${label("Extensions", "拡張子")}</dt><dd>${escape(result.extensions.sorted().joinToString(", "))}</dd>
             </dl>
             <p>${label("Static CSP analysis. Zero findings do not guarantee safety.", "CSPの静的検査結果です。指摘0件でも安全性は保証されません。")}</p>
-            <h2>${label("Findings by rule", "ルール別の指摘件数")}</h2>
         """.trimIndent())
+        if (result.hiddenUnknown > 0) {
+            writer.write("<h2>${label("Hidden unknown findings", "非表示の判定不能")} · ${result.hiddenUnknown}</h2>")
+            if (result.hiddenUnknownReasons.isNotEmpty()) {
+                writer.write("<ul>")
+                for ((reason, count) in result.hiddenUnknownReasons.toSortedMap()) {
+                    writer.write("<li>${escape(reason.label(language))} · $count <br>${escape(reason.guidance(language))}</li>")
+                }
+                writer.write("</ul>")
+            }
+            writer.write("<p>${label(
+                "Set reportUnknown to true in the applicable settings to show each location.",
+                "適用される設定で reportUnknown を true にすると個別の箇所を表示できます。"
+            )}</p>")
+        }
+        writer.write("<h2>${label("Findings by rule", "ルール別の指摘件数")}</h2>")
         if (result.byRule.isEmpty()) writer.write("<p>${label("No findings", "指摘なし")}</p>")
         else {
             writer.write("<ul>")
@@ -72,9 +86,7 @@ internal object CspScanReport {
             val config = file.configuration?.let { " · <code>${escape(it)}</code>" }.orEmpty()
             writer.write("<section><h3>${escape(file.path)}</h3><p>$status$config</p>")
             file.error?.let { writer.write("<p>${escape(it)}</p>") }
-            if (file.hiddenUnknown > 0) {
-                writer.write("<p>${label("Hidden unknown findings", "非表示の判定不能")} · ${file.hiddenUnknown}</p>")
-            }
+            file.hiddenUnknownSummary(language)?.let { writer.write("<p>${escape(it)}</p>") }
             if (file.findings.isNotEmpty()) {
                 writer.write("<table><thead><tr><th>${label("Rule", "ルール")}</th><th>${label("Line:column", "行:列")}</th>" +
                     "<th>${label("Verdict", "判定")}</th><th>${label("Directive", "ディレクティブ")}</th>" +
