@@ -7,6 +7,7 @@ CSP導入・運用中のWeb開発で、実行前にCSPとの衝突候補をJetBr
 収益化は当面対象外。実際のブラウザでのCSP挙動を完全に再現したと主張しない。
 
 - [製品仕様](docs/SPEC.md) — ユースケース、判定契約、対応範囲
+- [アーキテクチャ](docs/ARCHITECTURE.md) — 層の依存規則、公開済みの契約、拡張手順と用語
 - [ロードマップ](docs/ROADMAP.md) — 優先順と各タスクの受け入れ条件
 - [開発メモ](docs/DEVELOPMENT.md) — 構成、設計上の制約
 - [日本語の動作確認手順](README.ja.md)
@@ -15,7 +16,8 @@ CSP導入・運用中のWeb開発で、実行前にCSPとの衝突候補をJetBr
 ## 実装上のルール
 
 - Kotlin/JVM、JDK 21、Gradle Wrapper、IntelliJ Platform SDKを利用する。
-- CSPのパース・判定は `core/`、PSIからの抽出・ハイライトは `ide/` に分離する。
+- `domain`、`application`、`adapter`、`ide` の依存を外側から内側へ向ける。IntelliJ SDKは `ide`、Gsonと日英のResourceBundleは `adapter` に置く。
+- 機能追加は [設計移行 #75](https://github.com/AkitoTsukahara/csp-inspector/issues/75) の完了後に進める。移行中は段階ごとに現在の契約を回帰テストで確認する。
 - CSP仕様やJetBrains APIの挙動は一次資料で確認する。セキュリティ上の意味を変える推測実装はしない。
 - 判定不能は UNKNOWN とする。ALLOWED はサポート範囲内でポリシーが許可することを意味し、アプリ全体の安全性を意味しない。
 - UNKNOWN は既定で非表示。CSP未設定時の導入障害候補は、設定済みポリシーの拒否とは区別する。

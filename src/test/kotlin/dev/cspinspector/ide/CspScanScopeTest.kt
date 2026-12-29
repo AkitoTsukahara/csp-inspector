@@ -24,6 +24,57 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 
 class CspScanScopeTest : HeavyPlatformTestCase() {
+    fun testBundledExampleHasEightFindings() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val examples = Path.of("examples")
+        Files.createDirectories(base)
+        Files.copy(examples.resolve(CONFIG_FILENAME), base.resolve(CONFIG_FILENAME))
+        Files.copy(examples.resolve("index.html"), base.resolve("index.html"))
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        PsiTestUtil.addContentRoot(module, root)
+        val file = runScan(root, ScanOptions(root, setOf("html"), emptyList())).files.single()
+        assertEquals(listOf("CSP007", "CSP001", "CSP009", "CSP002", "CSP008", "CSP003", "CSP011", "CSP013"),
+            file.findings.map { it.rule })
+        assertEquals(listOf(7, 8, 9, 14, 15, 16, 17, 18), file.findings.map { it.line })
+        assertTrue(file.findings.all { it.kind == ScanFindingKind.BLOCKED })
+    }
+
+    fun testHtmlRulesAcrossBlockedAllowedAndUnknown() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val cases = listOf(
+            Triple("CSP001", "<script>run()</script>", "<script>{{ body }}</script>"),
+            Triple("CSP002", "<button onclick=\"run()\">Run</button>", "<button onclick=\"{{ handler }}\">Run</button>"),
+            Triple("CSP003", "<a href=\"javascript:void(0)\">Run</a>", "<a href=\"javascript:{{ target }}\">Run</a>"),
+            Triple("CSP007", "<style>body { color: red; }</style>", "<style>{{ styles }}</style>"),
+            Triple("CSP008", "<p style=\"color:red\">Text</p>", "<p style=\"{{ style }}\">Text</p>"),
+            Triple("CSP009", "<script src=\"https://example.test/app.js\"></script>", "<script src=\"/app.js\"></script>"),
+            Triple("CSP010", "<link rel=\"stylesheet\" href=\"https://example.test/app.css\">",
+                "<link rel=\"stylesheet\" href=\"/app.css\">"),
+            Triple("CSP011", "<img src=\"https://example.test/image.png\" alt=\"\">", "<img src=\"/image.png\" alt=\"\">"),
+            Triple("CSP013", "<iframe src=\"https://example.test/frame\"></iframe>", "<iframe src=\"/frame\"></iframe>")
+        )
+        put(base, "blocked/$CONFIG_FILENAME", """{"policy":"default-src 'none'","reportUnknown":true}""")
+        put(base, "allowed/$CONFIG_FILENAME", """{"policy":"default-src 'unsafe-inline' https:","reportUnknown":true}""")
+        put(base, "unknown/$CONFIG_FILENAME", """{"policy":"default-src 'self'","reportUnknown":true}""")
+        for ((rule, literal, runtime) in cases) {
+            put(base, "blocked/$rule.html", literal)
+            put(base, "allowed/$rule.html", literal)
+            put(base, "unknown/$rule.html", runtime)
+        }
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        PsiTestUtil.addContentRoot(module, root)
+        val files = runScan(root, ScanOptions(root, setOf("html"), emptyList())).files.associateBy { it.path }
+        for ((rule) in cases) {
+            val blocked = files.getValue("blocked/$rule.html").findings.single()
+            assertEquals(rule, blocked.rule)
+            assertEquals(ScanFindingKind.BLOCKED, blocked.kind)
+            assertTrue(files.getValue("allowed/$rule.html").findings.isEmpty())
+            val unknown = files.getValue("unknown/$rule.html").findings.single()
+            assertEquals(rule, unknown.rule)
+            assertEquals(ScanFindingKind.UNKNOWN, unknown.kind)
+        }
+    }
+
     fun testUnknownGuidanceAcrossReportsAndHiddenCountsInBothLanguages() {
         val base = Path.of(requireNotNull(project.basePath))
         val source = """
