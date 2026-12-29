@@ -12,6 +12,8 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.table.JBTable
 import com.intellij.util.ui.FormBuilder
+import dev.cspinspector.adapter.i18n.label
+import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.adapter.report.json.CspPreviousReportReader
 import dev.cspinspector.adapter.report.json.InvalidPreviousReport
 import dev.cspinspector.application.compare.ConditionChange
@@ -35,11 +37,11 @@ import javax.swing.table.DefaultTableModel
 internal fun choosePreviousReport(project: Project, root: VirtualFile, result: ScanResult) {
     val language = result.language
     val descriptor = FileChooserDescriptorFactory.singleFile().withExtensionFilter("json")
-        .withTitle(language.text("Select Previous CSP Inspector JSON Report", "前回のCSP Inspector JSONレポートを選択"))
+        .withTitle(language.message("compare.select.previous.csp.inspector.json.report"))
     FileChooser.chooseFiles(descriptor, project, root) { files ->
         val file = files.singleOrNull() ?: return@chooseFiles
         if (project.isDisposed || !file.isInLocalFileSystem) return@chooseFiles
-        object : Task.Backgroundable(project, language.text("Comparing CSP scans", "CSPスキャン結果を比較中"), true) {
+        object : Task.Backgroundable(project, language.message("compare.comparing.csp.scans"), true) {
             private lateinit var comparison: ScanComparison
 
             override fun run(indicator: ProgressIndicator) {
@@ -56,10 +58,8 @@ internal fun choosePreviousReport(project: Project, root: VirtualFile, result: S
             override fun onThrowable(error: Throwable) {
                 if (project.isDisposed) return
                 val message = if ((error as? InvalidPreviousReport)?.unsupportedSchema == true)
-                    language.text("The selected report uses an unsupported JSON schema version.",
-                        "選択したレポートのJSONスキーマ版には対応していません。")
-                else language.text("Could not read a CSP Inspector JSON report from the selected file.",
-                    "選択したファイルからCSP InspectorのJSONレポートを読み込めません。")
+                    language.message("compare.the.selected.report.uses.an.unsupported")
+                else language.message("compare.could.not.read.a.csp.inspector")
                 Messages.showErrorDialog(project, message, "CSP Inspector")
             }
         }.queue()
@@ -71,8 +71,8 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
     private val language = current.language
 
     init {
-        title = label("CSP Inspector Scan Comparison", "CSP Inspector スキャン結果の比較")
-        setCancelButtonText(label("Close", "閉じる"))
+        title = language.message("compare.csp.inspector.scan.comparison")
+        setCancelButtonText(language.message("compare.close"))
         init()
     }
 
@@ -81,25 +81,20 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
     override fun createCenterPanel(): JComponent {
         val counts = result.entries.groupingBy { it.change }.eachCount()
         val summary = ScanChange.entries.joinToString(" · ") { "${changeLabel(it)} ${counts[it] ?: 0}" }
-        val dates = label(
-            "Previous ${result.previousStarted} → Current ${current.started}",
-            "前回 ${result.previousStarted} → 今回 ${current.started}"
-        )
+        val dates = language.message("compare.previous.0.current.1", result.previousStarted, current.started)
         val header = FormBuilder.createFormBuilder().addComponent(JBLabel(summary)).addComponent(JBLabel(dates))
         if (result.conditions.isNotEmpty()) {
-            header.addComponent(JBLabel(label("Scan conditions differ. See Scan conditions.",
-                "スキャン条件に違いがあります。「スキャン条件」を確認してください。")))
+            header.addComponent(JBLabel(language.message("compare.scan.conditions.differ.see.scan.conditions")))
         }
         if (result.limitedConditions) {
-            header.addComponent(JBLabel(label("The previous report does not record exclusion filters or configuration metadata.",
-                "前回のレポートには除外パターンや設定ファイルの変更情報がありません。")))
+            header.addComponent(JBLabel(language.message("compare.the.previous.report.does.not.record")))
         }
 
         val tabs = JTabbedPane().apply {
-            addTab(label("Findings", "指摘"), findingsTable())
-            addTab(label("By file", "ファイル別"), groupedTable(label("File", "ファイル"), result.entries.groupBy { it.path }))
-            addTab(label("By rule", "ルール別"), groupedTable(label("Rule", "ルール"), result.entries.groupBy { it.rule }))
-            addTab(label("Scan conditions", "スキャン条件"), conditionsTable())
+            addTab(language.message("compare.findings"), findingsTable())
+            addTab(language.message("compare.by.file"), groupedTable(language.message("compare.file"), result.entries.groupBy { it.path }))
+            addTab(language.message("compare.by.rule"), groupedTable(language.message("compare.rule"), result.entries.groupBy { it.rule }))
+            addTab(language.message("compare.scan.conditions"), conditionsTable())
         }
         return JPanel(BorderLayout(0, 8)).apply {
             preferredSize = Dimension(960, 440)
@@ -109,12 +104,12 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
     }
 
     private fun findingsTable(): JComponent = table(
-        listOf(label("Change", "分類"), label("File", "ファイル"), label("Rule", "ルール"),
-            label("Previous position", "前回の位置"), label("Current position", "今回の位置"), label("Details", "詳細")),
+        listOf(language.message("compare.change"), language.message("compare.file"), language.message("compare.rule"),
+            language.message("compare.previous.position"), language.message("compare.current.position"), language.message("compare.details")),
         result.entries.map { entry ->
             listOf(changeLabel(entry.change), entry.path, entry.rule, position(entry.previous), position(entry.current),
                 entry.reason?.let {
-                    val side = if (entry.previous == null) label("Previous scan", "前回の検査") else label("Current scan", "今回の検査")
+                    val side = if (entry.previous == null) language.message("compare.previous.scan") else language.message("compare.current.scan")
                     "$side — ${reasonLabel(it)}"
                 } ?: (entry.current ?: entry.previous)?.kind?.label(language).orEmpty())
         },
@@ -130,9 +125,9 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
     )
 
     private fun conditionsTable(): JComponent {
-        if (result.conditions.isEmpty()) return JBLabel(label("No recorded differences.", "記録された条件に差はありません。"))
+        if (result.conditions.isEmpty()) return JBLabel(language.message("compare.no.recorded.differences"))
         return table(
-            listOf(label("Condition", "項目"), label("File", "ファイル"), label("Previous", "前回"), label("Current", "今回")),
+            listOf(language.message("compare.condition"), language.message("compare.file"), language.message("compare.previous"), language.message("compare.current")),
             result.conditions.map {
                 listOf(conditionLabel(it.change), it.path.orEmpty(),
                     conditionValue(it.change, it.previous), conditionValue(it.change, it.current))
@@ -157,39 +152,37 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
     }
 
     private fun position(finding: ScanFinding?): String = finding?.let { "${it.line}:${it.column}" } ?: "—"
-    private fun label(english: String, japanese: String) = language.text(english, japanese)
-
     private fun changeLabel(change: ScanChange): String = when (change) {
-        ScanChange.NEW -> label("New", "新規")
-        ScanChange.RESOLVED -> label("Resolved", "解消")
-        ScanChange.CONTINUED -> label("Continued", "継続")
-        ScanChange.UNCONFIRMED -> label("Unconfirmed", "比較不能")
+        ScanChange.NEW -> language.message("compare.new")
+        ScanChange.RESOLVED -> language.message("compare.resolved")
+        ScanChange.CONTINUED -> language.message("compare.continued")
+        ScanChange.UNCONFIRMED -> language.message("compare.unconfirmed")
     }
 
     private fun reasonLabel(reason: IncompleteScan): String = when (reason) {
-        IncompleteScan.OUTSIDE_SCOPE -> label("Outside the scan scope", "スキャン範囲外")
-        IncompleteScan.NOT_LISTED -> label("File absent from the scan", "スキャン結果にファイルなし")
-        IncompleteScan.EXCLUDED -> label("File excluded", "除外")
-        IncompleteScan.INVALID_CONFIG -> label("Invalid configuration", "設定不正")
-        IncompleteScan.FAILED -> label("Inspection failed", "検査失敗")
-        IncompleteScan.UNKNOWN -> label("Indeterminate findings", "判定不能の指摘あり")
+        IncompleteScan.OUTSIDE_SCOPE -> language.message("compare.outside.the.scan.scope")
+        IncompleteScan.NOT_LISTED -> language.message("compare.file.absent.from.the.scan")
+        IncompleteScan.EXCLUDED -> language.message("compare.file.excluded")
+        IncompleteScan.INVALID_CONFIG -> language.message("compare.invalid.configuration")
+        IncompleteScan.FAILED -> language.message("compare.inspection.failed")
+        IncompleteScan.UNKNOWN -> language.message("compare.indeterminate.findings")
     }
 
     private fun conditionLabel(change: ConditionChange): String = when (change) {
-        ConditionChange.SCOPE -> label("Scope", "スキャン範囲")
-        ConditionChange.EXTENSIONS -> label("Extensions", "拡張子")
-        ConditionChange.EXCLUSIONS -> label("Exclusion patterns changed (count)", "除外パターン変更（件数）")
-        ConditionChange.PLUGIN_VERSION -> label("Plugin version", "プラグイン版")
-        ConditionChange.FILE_STATUS -> label("File status", "ファイルの検査状況")
-        ConditionChange.CONFIGURATION -> label("Applied configuration", "適用した設定")
-        ConditionChange.MODIFIED_AT -> label("Configuration modification time", "設定ファイルの更新日時")
-        ConditionChange.REPORT_UNKNOWN -> label("Show indeterminate findings", "判定不能の表示")
+        ConditionChange.SCOPE -> language.message("compare.scope")
+        ConditionChange.EXTENSIONS -> language.message("compare.extensions")
+        ConditionChange.EXCLUSIONS -> language.message("compare.exclusion.patterns.changed.count")
+        ConditionChange.PLUGIN_VERSION -> language.message("compare.plugin.version")
+        ConditionChange.FILE_STATUS -> language.message("compare.file.status")
+        ConditionChange.CONFIGURATION -> language.message("compare.applied.configuration")
+        ConditionChange.MODIFIED_AT -> language.message("compare.configuration.modification.time")
+        ConditionChange.REPORT_UNKNOWN -> language.message("compare.show.indeterminate.findings")
     }
 
     private fun conditionValue(change: ConditionChange, value: String?): String = when {
         value == null -> "—"
         change == ConditionChange.FILE_STATUS -> ScanFileStatus.valueOf(value).label(language)
-        change == ConditionChange.REPORT_UNKNOWN -> if (value == "true") label("On", "オン") else label("Off", "オフ")
+        change == ConditionChange.REPORT_UNKNOWN -> if (value == "true") language.message("compare.on") else language.message("compare.off")
         else -> value
     }
 }

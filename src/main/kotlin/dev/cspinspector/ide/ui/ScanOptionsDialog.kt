@@ -13,10 +13,11 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.FormBuilder
-import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.scan.ScanOptions
-import dev.cspinspector.application.scan.scanExtension
 import java.awt.Dimension
 import java.nio.file.Path
 import java.util.Locale
@@ -36,8 +37,8 @@ internal class ScanOptionsDialog(
         private set
 
     init {
-        title = language.text("CSP Inspector Scan", "CSP Inspector スキャン")
-        setOKButtonText(language.text("Scan", "スキャン"))
+        title = language.message("scan.options.csp.inspector.scan")
+        setOKButtonText(language.message("scan.options.scan"))
         target.text = selection?.let { VfsUtilCore.getRelativePath(it, root) }.orEmpty()
         target.addActionListener {
             val descriptor = FileChooserDescriptorFactory.createSingleFileOrFolderDescriptor()
@@ -45,7 +46,7 @@ internal class ScanOptionsDialog(
                 val relative = VfsUtilCore.getRelativePath(it, root)
                 if (relative != null) target.text = relative
                 else Messages.showErrorDialog(project,
-                    language.text("Select a file or folder inside the project.", "プロジェクト内のファイルかフォルダを選択してください。"),
+                    language.message("scan.options.select.a.file.or.folder.inside"),
                     "CSP Inspector")
             }
         }
@@ -53,17 +54,15 @@ internal class ScanOptionsDialog(
     }
 
     override fun createCenterPanel(): JComponent = FormBuilder.createFormBuilder()
-        .addLabeledComponent(language.text("File or folder", "ファイルまたはフォルダ"), target)
-        .addComponent(JBLabel(language.text("Leave empty to scan the project.", "空欄の場合はプロジェクト全体をスキャンします。")))
-        .addLabeledComponent(language.text("Extensions", "拡張子"), extensions)
-        .addLabeledComponent(language.text("Exclude globs", "除外パターン"), excludes)
-        .addComponent(JBLabel(language.text("Project-relative glob patterns separated by semicolons.",
-            "プロジェクト相対のglobパターンをセミコロンで区切ります。")))
+        .addLabeledComponent(language.message("scan.options.file.or.folder"), target)
+        .addComponent(JBLabel(language.message("scan.options.leave.empty.to.scan.the.project")))
+        .addLabeledComponent(language.message("scan.options.extensions"), extensions)
+        .addLabeledComponent(language.message("scan.options.exclude.globs"), excludes)
+        .addComponent(JBLabel(language.message("scan.options.project.relative.glob.patterns.separated.by")))
         .panel.apply { preferredSize = Dimension(460, preferredSize.height) }
 
     override fun doValidate(): ValidationInfo? {
-        val invalidScope = language.text("Enter a project-relative file or folder in project content.",
-            "プロジェクトのコンテンツ内にあるファイルまたはフォルダを相対パスで指定してください。")
+        val invalidScope = language.message("scan.options.enter.a.project.relative.file.or")
         val relative = try {
             Path.of(target.text.trim()).normalize()
         } catch (_: IllegalArgumentException) {
@@ -77,16 +76,15 @@ internal class ScanOptionsDialog(
         val selectedTypes = extensions.text.split(',').map { it.trim().trimStart('.').lowercase(Locale.ROOT) }.toSet()
         if (selectedTypes.any { it !in supportedExtensions }) {
             val supported = supportedExtensions.joinToString(", ")
-            return ValidationInfo(language.text("Choose extensions from $supported.", "$supported から拡張子を指定してください。"), extensions)
+            return ValidationInfo(language.message("scan.options.choose.extensions.from.0", supported), extensions)
         }
         if (!file.isDirectory && scanExtension(file.name) !in selectedTypes)
-            return ValidationInfo(language.text("The file must match one of the selected extensions.",
-                "指定した拡張子のファイルを選択してください。"), target)
+            return ValidationInfo(language.message("scan.options.the.file.must.match.one.of"), target)
         try {
             val globs = excludes.text.split(';').map(String::trim).filter(String::isNotEmpty)
             options = ScanOptions(file, selectedTypes, globs)
         } catch (_: IllegalArgumentException) {
-            return ValidationInfo(language.text("Check the exclude glob syntax.", "除外パターンのglob構文を確認してください。"), excludes)
+            return ValidationInfo(language.message("scan.options.check.the.exclude.glob.syntax"), excludes)
         }
         return null
     }

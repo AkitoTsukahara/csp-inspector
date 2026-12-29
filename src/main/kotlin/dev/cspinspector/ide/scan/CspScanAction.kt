@@ -8,6 +8,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.LocalFileSystem
+import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.ide.settings.CspPreferences
 import dev.cspinspector.ide.ui.ScanOptionsDialog
@@ -18,8 +19,7 @@ class CspScanAction : AnAction() {
 
     override fun update(event: AnActionEvent) {
         event.presentation.isEnabled = event.project?.basePath != null
-        event.presentation.text = CspPreferences.read().diagnosticLanguage().text(
-            "CSP Inspector Scan and Report…", "CSP Inspector スキャンとレポート…")
+        event.presentation.text = CspPreferences.read().diagnosticLanguage().message("scan.action.csp.inspector.scan.and.report")
     }
 
     override fun actionPerformed(event: AnActionEvent) {
@@ -31,7 +31,7 @@ class CspScanAction : AnAction() {
         val options = dialog.options ?: return
         val version = CspScanAction::class.java.getResourceAsStream("/dev/cspinspector/version.txt")
             ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: "—"
-        val title = language.text("Scanning for CSP issues", "CSPを検査中")
+        val title = language.message("scan.action.scanning.for.csp.issues")
         object : Task.Backgroundable(project, title, true) {
             private lateinit var result: ScanResult
 
@@ -45,12 +45,12 @@ class CspScanAction : AnAction() {
 
             override fun onCancel() {
                 if (!project.isDisposed) Messages.showInfoMessage(project,
-                    language.text("The scan was canceled.", "スキャンをキャンセルしました。"), "CSP Inspector")
+                    language.message("scan.action.the.scan.was.canceled"), "CSP Inspector")
             }
 
             override fun onThrowable(error: Throwable) {
                 if (!project.isDisposed) Messages.showErrorDialog(project,
-                    language.text("The scan could not be completed.", "スキャンを完了できませんでした。"), "CSP Inspector")
+                    language.message("scan.action.the.scan.could.not.be.completed"), "CSP Inspector")
             }
         }.queue()
     }

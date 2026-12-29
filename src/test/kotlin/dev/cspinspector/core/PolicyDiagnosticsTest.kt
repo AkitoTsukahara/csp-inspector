@@ -1,5 +1,7 @@
 package dev.cspinspector.core
 
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.ResourceKind
 import dev.cspinspector.domain.policy.Policy
 import dev.cspinspector.domain.review.PolicyDiagnostics

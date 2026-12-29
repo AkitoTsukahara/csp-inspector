@@ -1,11 +1,11 @@
 package dev.cspinspector.adapter.report
 
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.time.Instant

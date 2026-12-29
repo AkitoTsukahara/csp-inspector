@@ -8,6 +8,7 @@ import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import dev.cspinspector.adapter.report.CspStructuredReports
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
@@ -15,7 +16,6 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import java.io.FilterReader
 import java.io.IOException
 import java.io.Reader

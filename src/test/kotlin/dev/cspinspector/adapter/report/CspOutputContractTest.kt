@@ -1,5 +1,8 @@
 package dev.cspinspector.adapter.report
 
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
@@ -7,21 +10,19 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.application.config.ConfigProblem
-import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.presentDiagnostic
 import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.policy.Policy
 import dev.cspinspector.domain.review.PolicyDiagnostics
 import dev.cspinspector.domain.rule.CspRule
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
+import dev.cspinspector.ide.inspection.presentDiagnostic
 import java.nio.file.Files
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class CspOutputContractTest {
     @get:Rule val folder = TemporaryFolder()

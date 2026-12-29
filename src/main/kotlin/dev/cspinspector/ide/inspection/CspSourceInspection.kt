@@ -4,11 +4,12 @@ import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElementVisitor
-import dev.cspinspector.core.DiagnosticEmphasis
-import dev.cspinspector.core.presentDiagnostic
+import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.ide.config.CspConfigResolver
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.inspection.DiagnosticEmphasis
+import dev.cspinspector.ide.inspection.presentDiagnostic
 import dev.cspinspector.ide.settings.CspPreferences
 
 abstract class CspSourceInspection : LocalInspectionTool() {

@@ -1,11 +1,13 @@
 package dev.cspinspector.adapter.report
 
 import com.google.gson.GsonBuilder
+import dev.cspinspector.adapter.i18n.guidance
+import dev.cspinspector.adapter.i18n.label
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.rule.CspRule
 import java.io.Writer

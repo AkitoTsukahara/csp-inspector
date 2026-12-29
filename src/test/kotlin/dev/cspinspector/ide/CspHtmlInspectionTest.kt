@@ -2,9 +2,9 @@ package dev.cspinspector.ide
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.inspection.CspHtmlInspection
 import dev.cspinspector.ide.settings.CspPreferences
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 
 class CspHtmlInspectionTest : BasePlatformTestCase() {
     fun testBaselineWarnsAboutHandlerButNotDataScript() {

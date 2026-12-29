@@ -1,21 +1,17 @@
 package dev.cspinspector.application.scan
 
-import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.UnknownReason
 import java.time.Instant
 
-internal enum class ScanFileStatus(val reportName: String, val english: String, val japanese: String) {
-    POLICY("policy", "Configured policy", "設定済みポリシー"), ADOPTION("baseline", "No policy", "設定なし"),
-    EXCLUDED("excluded", "Excluded", "除外"), INVALID_CONFIG("invalid_config", "Invalid configuration", "設定不正"),
-    FAILED("failed", "Inspection failed", "検査失敗");
-
-    fun label(language: DiagnosticLanguage) = language.text(english, japanese)
+internal enum class ScanFileStatus(val reportName: String) {
+    POLICY("policy"), ADOPTION("baseline"),
+    EXCLUDED("excluded"), INVALID_CONFIG("invalid_config"),
+    FAILED("failed")
 }
 
-internal enum class ScanFindingKind(val english: String, val japanese: String) {
-    BLOCKED("Blocked", "拒否"), ADOPTION("Adoption candidate", "導入候補"), UNKNOWN("Unknown", "判定不能");
-
-    fun label(language: DiagnosticLanguage) = language.text(english, japanese)
+internal enum class ScanFindingKind {
+    BLOCKED, ADOPTION, UNKNOWN
 }
 
 internal data class ScanFinding(
@@ -36,16 +32,7 @@ internal data class ScanFile(
     val error: String? = null,
     val conditions: ScanFileConditions? = null,
     val hiddenUnknownReasons: Map<UnknownReason, Int> = emptyMap()
-) {
-    fun hiddenUnknownSummary(language: DiagnosticLanguage): String? {
-        if (hiddenUnknown == 0) return null
-        val headline = language.text("$hiddenUnknown hidden unknown findings", "非表示の判定不能 $hiddenUnknown 件")
-        val breakdown = hiddenUnknownReasons.entries.sortedBy { it.key }.joinToString(" · ") { (reason, occurrences) ->
-            "${reason.label(language)} $occurrences"
-        }
-        return if (breakdown.isEmpty()) headline else "$headline · $breakdown"
-    }
-}
+)
 
 internal data class ScanFileConditions(val modifiedAt: Long?, val reportUnknown: Boolean)
 internal data class ScanExclusions(val count: Int, val fingerprint: String)
@@ -71,9 +58,4 @@ internal data class ScanResult(
         }
     }
     val byRule = files.asSequence().flatMap { it.findings }.groupingBy { it.rule }.eachCount().toSortedMap()
-
-    fun summary(): String = language.text(
-        "Examined $inspected of ${files.size} files · $findings findings · $unknown unknown · $excluded excluded · $failed failed",
-        "対象 ${files.size}ファイル · 検査済み $inspected · 指摘 $findings · 判定不能 $unknown · 除外 $excluded · 失敗 $failed"
-    )
 }

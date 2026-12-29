@@ -1,6 +1,5 @@
 package dev.cspinspector.domain.review
 
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.ResourceKind
 import dev.cspinspector.domain.policy.Policy
 import dev.cspinspector.domain.policy.has
@@ -12,36 +11,16 @@ internal enum class PolicyFindingKind { CONFIGURATION, REVIEW, UNKNOWN }
 
 internal enum class PolicyRule(
     val id: String,
-    val kind: PolicyFindingKind,
-    private val english: String,
-    private val japanese: String
+    val kind: PolicyFindingKind
 ) {
-    DUPLICATE("CSPP001", PolicyFindingKind.CONFIGURATION,
-        "Browsers ignore repeated directives after the first. Review the first occurrence and remove the duplicate.",
-        "ブラウザーは2回目以降の指定を無視します。最初の指定を確認し、重複を解消してください。"),
-    MIXED_NONE("CSPP002", PolicyFindingKind.CONFIGURATION,
-        "'none' has no effect alongside other source expressions. Use it by itself if the directive should deny all sources.",
-        "'none' は他のソース式と併記すると効果がありません。すべて拒否する意図なら単独で指定してください。"),
-    UNSAFE_EVAL("CSPP003", PolicyFindingKind.REVIEW,
-        "'unsafe-eval' permits JavaScript string compilation under this directive. Review string evaluation and replace it with function calls where possible.",
-        "'unsafe-eval' はこのディレクティブによるJavaScriptの文字列評価の制限を解除します。文字列評価を確認し、可能な箇所は関数呼び出しに置き換えてください。"),
-    UNSAFE_INLINE("CSPP004", PolicyFindingKind.REVIEW,
-        "'unsafe-inline' allows inline scripts or event handlers governed by this directive. Review moving inline code into trusted scripts and registering handlers in code.",
-        "'unsafe-inline' はこのディレクティブの対象となるインラインスクリプトやイベントハンドラーを許可します。信頼できるスクリプトへの移動やコード内でのイベント登録を検討してください。"),
-    MISSING_BASE_URI("CSPP005", PolicyFindingKind.REVIEW,
-        "This policy leaves the document base URL unrestricted. Review whether to restrict base-uri to 'none' or 'self'.",
-        "このポリシーは文書のベースURLを制限しません。base-uri を 'none' または 'self' に制限できるか確認してください。"),
-    MISSING_FRAME_ANCESTORS("CSPP006", PolicyFindingKind.REVIEW,
-        "This policy leaves framing by other documents unrestricted. Review which origins need to embed the page and set frame-ancestors accordingly.",
-        "このポリシーは他の文書からの埋め込みを制限しません。埋め込みに必要なオリジンを確認し、frame-ancestors の指定を検討してください。"),
-    POSSIBLE_DIRECTIVE_TYPO("CSPP007", PolicyFindingKind.REVIEW,
-        "Check whether the highlighted name is a misspelling of this directive.",
-        "ハイライトされた名前が、このディレクティブの入力ミスか確認してください。"),
-    POSSIBLE_UNQUOTED_SOURCE("CSPP008", PolicyFindingKind.REVIEW,
-        "Check the single quotes if you intended a CSP keyword, nonce, or hash. A bare source can be interpreted as a hostname.",
-        "CSPのキーワード、nonce、ハッシュを指定する場合は、シングルクォートで囲んでください。引用符のないソースはホスト名として解釈されることがあります。");
-
-    fun message(language: DiagnosticLanguage): String = language.text(english, japanese)
+    DUPLICATE("CSPP001", PolicyFindingKind.CONFIGURATION),
+    MIXED_NONE("CSPP002", PolicyFindingKind.CONFIGURATION),
+    UNSAFE_EVAL("CSPP003", PolicyFindingKind.REVIEW),
+    UNSAFE_INLINE("CSPP004", PolicyFindingKind.REVIEW),
+    MISSING_BASE_URI("CSPP005", PolicyFindingKind.REVIEW),
+    MISSING_FRAME_ANCESTORS("CSPP006", PolicyFindingKind.REVIEW),
+    POSSIBLE_DIRECTIVE_TYPO("CSPP007", PolicyFindingKind.REVIEW),
+    POSSIBLE_UNQUOTED_SOURCE("CSPP008", PolicyFindingKind.REVIEW)
 }
 
 internal data class PolicyFinding(
@@ -49,20 +28,7 @@ internal data class PolicyFinding(
     val directive: String,
     val range: IntRange? = null,
     val kind: PolicyFindingKind = rule.kind
-) {
-    fun message(language: DiagnosticLanguage): String {
-        val explanation = if (kind == PolicyFindingKind.UNKNOWN) language.text(
-            "Whether 'unsafe-inline' takes effect is unclear. Check the rendered nonce or hash source expression.",
-            "'unsafe-inline' が有効か判定できません。実際に配信されるnonceまたはhashのソース式を確認してください。"
-        ) else rule.message(language)
-        val category = when (kind) {
-            PolicyFindingKind.CONFIGURATION -> language.text("Configuration issue", "設定上の問題")
-            PolicyFindingKind.REVIEW -> language.text("Review", "要確認")
-            PolicyFindingKind.UNKNOWN -> language.text("Unknown", "判定不能")
-        }
-        return "${rule.id} [$category] $directive — $explanation"
-    }
-}
+)
 
 /** Review one configured header value, independently from any resource verdict. */
 internal object PolicyDiagnostics {

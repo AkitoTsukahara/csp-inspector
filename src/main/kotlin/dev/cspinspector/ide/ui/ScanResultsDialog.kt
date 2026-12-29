@@ -14,6 +14,8 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.util.ui.FormBuilder
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.adapter.i18n.summary
 import dev.cspinspector.adapter.report.CspScanReport
 import dev.cspinspector.adapter.report.ScanReportFormat
 import dev.cspinspector.application.scan.ScanResult
@@ -33,13 +35,13 @@ internal class ScanResultsDialog(
 ) : DialogWrapper(project, true, IdeModalityType.MODELESS) {
     private val language = result.language
     private val model = ScanResultsModel(result)
-    private val verdictFilter = ComboBox((listOf(language.text("All verdicts and statuses", "すべての判定・状態")) +
+    private val verdictFilter = ComboBox((listOf(language.message("scan.results.all.verdicts.and.statuses")) +
         model.verdicts).toTypedArray())
-    private val ruleFilter = ComboBox((listOf(language.text("All rules", "すべてのルール")) + result.byRule.keys).toTypedArray())
+    private val ruleFilter = ComboBox((listOf(language.message("scan.results.all.rules")) + result.byRule.keys).toTypedArray())
     private val table = ScanResultsTable(model, language, ::openSource)
 
     init {
-        title = language.text("CSP Inspector Results", "CSP Inspector の検査結果")
+        title = language.message("scan.results.csp.inspector.results")
         verdictFilter.addActionListener { updateFilters() }
         ruleFilter.addActionListener { updateFilters() }
         init()
@@ -50,19 +52,16 @@ internal class ScanResultsDialog(
     override fun createCenterPanel(): JComponent {
         val rules = result.byRule.entries.joinToString(" · ") { "${it.key} ${it.value}" }
         val filters = JPanel(FlowLayout(FlowLayout.LEADING, 8, 0)).apply {
-            add(JBLabel(language.text("Verdict", "判定")).apply { labelFor = verdictFilter })
+            add(JBLabel(language.message("scan.results.verdict")).apply { labelFor = verdictFilter })
             add(verdictFilter)
-            add(JBLabel(language.text("Rule", "ルール")).apply { labelFor = ruleFilter })
+            add(JBLabel(language.message("scan.results.rule")).apply { labelFor = ruleFilter })
             add(ruleFilter)
         }
         val summary = FormBuilder.createFormBuilder().addComponent(JBLabel(result.summary())).apply {
             if (rules.isNotEmpty()) addComponent(JBLabel(rules))
             if (result.hiddenUnknown > 0) {
                 val count = result.hiddenUnknown
-                addComponent(JBLabel(language.text(
-                    "$count hidden unknown findings · Set reportUnknown to true in the applicable settings to show each location.",
-                    "非表示の判定不能 $count 件 · 適用される設定で reportUnknown を true にすると個別の箇所を表示できます。"
-                )))
+                addComponent(JBLabel(language.message("scan.results.0.hidden.unknown.findings.set.reportunknown", count)))
             }
             addComponent(filters)
         }.panel
@@ -70,7 +69,7 @@ internal class ScanResultsDialog(
             isEditable = false
             lineWrap = true
             wrapStyleWord = true
-            accessibleContext.accessibleName = language.text("Selected diagnostic", "選択した診断")
+            accessibleContext.accessibleName = language.message("scan.results.selected.diagnostic")
         }
         table.selectionModel.addListSelectionListener {
             val row = table.selectedRow
@@ -86,19 +85,19 @@ internal class ScanResultsDialog(
     }
 
     override fun createActions(): Array<Action> {
-        val open = object : DialogWrapperAction(language.text("Open Source", "ソースを開く")) {
+        val open = object : DialogWrapperAction(language.message("scan.results.open.source")) {
             override fun doAction(event: ActionEvent?) = table.openSelectedSource()
         }.apply { isEnabled = false }
         table.selectionModel.addListSelectionListener { open.isEnabled = table.selectedRow >= 0 }
         val saveActions = ScanReportFormat.entries.map { format ->
-            object : DialogWrapperAction(language.text("Save ${format.name}…", "${format.name}を保存…")) {
+            object : DialogWrapperAction(language.message("scan.results.save.0", format.name)) {
                 override fun doAction(event: java.awt.event.ActionEvent?) = saveReport(format)
             }
         }
-        val compare = object : DialogWrapperAction(language.text("Compare with JSON…", "JSONと比較…")) {
+        val compare = object : DialogWrapperAction(language.message("scan.results.compare.with.json")) {
             override fun doAction(event: java.awt.event.ActionEvent?) = choosePreviousReport(project, root, result)
         }
-        setCancelButtonText(language.text("Close", "閉じる"))
+        setCancelButtonText(language.message("scan.results.close"))
         return (listOf(open, compare) + saveActions + cancelAction).toTypedArray()
     }
 
@@ -116,9 +115,9 @@ internal class ScanResultsDialog(
     }
 
     private fun saveReport(format: ScanReportFormat) {
-        val title = language.text("Save CSP Inspector Report", "CSP Inspector レポートを保存")
+        val title = language.message("scan.results.save.csp.inspector.report")
         val descriptor = FileSaverDescriptor(title,
-            language.text("Choose a ${format.name} file", "${format.name}ファイルを指定してください"), format.extension)
+            language.message("scan.results.choose.a.0.file", format.name), format.extension)
         val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
             .save(root, "csp-inspector-report.${format.extension}")?.file?.toPath() ?: return
         object : Task.Backgroundable(project, title, false) {
@@ -126,14 +125,14 @@ internal class ScanResultsDialog(
 
             override fun onSuccess() {
                 if (!project.isDisposed) Messages.showInfoMessage(project,
-                    language.text("${format.name} report saved.", "${format.name}レポートを保存しました。"), "CSP Inspector")
+                    language.message("scan.results.0.report.saved", format.name), "CSP Inspector")
             }
 
             override fun onThrowable(error: Throwable) {
                 if (project.isDisposed) return
                 val message = if (error is FileAlreadyExistsException)
-                    language.text("That file already exists. Choose a new name.", "既存ファイルがあります。別の名前を指定してください。")
-                else language.text("The ${format.name} report could not be saved.", "${format.name}レポートを保存できませんでした。")
+                    language.message("scan.results.that.file.already.exists.choose.a")
+                else language.message("scan.results.the.0.report.could.not.be", format.name)
                 Messages.showErrorDialog(project, message, "CSP Inspector")
             }
         }.queue()

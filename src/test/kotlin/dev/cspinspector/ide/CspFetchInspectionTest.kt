@@ -5,14 +5,14 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
+import dev.cspinspector.application.config.CONFIG_FILENAME
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFindingKind
-import dev.cspinspector.application.config.CONFIG_FILENAME
-import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.inspection.CspJavaScriptInspection
 import dev.cspinspector.ide.scan.CspScanRunner
 import dev.cspinspector.ide.settings.CspPreferences
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 import java.nio.file.Files
 import java.nio.file.Path
 
