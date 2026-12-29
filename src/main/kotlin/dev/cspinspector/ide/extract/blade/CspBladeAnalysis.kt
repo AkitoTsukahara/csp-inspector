@@ -20,5 +20,5 @@ internal class CspBladeAnalysis : CspSourceAnalyzer {
     }
 
     override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor =
-        html.visitor(file, blade = true, observe)
+        html.visitor(file, BladeTemplateSyntax, observe)
 }

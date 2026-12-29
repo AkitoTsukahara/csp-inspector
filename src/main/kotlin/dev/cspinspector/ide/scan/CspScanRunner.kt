@@ -1,5 +1,6 @@
 package dev.cspinspector.ide.scan
 
+import com.intellij.openapi.components.service
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressIndicator
@@ -25,7 +26,7 @@ import dev.cspinspector.application.finding.FindingPipeline
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.UnknownReason
-import dev.cspinspector.ide.config.CspConfigResolver
+import dev.cspinspector.ide.config.CspConfigRepository
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import java.nio.file.Path
@@ -90,7 +91,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                     ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
                 val document = PsiDocumentManager.getInstance(project).getLastCommittedDocument(psi)
                     ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
-                when (val check = CspConfigResolver.prepare(psi)) {
+                when (val check = project.service<CspConfigRepository>().prepare(psi)) {
                     is CspFileCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
                     is CspFileCheck.Invalid -> ScanFile(path,
                         if (check.problem == ConfigProblem.UNREADABLE) ScanFileStatus.FAILED else ScanFileStatus.INVALID_CONFIG,

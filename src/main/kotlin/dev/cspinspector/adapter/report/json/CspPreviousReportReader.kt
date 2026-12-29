@@ -7,14 +7,41 @@ import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
-import dev.cspinspector.adapter.report.CspStructuredReports
+import dev.cspinspector.adapter.report.REPORT_TOOL_NAME
+import dev.cspinspector.adapter.report.json.JsonReportSchema.COLUMN
+import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION
+import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION_MODIFIED_AT
+import dev.cspinspector.adapter.report.json.JsonReportSchema.COUNT
+import dev.cspinspector.adapter.report.json.JsonReportSchema.DIRECTIVE
+import dev.cspinspector.adapter.report.json.JsonReportSchema.EXTENSIONS
+import dev.cspinspector.adapter.report.json.JsonReportSchema.FILES
+import dev.cspinspector.adapter.report.json.JsonReportSchema.FINDINGS
+import dev.cspinspector.adapter.report.json.JsonReportSchema.FINGERPRINT
+import dev.cspinspector.adapter.report.json.JsonReportSchema.HIDDEN_UNKNOWN
+import dev.cspinspector.adapter.report.json.JsonReportSchema.JSON_SCHEMA_VERSION
+import dev.cspinspector.adapter.report.json.JsonReportSchema.LANGUAGE
+import dev.cspinspector.adapter.report.json.JsonReportSchema.LINE
+import dev.cspinspector.adapter.report.json.JsonReportSchema.MESSAGE
+import dev.cspinspector.adapter.report.json.JsonReportSchema.NAME
+import dev.cspinspector.adapter.report.json.JsonReportSchema.PATH
+import dev.cspinspector.adapter.report.json.JsonReportSchema.REPORT_UNKNOWN
+import dev.cspinspector.adapter.report.json.JsonReportSchema.RULE_ID
+import dev.cspinspector.adapter.report.json.JsonReportSchema.SCAN_CONDITIONS
+import dev.cspinspector.adapter.report.json.JsonReportSchema.SCAN_EXCLUSIONS
+import dev.cspinspector.adapter.report.json.JsonReportSchema.SCHEMA_VERSION
+import dev.cspinspector.adapter.report.json.JsonReportSchema.SCOPE
+import dev.cspinspector.adapter.report.json.JsonReportSchema.STARTED
+import dev.cspinspector.adapter.report.json.JsonReportSchema.STATUS
+import dev.cspinspector.adapter.report.json.JsonReportSchema.TOOL
+import dev.cspinspector.adapter.report.json.JsonReportSchema.VERDICT
+import dev.cspinspector.adapter.report.json.JsonReportSchema.VERSION
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import java.io.FilterReader
 import java.io.IOException
@@ -41,30 +68,30 @@ internal object CspPreviousReportReader {
             val input = JsonReader(cancellable).apply { strictness = Strictness.STRICT }
             val report = JsonParser.parseReader(input).objectValue()
             validate(input.peek() == JsonToken.END_DOCUMENT)
-            val tool = report.required("tool").objectValue()
-            validate(tool.text("name") == CspStructuredReports.TOOL_NAME)
-            if (report.integer("schemaVersion") != CspStructuredReports.JSON_SCHEMA_VERSION)
+            val tool = report.required(TOOL).objectValue()
+            validate(tool.text(NAME) == REPORT_TOOL_NAME)
+            if (report.integer(SCHEMA_VERSION) != JSON_SCHEMA_VERSION)
                 throw InvalidPreviousReport(unsupportedSchema = true)
-            val scope = report.text("scope").also { validate(it == "." || it.isRelativePath()) }
-            val extensions = report.required("extensions").arrayValue().map { it.stringValue() }.toSet()
+            val scope = report.text(SCOPE).also { validate(it == "." || it.isRelativePath()) }
+            val extensions = report.required(EXTENSIONS).arrayValue().map { it.stringValue() }.toSet()
             validate(extensions.isNotEmpty() && extensions.all(extension::matches))
-            val files = report.required("files").arrayValue().map {
+            val files = report.required(FILES).arrayValue().map {
                 checkCanceled()
                 readFile(it.objectValue(), checkCanceled)
             }
             validate(files.map { it.path }.toSet().size == files.size)
-            val exclusions = report.get("scanExclusions")?.objectValue()?.let {
-                val count = it.integer("count").also { value -> validate(value >= 0) }
-                val key = it.text("fingerprint").also { value -> validate(fingerprint.matches(value)) }
+            val exclusions = report.get(SCAN_EXCLUSIONS)?.objectValue()?.let {
+                val count = it.integer(COUNT).also { value -> validate(value >= 0) }
+                val key = it.text(FINGERPRINT).also { value -> validate(fingerprint.matches(value)) }
                 ScanExclusions(count, key)
             }
-            val language = when (report.text("language")) {
+            val language = when (report.text(LANGUAGE)) {
                 "en" -> DiagnosticLanguage.ENGLISH
                 "ja" -> DiagnosticLanguage.JAPANESE
                 else -> throw InvalidPreviousReport()
             }
-            return ScanResult(scope, extensions, tool.text("version"), language,
-                Instant.parse(report.text("started")), files, exclusions)
+            return ScanResult(scope, extensions, tool.text(VERSION), language,
+                Instant.parse(report.text(STARTED)), files, exclusions)
         } catch (_: JsonParseException) {
             throw InvalidPreviousReport()
         } catch (_: ArithmeticException) {
@@ -81,19 +108,19 @@ internal object CspPreviousReportReader {
     }
 
     private fun readFile(file: JsonObject, checkCanceled: () -> Unit): ScanFile {
-        val path = file.text("path").also { validate(it.isRelativePath()) }
-        val statusName = file.text("status")
+        val path = file.text(PATH).also { validate(it.isRelativePath()) }
+        val statusName = file.text(STATUS)
         val status = ScanFileStatus.entries.firstOrNull { it.reportName.equals(statusName, true) }
             ?: throw InvalidPreviousReport()
-        val configuration = file.get("configuration")?.stringValue()?.also { validate(it.isRelativePath()) }
-        val hidden = file.integer("hiddenUnknown").also { validate(it >= 0) }
-        val conditions = file.get("scanConditions")?.objectValue()?.let {
-            val modifiedAt = it.get("configurationModifiedAt")?.numberValue()?.longValueExact()
-            val reportUnknown = it.required("reportUnknown")
+        val configuration = file.get(CONFIGURATION)?.stringValue()?.also { validate(it.isRelativePath()) }
+        val hidden = file.integer(HIDDEN_UNKNOWN).also { validate(it >= 0) }
+        val conditions = file.get(SCAN_CONDITIONS)?.objectValue()?.let {
+            val modifiedAt = it.get(CONFIGURATION_MODIFIED_AT)?.numberValue()?.longValueExact()
+            val reportUnknown = it.required(REPORT_UNKNOWN)
             validate(reportUnknown.isJsonPrimitive && reportUnknown.asJsonPrimitive.isBoolean)
             ScanFileConditions(modifiedAt, reportUnknown.asBoolean)
         }
-        val findings = file.required("findings").arrayValue().map {
+        val findings = file.required(FINDINGS).arrayValue().map {
             checkCanceled()
             readFinding(it.objectValue())
         }
@@ -103,12 +130,12 @@ internal object CspPreviousReportReader {
     }
 
     private fun readFinding(finding: JsonObject): ScanFinding {
-        val rule = finding.text("ruleId").also { validate(ruleId.matches(it)) }
-        val line = finding.integer("line").also { validate(it > 0) }
-        val column = finding.integer("column").also { validate(it > 0) }
-        val verdict = finding.text("verdict")
+        val rule = finding.text(RULE_ID).also { validate(ruleId.matches(it)) }
+        val line = finding.integer(LINE).also { validate(it > 0) }
+        val column = finding.integer(COLUMN).also { validate(it > 0) }
+        val verdict = finding.text(VERDICT)
         val kind = FindingKind.entries.firstOrNull { it.name.equals(verdict, true) } ?: throw InvalidPreviousReport()
-        return ScanFinding(rule, line, column, kind, finding.get("directive")?.stringValue(), finding.text("message"))
+        return ScanFinding(rule, line, column, kind, finding.get(DIRECTIVE)?.stringValue(), finding.text(MESSAGE))
     }
 
     private fun JsonElement.objectValue() = if (isJsonObject) asJsonObject else throw InvalidPreviousReport()

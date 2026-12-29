@@ -1,7 +1,9 @@
 package dev.cspinspector.ide
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.components.service
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
@@ -13,6 +15,7 @@ import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
+import com.intellij.psi.PsiManager
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
@@ -24,6 +27,8 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.evaluation.UnknownReason
+import dev.cspinspector.ide.config.CspConfigRepository
+import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.config.affectsCspConfiguration
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.scan.CspScanRunner
@@ -141,7 +146,11 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         root.refresh(false, true)
         PsiTestUtil.addContentRoot(module, root)
 
-        assertEquals(setOf("html", "htm", "js", "ts"), CspSourceAnalysis.scanExtensions())
+        val expectedExtensions = buildSet {
+            addAll(listOf("html", "htm", "js", "ts"))
+            if (java.lang.Boolean.getBoolean("csp.fixture.blade")) add("blade.php")
+        }
+        assertEquals(expectedExtensions, CspSourceAnalysis.scanExtensions())
         val result = runScan(root, ScanOptions(root, CspSourceAnalysis.scanExtensions(), emptyList()))
         assertEquals(5, result.files.size)
         assertEquals(4, result.inspected)
@@ -213,6 +222,43 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         val inherited = runScan(root, options).files.single()
         assertEquals(CONFIG_FILENAME, inherited.configuration)
         assertEquals("CSP002", inherited.findings.single().rule)
+    }
+
+    fun testParsedConfigReuseRespectsMoveDeletionAndReplacement() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val allowing = """{"policy":"script-src-attr 'unsafe-inline'"}"""
+        val blocking = """{"policy":"default-src 'none'"}"""
+        val html = """<button onclick="test()">Action</button>"""
+        put(base, CONFIG_FILENAME, blocking)
+        put(base, "first/$CONFIG_FILENAME", allowing)
+        put(base, "first/a.html", html)
+        put(base, "second/b.html", html)
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+        val repository = project.service<CspConfigRepository>()
+        val config = requireNotNull(root.findFileByRelativePath("first/$CONFIG_FILENAME"))
+        ReadAction.run<RuntimeException> {
+            val source = requireNotNull(root.findFileByRelativePath("first/a.html"))
+            val psi = requireNotNull(PsiManager.getInstance(project).findFile(source))
+            assertSame((repository.prepare(psi) as CspFileCheck.Ready).config,
+                (repository.prepare(psi) as CspFileCheck.Ready).config)
+        }
+
+        fun check(firstFindings: Int, secondFindings: Int) {
+            val files = runScan(root, ScanOptions(root, setOf("html"), emptyList())).files.associateBy { it.path }
+            assertEquals(firstFindings, files.getValue("first/a.html").findings.size)
+            assertEquals(secondFindings, files.getValue("second/b.html").findings.size)
+        }
+
+        check(0, 1)
+        val second = requireNotNull(root.findChild("second"))
+        WriteAction.run<Exception> { config.move(this, second) }
+        check(1, 0)
+        WriteAction.run<Exception> { config.delete(this) }
+        check(1, 1)
+        WriteAction.run<Exception> { VfsUtil.saveText(second.createChildData(this, CONFIG_FILENAME), allowing) }
+        check(1, 0)
     }
 
     fun testRefreshEventsRecognizeConfigurationsEnteringAndLeavingTheProject() {
