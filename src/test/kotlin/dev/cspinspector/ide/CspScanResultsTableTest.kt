@@ -1,7 +1,14 @@
 package dev.cspinspector.ide
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import dev.cspinspector.application.scan.ScanFile
+import dev.cspinspector.application.scan.ScanFileStatus
+import dev.cspinspector.application.scan.ScanFinding
+import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.ide.ui.ScanResultsModel
+import dev.cspinspector.ide.ui.ScanResultsTable
 import java.awt.event.ActionEvent
 import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
@@ -57,7 +64,7 @@ class CspScanResultsTableTest : BasePlatformTestCase() {
     private fun result() = ScanResult(".", setOf("html"), "test", language, Instant.EPOCH, listOf(
         ScanFile("excluded.html", ScanFileStatus.EXCLUDED),
         ScanFile("clean.html", ScanFileStatus.POLICY),
-        ScanFile("a.html", ScanFileStatus.BASELINE,
+        ScanFile("a.html", ScanFileStatus.ADOPTION,
             findings = listOf(ScanFinding("CSP001", 6, 3, ScanFindingKind.ADOPTION, "script-src", "Adoption"))),
         ScanFile("z.html", ScanFileStatus.POLICY, hiddenUnknown = 2,
             findings = listOf(ScanFinding("CSP001", 9, 4, ScanFindingKind.BLOCKED, "script-src", "Blocked"))),

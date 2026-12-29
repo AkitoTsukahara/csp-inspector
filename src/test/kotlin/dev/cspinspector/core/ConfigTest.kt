@@ -12,11 +12,11 @@ class ConfigTest {
         assertTrue(config.isExcluded("sub/node_modules/x/a.html"))
         assertFalse(config.isExcluded("src/index.html"))
         assertTrue(config.reportUnknown)
-        assertFalse(config.baseline)
+        assertFalse(config.adoption)
     }
     @Test fun baselineHasNoAssumedOrigin() {
-        val config = InspectorConfig.baseline()
-        assertTrue(config.baseline)
+        val config = InspectorConfig.adoption()
+        assertTrue(config.adoption)
         assertNull(config.origin)
         assertFalse(config.reportUnknown)
     }

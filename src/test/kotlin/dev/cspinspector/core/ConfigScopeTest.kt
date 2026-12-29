@@ -1,8 +1,13 @@
 package dev.cspinspector.core
 
+import dev.cspinspector.application.config.ConfigScope
+import dev.cspinspector.domain.evaluation.InlineResource
+import dev.cspinspector.domain.evaluation.PolicyEvaluator
+import dev.cspinspector.domain.evaluation.ResourceKind
+import dev.cspinspector.domain.evaluation.Verdict
+import java.nio.file.Path
 import org.junit.Assert.*
 import org.junit.Test
-import java.nio.file.Path
 
 class ConfigScopeTest {
     private val root = Path.of("csp-test-project").toAbsolutePath().normalize()
@@ -80,7 +85,7 @@ class ConfigScopeTest {
             val config = InspectorConfig.parse(location.config)
             val decision = PolicyEvaluator(config.policy, config.origin).evaluateInline(script)
             assertEquals(Verdict.BLOCKED, decision.verdict)
-            assertFalse(config.baseline)
+            assertFalse(config.adoption)
         }
     }
 }

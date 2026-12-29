@@ -1,6 +1,6 @@
 <idea-plugin>
     <extensions defaultExtensionNs="dev.cspinspector">
-        <sourceAnalyzer language="JavaScript" implementationClass="dev.cspinspector.ide.CspJavaScriptAnalysis"/>
+        <sourceAnalyzer language="JavaScript" implementationClass="dev.cspinspector.ide.extract.javascript.CspJavaScriptAnalysis"/>
     </extensions>
     <extensions defaultExtensionNs="com.intellij">
         <localInspection language="JavaScript"
@@ -10,6 +10,6 @@
                          groupName="Security"
                          enabledByDefault="true"
                          level="WARNING"
-                         implementationClass="dev.cspinspector.ide.CspJavaScriptInspection"/>
+                         implementationClass="dev.cspinspector.ide.inspection.CspJavaScriptInspection"/>
     </extensions>
 </idea-plugin>

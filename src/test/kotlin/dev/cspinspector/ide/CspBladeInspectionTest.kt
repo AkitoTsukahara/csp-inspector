@@ -9,9 +9,20 @@ import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
+import dev.cspinspector.adapter.report.CspScanReport
+import dev.cspinspector.adapter.report.ScanReportFormat
+import dev.cspinspector.adapter.report.json.CspPreviousReportReader
+import dev.cspinspector.application.scan.ScanFileStatus
+import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.core.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.DiagnosticLanguagePreference
+import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.inspection.CspHtmlInspection
+import dev.cspinspector.ide.inspection.CspJavaScriptInspection
+import dev.cspinspector.ide.scan.CspScanRunner
+import dev.cspinspector.ide.scan.ScanOptions
+import dev.cspinspector.ide.settings.CspPreferences
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
@@ -34,7 +45,7 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
 
         val extensions = CspSourceAnalysis.scanExtensions()
         val indicator = EmptyProgressIndicator()
-        val scan = CspScan(project, root, DiagnosticLanguage.ENGLISH)
+        val scan = CspScanRunner(project, root, DiagnosticLanguage.ENGLISH)
         val result = PlatformTestUtil.waitForFuture(ApplicationManager.getApplication().executeOnPooledThread(Callable {
             ProgressManager.getInstance().runProcess(
                 Computable { scan.run(ScanOptions(root, extensions, emptyList()), "fixture", indicator) }, indicator)
@@ -95,7 +106,7 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
             CspScanReport.save(output, result, format)
             val exported = Files.readString(output)
             if (format == ScanReportFormat.JSON) {
-                val baseline = CspScanBaseline.read(exported.reader())
+                val baseline = CspPreviousReportReader.read(exported.reader())
                 assertEquals(result.extensions, baseline.extensions)
                 assertEquals(result.files.map { it.path }, baseline.files.map { it.path })
             }

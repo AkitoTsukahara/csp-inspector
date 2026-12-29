@@ -2,8 +2,13 @@ package dev.cspinspector.ide
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import dev.cspinspector.application.scan.ScanFileStatus
+import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.DiagnosticLanguagePreference
+import dev.cspinspector.ide.inspection.CspJavaScriptInspection
+import dev.cspinspector.ide.scan.CspScanRunner
+import dev.cspinspector.ide.settings.CspPreferences
 
 class CspJavaScriptInspectionTest : BasePlatformTestCase() {
     override fun setUp() {
@@ -53,8 +58,8 @@ class CspJavaScriptInspectionTest : BasePlatformTestCase() {
         try {
             CspPreferences.write(CspPreferences(DiagnosticLanguagePreference.ENGLISH))
             val file = myFixture.configureByText(name, text)
-            val scan = CspScan.scanFile(project, file.virtualFile, name, DiagnosticLanguage.ENGLISH)
-            assertEquals(ScanFileStatus.BASELINE, scan.status)
+            val scan = CspScanRunner.scanFile(project, file.virtualFile, name, DiagnosticLanguage.ENGLISH)
+            assertEquals(ScanFileStatus.ADOPTION, scan.status)
             assertEquals(rules, scan.findings.map { it.rule })
             assertEquals(unknown, scan.hiddenUnknown)
             assertTrue(scan.findings.all { it.kind == ScanFindingKind.ADOPTION && it.directive == "script-src" })

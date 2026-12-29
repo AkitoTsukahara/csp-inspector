@@ -5,9 +5,14 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
+import dev.cspinspector.application.scan.ScanFileStatus
+import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.core.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.DiagnosticLanguagePreference
+import dev.cspinspector.ide.inspection.CspJavaScriptInspection
+import dev.cspinspector.ide.scan.CspScanRunner
+import dev.cspinspector.ide.settings.CspPreferences
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -61,7 +66,7 @@ class CspFetchInspectionTest : HeavyPlatformTestCase() {
             CspPreferences.write(CspPreferences(DiagnosticLanguagePreference.ENGLISH))
             fixture.enableInspections(CspJavaScriptInspection())
             fixture.configureFromExistingVirtualFile(file)
-            val scan = CspScan.scanFile(project, file, name, DiagnosticLanguage.ENGLISH)
+            val scan = CspScanRunner.scanFile(project, file, name, DiagnosticLanguage.ENGLISH)
             assertEquals(ScanFileStatus.POLICY, scan.status)
             assertEquals(expected, scan.findings.map { it.line to it.kind })
             assertEquals(hiddenUnknown, scan.hiddenUnknown)

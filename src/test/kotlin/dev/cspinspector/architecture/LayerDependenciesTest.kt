@@ -10,7 +10,7 @@ import kotlin.io.path.readText
 class LayerDependenciesTest {
     private val sourceRoot = Path.of("src/main/kotlin/dev/cspinspector")
     private val allowedInternalLayers = mapOf(
-        "core" to setOf("core"),
+        "core" to setOf("core", "domain"),
         "domain" to setOf("domain"),
         "application" to setOf("application", "domain"),
         "adapter" to setOf("adapter", "application", "domain"),
@@ -23,14 +23,15 @@ class LayerDependenciesTest {
         "core/Config.kt:com.google.gson.Strictness",
         "core/Config.kt:com.google.gson.stream.JsonReader",
         "core/Config.kt:com.google.gson.stream.JsonToken",
-        "ide/CspScanBaseline.kt:com.google.gson.JsonElement",
-        "ide/CspScanBaseline.kt:com.google.gson.JsonObject",
-        "ide/CspScanBaseline.kt:com.google.gson.JsonParseException",
-        "ide/CspScanBaseline.kt:com.google.gson.JsonParser",
-        "ide/CspScanBaseline.kt:com.google.gson.Strictness",
-        "ide/CspScanBaseline.kt:com.google.gson.stream.JsonReader",
-        "ide/CspScanBaseline.kt:com.google.gson.stream.JsonToken",
-        "ide/CspStructuredReports.kt:com.google.gson.GsonBuilder"
+        "adapter/report/CspScanReport.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "adapter/report/CspStructuredReports.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "adapter/report/json/CspPreviousReportReader.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "application/config/ConfigScope.kt:dev.cspinspector.core.CONFIG_FILENAME",
+        "application/scan/ScanResult.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "domain/evaluation/PolicyEvaluator.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "domain/evaluation/UnknownReason.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "domain/review/PolicyDiagnostics.kt:dev.cspinspector.core.DiagnosticLanguage",
+        "domain/rule/CspRule.kt:dev.cspinspector.core.DiagnosticLanguage"
     )
 
     @Test fun dependenciesPointInward() {

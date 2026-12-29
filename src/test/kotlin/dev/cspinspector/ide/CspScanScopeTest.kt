@@ -7,8 +7,8 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VfsUtil
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
@@ -16,9 +16,18 @@ import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
+import dev.cspinspector.adapter.report.CspScanReport
+import dev.cspinspector.adapter.report.ScanReportFormat
+import dev.cspinspector.application.scan.ScanFileStatus
+import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.core.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.UnknownReason
+import dev.cspinspector.domain.evaluation.UnknownReason
+import dev.cspinspector.ide.config.affectsCspConfiguration
+import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.scan.CspScanRunner
+import dev.cspinspector.ide.scan.ScanOptions
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
@@ -275,7 +284,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             try {
                 ProgressManager.getInstance().runProcess(Computable {
                     canceled.cancel()
-                    CspScan(project, root, DiagnosticLanguage.ENGLISH).run(
+                    CspScanRunner(project, root, DiagnosticLanguage.ENGLISH).run(
                         ScanOptions(root, setOf("html"), emptyList()), "test", canceled)
                 }, canceled)
                 false
@@ -294,7 +303,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
     private fun scan(root: VirtualFile, options: ScanOptions, indicator: EmptyProgressIndicator,
                      language: DiagnosticLanguage = DiagnosticLanguage.ENGLISH): ScanResult =
         ProgressManager.getInstance().runProcess(Computable {
-            CspScan(project, root, language).run(options, "test", indicator)
+            CspScanRunner(project, root, language).run(options, "test", indicator)
         }, indicator)
 
     private fun put(base: Path, path: String, contents: String) {
