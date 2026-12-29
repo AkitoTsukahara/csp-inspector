@@ -144,7 +144,11 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         root.refresh(false, true)
         PsiTestUtil.addContentRoot(module, root)
 
-        assertEquals(setOf("html", "htm", "js", "ts"), CspSourceAnalysis.scanExtensions())
+        val expectedExtensions = buildSet {
+            addAll(listOf("html", "htm", "js", "ts"))
+            if (java.lang.Boolean.getBoolean("csp.fixture.blade")) add("blade.php")
+        }
+        assertEquals(expectedExtensions, CspSourceAnalysis.scanExtensions())
         val result = runScan(root, ScanOptions(root, CspSourceAnalysis.scanExtensions(), emptyList()))
         assertEquals(5, result.files.size)
         assertEquals(4, result.inspected)
