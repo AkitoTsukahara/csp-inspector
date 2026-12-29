@@ -2,13 +2,13 @@ package dev.cspinspector.ide
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFindingKind
-import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.inspection.CspJavaScriptInspection
 import dev.cspinspector.ide.scan.CspScanRunner
 import dev.cspinspector.ide.settings.CspPreferences
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 
 class CspJavaScriptInspectionTest : BasePlatformTestCase() {
     override fun setUp() {

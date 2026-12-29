@@ -1,12 +1,13 @@
 package dev.cspinspector.ide
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import dev.cspinspector.adapter.i18n.label
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.ide.ui.ScanResultsModel
 import dev.cspinspector.ide.ui.ScanResultsTable
 import java.awt.event.ActionEvent

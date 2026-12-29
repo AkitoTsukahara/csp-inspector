@@ -1,11 +1,14 @@
 package dev.cspinspector.ide.ui
 
+import dev.cspinspector.adapter.i18n.hiddenUnknownSummary
+import dev.cspinspector.adapter.i18n.label
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import javax.swing.RowFilter
 import javax.swing.table.AbstractTableModel
 
@@ -36,12 +39,11 @@ internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
         }
     }.sortedBy { it.priority }
     val verdicts = rows.map { it.verdict(language) }.distinct()
-    private val columns = listOf("File" to "ファイル", "Line" to "行", "Verdict" to "判定",
-        "Config" to "設定", "Directive" to "ディレクティブ", "Diagnostic" to "診断")
+    private val columns = listOf("column.file", "column.line", "column.verdict", "column.config", "column.directive", "column.diagnostic")
 
     override fun getColumnCount() = columns.size
     override fun getRowCount() = rows.size
-    override fun getColumnName(column: Int) = columns[column].let { (english, japanese) -> language.text(english, japanese) }
+    override fun getColumnName(column: Int) = language.message(columns[column])
     override fun getColumnClass(columnIndex: Int): Class<*> = if (columnIndex == 1) Int::class.javaObjectType else String::class.java
 
     override fun getValueAt(rowIndex: Int, columnIndex: Int): Any? {

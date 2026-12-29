@@ -1,34 +1,23 @@
 package dev.cspinspector.architecture
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
 import kotlin.io.path.readText
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class LayerDependenciesTest {
     private val sourceRoot = Path.of("src/main/kotlin/dev/cspinspector")
     private val allowedInternalLayers = mapOf(
-        "core" to setOf("core", "domain"),
         "domain" to setOf("domain"),
         "application" to setOf("application", "domain"),
         "adapter" to setOf("adapter", "application", "domain"),
-        "ide" to setOf("ide", "adapter", "application", "domain", "core")
+        "ide" to setOf("ide", "adapter", "application", "domain")
     )
     private val imports = Regex("""^import\s+([\w.*]+)""", RegexOption.MULTILINE)
-    private val migrationExceptions = setOf(
-        "adapter/config/GsonConfigParser.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "adapter/report/CspScanReport.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "adapter/report/CspStructuredReports.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "adapter/report/json/CspPreviousReportReader.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "application/config/ConfigProblem.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "application/scan/ScanResult.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "domain/evaluation/PolicyEvaluator.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "domain/evaluation/UnknownReason.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "domain/review/PolicyDiagnostics.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "domain/rule/CspRule.kt:dev.cspinspector.core.DiagnosticLanguage"
-    )
+    private val migrationExceptions = emptySet<String>()
 
     @Test fun dependenciesPointInward() {
         val violations = Files.walk(sourceRoot).use { files ->

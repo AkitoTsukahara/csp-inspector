@@ -3,6 +3,7 @@ package dev.cspinspector.application.compare
 import dev.cspinspector.adapter.report.CspStructuredReports
 import dev.cspinspector.adapter.report.json.CspPreviousReportReader
 import dev.cspinspector.adapter.report.json.InvalidPreviousReport
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
@@ -10,7 +11,6 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import java.io.StringReader
 import java.io.StringWriter
 import java.time.Instant

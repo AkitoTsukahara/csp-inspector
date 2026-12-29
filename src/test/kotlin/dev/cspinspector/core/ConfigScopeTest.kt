@@ -1,10 +1,10 @@
 package dev.cspinspector.core
 
-import dev.cspinspector.application.config.CONFIG_FILENAME
-import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.adapter.config.ConfigValidationException
 import dev.cspinspector.adapter.config.GsonConfigParser
+import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.config.ConfigScope
+import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.domain.evaluation.InlineResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
 import dev.cspinspector.domain.evaluation.ResourceKind

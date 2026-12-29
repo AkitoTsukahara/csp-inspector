@@ -1,7 +1,12 @@
 package dev.cspinspector.adapter.report
 
+import dev.cspinspector.adapter.i18n.guidance
+import dev.cspinspector.adapter.i18n.hiddenUnknownSummary
+import dev.cspinspector.adapter.i18n.label
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.adapter.i18n.summary
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.DiagnosticLanguage
 import java.io.Writer
 import java.nio.file.Files
 import java.nio.file.Path
@@ -26,10 +31,9 @@ internal object CspScanReport {
     private fun renderHtml(writer: Writer, result: ScanResult) {
         val language = result.language
         val locale = if (language == DiagnosticLanguage.JAPANESE) "ja" else "en"
-        fun label(en: String, ja: String) = escape(language.text(en, ja))
-        val title = label("CSP Inspector report", "CSP Inspector レポート")
-        val completion = if (result.failed == 0) label("Completed", "完了")
-            else label("Completed with inspection errors", "検査エラーあり")
+                val title = escape(language.message("report.html.csp.inspector.report"))
+        val completion = if (result.failed == 0) escape(language.message("report.html.completed"))
+            else escape(language.message("report.html.completed.with.inspection.errors"))
         writer.write("""
             <!doctype html>
             <html lang="$locale">
@@ -53,15 +57,15 @@ internal object CspScanReport {
             <h1>$title</h1>
             <p>$completion · ${escape(result.summary())}</p>
             <dl>
-            <dt>${label("Started (UTC)", "開始日時（UTC）")}</dt><dd>${escape(result.started.toString())}</dd>
-            <dt>${label("Plugin version", "プラグイン版")}</dt><dd>${escape(result.version)}</dd>
-            <dt>${label("Scope", "範囲")}</dt><dd><code>${escape(result.scope)}</code></dd>
-            <dt>${label("Extensions", "拡張子")}</dt><dd>${escape(result.extensions.sorted().joinToString(", "))}</dd>
+            <dt>${escape(language.message("report.html.started.utc"))}</dt><dd>${escape(result.started.toString())}</dd>
+            <dt>${escape(language.message("report.html.plugin.version"))}</dt><dd>${escape(result.version)}</dd>
+            <dt>${escape(language.message("report.html.scope"))}</dt><dd><code>${escape(result.scope)}</code></dd>
+            <dt>${escape(language.message("report.html.extensions"))}</dt><dd>${escape(result.extensions.sorted().joinToString(", "))}</dd>
             </dl>
-            <p>${label("Static CSP analysis. Zero findings do not guarantee safety.", "CSPの静的検査結果です。指摘0件でも安全性は保証されません。")}</p>
+            <p>${escape(language.message("report.html.static.csp.analysis.zero.findings.do"))}</p>
         """.trimIndent())
         if (result.hiddenUnknown > 0) {
-            writer.write("<h2>${label("Hidden unknown findings", "非表示の判定不能")} · ${result.hiddenUnknown}</h2>")
+            writer.write("<h2>${escape(language.message("report.html.hidden.unknown.findings"))} · ${result.hiddenUnknown}</h2>")
             if (result.hiddenUnknownReasons.isNotEmpty()) {
                 writer.write("<ul>")
                 for ((reason, count) in result.hiddenUnknownReasons.toSortedMap()) {
@@ -69,19 +73,16 @@ internal object CspScanReport {
                 }
                 writer.write("</ul>")
             }
-            writer.write("<p>${label(
-                "Set reportUnknown to true in the applicable settings to show each location.",
-                "適用される設定で reportUnknown を true にすると個別の箇所を表示できます。"
-            )}</p>")
+            writer.write("<p>${escape(language.message("report.html.set.reportunknown.to.true.in.the"))}</p>")
         }
-        writer.write("<h2>${label("Findings by rule", "ルール別の指摘件数")}</h2>")
-        if (result.byRule.isEmpty()) writer.write("<p>${label("No findings", "指摘なし")}</p>")
+        writer.write("<h2>${escape(language.message("report.html.findings.by.rule"))}</h2>")
+        if (result.byRule.isEmpty()) writer.write("<p>${escape(language.message("report.html.no.findings"))}</p>")
         else {
             writer.write("<ul>")
             for ((rule, count) in result.byRule) writer.write("<li>${escape(rule)} · $count</li>")
             writer.write("</ul>")
         }
-        writer.write("<h2>${label("Files", "ファイル別の結果")}</h2>")
+        writer.write("<h2>${escape(language.message("report.html.files"))}</h2>")
         for (file in result.files) {
             val status = escape(file.status.label(language))
             val config = file.configuration?.let { " · <code>${escape(it)}</code>" }.orEmpty()
@@ -89,9 +90,9 @@ internal object CspScanReport {
             file.error?.let { writer.write("<p>${escape(it)}</p>") }
             file.hiddenUnknownSummary(language)?.let { writer.write("<p>${escape(it)}</p>") }
             if (file.findings.isNotEmpty()) {
-                writer.write("<table><thead><tr><th>${label("Rule", "ルール")}</th><th>${label("Line:column", "行:列")}</th>" +
-                    "<th>${label("Verdict", "判定")}</th><th>${label("Directive", "ディレクティブ")}</th>" +
-                    "<th>${label("Message", "診断")}</th></tr></thead><tbody>")
+                writer.write("<table><thead><tr><th>${escape(language.message("report.html.rule"))}</th><th>${escape(language.message("report.html.line.column"))}</th>" +
+                    "<th>${escape(language.message("report.html.verdict"))}</th><th>${escape(language.message("report.html.directive"))}</th>" +
+                    "<th>${escape(language.message("report.html.message"))}</th></tr></thead><tbody>")
                 for (finding in file.findings) {
                     writer.write("<tr><td>${escape(finding.rule)}</td><td>${finding.line}:${finding.column}</td>" +
                         "<td>${escape(finding.kind.label(language))}</td><td>${escape(finding.directive.orEmpty())}</td>" +

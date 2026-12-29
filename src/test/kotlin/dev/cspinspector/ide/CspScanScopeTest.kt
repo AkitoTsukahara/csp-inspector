@@ -18,11 +18,11 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import dev.cspinspector.adapter.report.CspScanReport
 import dev.cspinspector.adapter.report.ScanReportFormat
+import dev.cspinspector.application.config.CONFIG_FILENAME
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.application.config.CONFIG_FILENAME
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.ide.config.affectsCspConfiguration
 import dev.cspinspector.ide.extract.CspSourceAnalysis
@@ -108,8 +108,8 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             assertEquals(result.hiddenUnknownReasons, hidden.hiddenUnknownReasons)
             val visible = result.files.single { it.path == "visible/index.html" }
             assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.UNKNOWN), visible.findings.map { it.kind })
-            val originGuidance = language.text("set origin in csp-inspector.json", "origin に指定")
-            val dynamicGuidance = language.text("Network panel", "ネットワークパネル")
+            val originGuidance = (if (language == DiagnosticLanguage.JAPANESE) "origin に指定" else "set origin in csp-inspector.json")
+            val dynamicGuidance = (if (language == DiagnosticLanguage.JAPANESE) "ネットワークパネル" else "Network panel")
             assertTrue(visible.findings[0].message.contains(originGuidance))
             assertTrue(visible.findings[1].message.contains(dynamicGuidance))
             for (format in ScanReportFormat.entries) {

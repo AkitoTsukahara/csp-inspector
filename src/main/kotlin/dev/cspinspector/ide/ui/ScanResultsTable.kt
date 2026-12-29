@@ -1,7 +1,8 @@
 package dev.cspinspector.ide.ui
 
 import com.intellij.ui.table.JBTable
-import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import java.awt.event.ActionEvent
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
@@ -25,7 +26,7 @@ internal class ScanResultsTable(
         rowSorter = sorter
         autoResizeMode = JTable.AUTO_RESIZE_OFF
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
-        emptyText.text = language.text("No rows match the filters.", "条件に一致する結果はありません。")
+        emptyText.text = language.message("scan.table.no.rows.match.the.filters")
         setDefaultRenderer(Any::class.java, DefaultTableCellRenderer().also { it.putClientProperty("html.disable", true) })
         listOf(205, 65, 155, 160, 110, 400).forEachIndexed { index, width -> columnModel.getColumn(index).preferredWidth = width }
         inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "openCspSource")

@@ -5,10 +5,11 @@ import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.application.config.InspectorConfig
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.port.ConfigParser
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.domain.policy.Policy
 import java.io.StringReader
 import java.net.URI

@@ -5,9 +5,9 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.cspinspector.application.config.CONFIG_FILENAME
-import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.inspection.CspPolicyInspection
 import dev.cspinspector.ide.settings.CspPreferences
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 
 class CspPolicyInspectionTest : BasePlatformTestCase() {
     fun testWarningsAnchorToDecodedDirectiveNames() = withLanguage(DiagnosticLanguagePreference.ENGLISH) {

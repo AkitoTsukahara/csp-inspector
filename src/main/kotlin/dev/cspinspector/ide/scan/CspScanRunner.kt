@@ -1,6 +1,5 @@
 package dev.cspinspector.ide.scan
 
-import dev.cspinspector.application.scan.scanExtension
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressIndicator
@@ -13,16 +12,18 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiRecursiveElementWalkingVisitor
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.adapter.i18n.renderSourceDiagnostic
+import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.application.config.InspectorConfig
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.application.config.ConfigProblem
-import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.application.config.InspectorConfig
-import dev.cspinspector.core.presentDiagnostic
+import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.ide.config.CspConfigResolver
@@ -35,13 +36,13 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
     fun run(options: ScanOptions, version: String, indicator: ProgressIndicator): ScanResult {
         val started = Instant.now()
         indicator.isIndeterminate = true
-        indicator.text = language.text("Collecting files", "ファイルを収集中")
+        indicator.text = language.message("scan.progress.collecting.files")
         val candidates = read { collect(options) }
         indicator.isIndeterminate = false
         val files = candidates.mapIndexed { index, (file, path) ->
             indicator.checkCanceled()
             indicator.fraction = index.toDouble() / candidates.size
-            indicator.text = language.text("Inspecting $path", "$path を検査中")
+            indicator.text = language.message("scan.progress.inspecting.0", path)
             val relative = Path.of(path)
             if (InspectorConfig.isDefaultExcluded(relative) || options.excludes.any { it.matches(relative) })
                 ScanFile(path, ScanFileStatus.EXCLUDED)
@@ -84,7 +85,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
 
     companion object {
         fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
-            val failure = language.text("Could not inspect this file.", "このファイルを検査できませんでした。")
+            val failure = language.message("scan.progress.could.not.inspect.this.file")
             return try {
                 val (psi, analyzer) = PsiManager.getInstance(project).findFile(file)?.let(CspSourceAnalysis::target)
                     ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
@@ -101,8 +102,8 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                         val hiddenUnknownReasons = mutableMapOf<UnknownReason, Int>()
                         val visitor = analyzer.visitor(psi, check.config) { finding ->
                             val verdict = finding.decision.verdict
-                            val presentation = presentDiagnostic(finding.rule, finding.decision, check.config.adoption,
-                                check.config.reportUnknown, language, emphasizeAdoption = false)
+                            val presentation = renderSourceDiagnostic(finding.rule, finding.decision, check.config.adoption,
+                                check.config.reportUnknown, language)
                             if (presentation == null) {
                                 if (verdict == Verdict.UNKNOWN) {
                                     hiddenUnknown++
@@ -118,7 +119,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                             val offset = finding.element.textRange.startOffset + (finding.range?.startOffset ?: 0)
                             val line = document.getLineNumber(offset)
                             findings.add(ScanFinding(finding.rule.id, line + 1, offset - document.getLineStartOffset(line) + 1,
-                                kind, finding.decision.directive, presentation.message))
+                                kind, finding.decision.directive, presentation))
                         }
                         psi.accept(object : PsiRecursiveElementWalkingVisitor() {
                             override fun visitElement(element: PsiElement) {

@@ -1,17 +1,18 @@
 package dev.cspinspector.ide.config
 
-import dev.cspinspector.adapter.config.GsonConfigParser
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiFile
-import dev.cspinspector.application.config.ConfigScope
+import dev.cspinspector.adapter.config.ConfigValidationException
+import dev.cspinspector.adapter.config.GsonConfigParser
+import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.config.ConfigProblem
-import dev.cspinspector.adapter.config.ConfigValidationException
-import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.application.config.ConfigScope
 import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.application.config.MAX_CONFIG_BYTES
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -19,7 +20,7 @@ internal sealed interface CspFileCheck {
     data class Excluded(val path: String? = null) : CspFileCheck
     data class Invalid(val path: String, val problem: ConfigProblem, val field: String? = null) : CspFileCheck {
         fun message(language: DiagnosticLanguage): String =
-            language.text("CSP Inspector: invalid $CONFIG_FILENAME; ", "CSP Inspector: $CONFIG_FILENAME が無効です。") +
+            language.message("config.file.csp.inspector.invalid.0", CONFIG_FILENAME) +
                 problem.message(language, field)
     }
     data class Ready(val config: InspectorConfig, val path: String?, val modifiedAt: Long? = null) : CspFileCheck

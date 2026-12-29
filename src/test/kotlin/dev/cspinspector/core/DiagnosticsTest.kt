@@ -1,8 +1,10 @@
 package dev.cspinspector.core
 
 import dev.cspinspector.adapter.config.ConfigValidationException
-import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.adapter.config.GsonConfigParser
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
@@ -11,6 +13,9 @@ import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.policy.Policy
 import dev.cspinspector.domain.rule.CspRule
+import dev.cspinspector.ide.inspection.DiagnosticEmphasis
+import dev.cspinspector.ide.inspection.presentDiagnostic
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 import java.net.URI
 import java.util.Locale
 import org.junit.Assert.*
@@ -65,8 +70,8 @@ class DiagnosticsTest {
         assertEquals(Verdict.ALLOWED, PolicyEvaluator(policy, URI("https://example.test")).evaluateExternal(relative).verdict)
         for (language in DiagnosticLanguage.entries) {
             val message = presentDiagnostic(CspRule.EXTERNAL_SCRIPT, decision, false, true, language, false)!!.message
-            assertTrue(message.contains(language.text("Document origin is missing", "文書のオリジンが未設定")))
-            assertTrue(message.contains(language.text("set origin in csp-inspector.json", "origin に指定")))
+            assertTrue(message.contains((if (language == DiagnosticLanguage.JAPANESE) "文書のオリジンが未設定" else "Document origin is missing")))
+            assertTrue(message.contains((if (language == DiagnosticLanguage.JAPANESE) "origin に指定" else "set origin in csp-inspector.json")))
             assertFalse(message.contains("private.js"))
             assertFalse(message.contains("token=hidden"))
         }

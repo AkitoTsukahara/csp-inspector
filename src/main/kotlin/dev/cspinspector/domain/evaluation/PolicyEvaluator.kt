@@ -1,6 +1,5 @@
 package dev.cspinspector.domain.evaluation
 
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.domain.policy.Directive
 import dev.cspinspector.domain.policy.Policy
 import dev.cspinspector.domain.policy.has
@@ -27,7 +26,7 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
 
     private fun result(d: Directive?, v: Verdict, reason: String) = Decision(v, d?.name, reason)
     private fun unknown(d: Directive, reason: UnknownReason) =
-        Decision(Verdict.UNKNOWN, d.name, reason.label(DiagnosticLanguage.ENGLISH), reason)
+        Decision(Verdict.UNKNOWN, d.name, reason.name, reason)
     private fun unrestricted() = result(null, Verdict.ALLOWED, "No applicable fetch directive")
     private fun Directive.nonces() = sources.mapNotNull { nonceSourcePattern.matchEntire(it)?.groupValues?.get(1) }
     private fun Directive.hashes() = sources.mapNotNull { hashSourcePattern.matchEntire(it) }

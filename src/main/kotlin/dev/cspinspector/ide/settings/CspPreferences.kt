@@ -9,7 +9,9 @@ import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
-import dev.cspinspector.core.DiagnosticLanguagePreference
+import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 import javax.swing.JComponent
 
 data class CspPreferences(
@@ -51,15 +53,15 @@ class CspPreferencesConfigurable : Configurable {
             selectedItem = current.languagePreference
         }
         val emphasisSelector = JBCheckBox(
-            "Emphasize adoption candidates / CSP導入候補を強調する",
+            DiagnosticLanguage.ENGLISH.message("settings.emphasis.label"),
             current.emphasizeAdoption
         )
         language = languageSelector
         emphasizeAdoption = emphasisSelector
         return FormBuilder.createFormBuilder()
-            .addLabeledComponent(JBLabel("Language / 言語:"), languageSelector)
+            .addLabeledComponent(JBLabel(DiagnosticLanguage.ENGLISH.message("settings.language.label")), languageSelector)
             .addComponent(emphasisSelector)
-            .addTooltip("Uses normal warning highlighting for adoption candidates; does not change CSP verdicts. / 判定自体は変更しません。")
+            .addTooltip(DiagnosticLanguage.ENGLISH.message("settings.emphasis.help"))
             .addComponentFillVertically(javax.swing.JPanel(), 0)
             .panel
     }

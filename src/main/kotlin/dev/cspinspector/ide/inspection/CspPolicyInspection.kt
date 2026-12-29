@@ -1,6 +1,5 @@
 package dev.cspinspector.ide.inspection
 
-import dev.cspinspector.adapter.config.GsonConfigParser
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
@@ -15,11 +14,13 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
+import dev.cspinspector.adapter.config.ConfigValidationException
+import dev.cspinspector.adapter.config.GsonConfigParser
+import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.config.ConfigProblem
-import dev.cspinspector.adapter.config.ConfigValidationException
-import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.application.config.MAX_CONFIG_BYTES
+import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.domain.review.PolicyDiagnostics
 import dev.cspinspector.domain.review.PolicyFindingKind
 import dev.cspinspector.ide.settings.CspPreferences
@@ -109,6 +110,6 @@ class CspPolicyInspection : LocalInspectionTool() {
 
     override fun getStaticDescription(): String? =
         if (CspPreferences.read().diagnosticLanguage() == DiagnosticLanguage.JAPANESE)
-            "<html><body><code>csp-inspector.json</code> の設定エラーと、CSPの見直し箇所を表示します。</body></html>"
+            DiagnosticLanguage.JAPANESE.message("inspection.description.policy")
         else super.getStaticDescription()
 }
