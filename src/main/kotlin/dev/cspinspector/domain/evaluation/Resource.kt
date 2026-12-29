@@ -19,7 +19,10 @@ enum class ResourceKind(val fallback: List<String>) {
         get() = this == SCRIPT_ELEMENT || this == SCRIPT_ATTRIBUTE || this == JAVASCRIPT_URL || this == EVAL
 }
 
-data class Decision(val verdict: Verdict, val directive: String?, val reason: String, val unknownReason: UnknownReason? = null)
+data class Decision(val verdict: Verdict, val directive: String?, val reason: ReasonCode) {
+    val unknownReason: UnknownReason?
+        get() = reason as? UnknownReason
+}
 
 sealed interface CspResource
 

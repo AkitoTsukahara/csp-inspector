@@ -6,6 +6,7 @@ import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.Decision
+import dev.cspinspector.domain.evaluation.EvaluationReason
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
 import dev.cspinspector.domain.evaluation.ResourceKind
@@ -22,8 +23,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DiagnosticsTest {
-    private val blocked = Decision(Verdict.BLOCKED, "script-src", "blocked")
-    private val unknown = Decision(Verdict.UNKNOWN, "script-src", "unknown")
+    private val blocked = Decision(Verdict.BLOCKED, "script-src", EvaluationReason.INLINE_BLOCKED)
+    private val unknown = Decision(Verdict.UNKNOWN, "script-src", UnknownReason.RENDERED_MARKUP)
 
     @Test fun blockedDiagnosticsKeepRuleAndDirectiveInBothLanguages() {
         val en = presentDiagnostic(CspRule.INLINE_EVENT_HANDLER, blocked, false, false,
@@ -52,7 +53,7 @@ class DiagnosticsTest {
             assertNull(presentDiagnostic(rule, unknown, false, false, language, true))
             assertEquals(DiagnosticEmphasis.WEAK_WARNING,
                 presentDiagnostic(rule, unknown, true, true, language, true)!!.emphasis)
-            assertNull(presentDiagnostic(rule, Decision(Verdict.ALLOWED, "script-src", "allowed"),
+            assertNull(presentDiagnostic(rule, Decision(Verdict.ALLOWED, "script-src", EvaluationReason.UNSAFE_INLINE),
                 false, true, language, true))
         }
     }

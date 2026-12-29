@@ -11,6 +11,7 @@ import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.evaluation.Decision
+import dev.cspinspector.domain.evaluation.EvaluationReason
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.policy.Policy
@@ -28,8 +29,8 @@ class CspOutputContractTest {
     @get:Rule val folder = TemporaryFolder()
 
     @Test fun diagnosticsInBothLanguages() {
-        val blocked = Decision(Verdict.BLOCKED, "script-src", "blocked")
-        val unknown = Decision(Verdict.UNKNOWN, "script-src", "unknown")
+        val blocked = Decision(Verdict.BLOCKED, "script-src", EvaluationReason.INLINE_BLOCKED)
+        val unknown = Decision(Verdict.UNKNOWN, "script-src", UnknownReason.RENDERED_MARKUP)
         val review = PolicyDiagnostics.inspect(Policy.parse(
             "script-src 'unsafe-eval' 'unsafe-inline' self; script-src 'self'; stle-src 'self'; img-src 'none' https:"
         ))
@@ -42,7 +43,7 @@ class CspOutputContractTest {
                     appendLine("${adoption.emphasis} ${adoption.message}")
                 }
                 for (reason in UnknownReason.entries) {
-                    val finding = requireNotNull(presentDiagnostic(CspRule.EXTERNAL_SCRIPT, unknown.copy(unknownReason = reason),
+                    val finding = requireNotNull(presentDiagnostic(CspRule.EXTERNAL_SCRIPT, unknown.copy(reason = reason),
                         false, true, language, false))
                     appendLine("${finding.emphasis} ${finding.message}")
                 }
@@ -56,7 +57,7 @@ class CspOutputContractTest {
     @Test fun reportsInBothLanguages() {
         for (language in DiagnosticLanguage.entries) {
             val reason = UnknownReason.MISSING_ORIGIN
-            val unknown = Decision(Verdict.UNKNOWN, "script-src", "unknown", reason)
+            val unknown = Decision(Verdict.UNKNOWN, "script-src", reason)
             val message = requireNotNull(presentDiagnostic(CspRule.EXTERNAL_SCRIPT, unknown, false, true, language, false)).message
             val result = ScanResult(".", setOf("js", "html"), "0.1.6-SNAPSHOT", language, Instant.EPOCH, listOf(
                 ScanFile("a<&.html", ScanFileStatus.POLICY, "csp-inspector.json",

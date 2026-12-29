@@ -2,13 +2,16 @@ package dev.cspinspector.domain.policy
 
 import dev.cspinspector.domain.evaluation.ResourceKind
 
-data class Directive(val name: String, val sources: List<String>)
+class Directive internal constructor(val name: String, internal val entries: List<SourceEntry>) {
+    val sources: List<String> = entries.map(SourceEntry::text)
+    internal val nonces = entries.mapNotNull { (it.expression as? SourceExpression.Nonce)?.value }
+    internal val hashes = entries.mapNotNull { it.expression as? SourceExpression.Hash }
+
+    internal fun has(keyword: SourceKeyword): Boolean =
+        entries.any { it.text.equals("'${keyword.text}'", ignoreCase = true) }
+}
 
 internal data class DirectiveLocation(val name: String, val nameRange: IntRange, val sourceRanges: List<IntRange>)
-
-internal val nonceSourcePattern = Regex("^'nonce-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
-internal val hashSourcePattern = Regex("^'(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
-internal fun Directive.has(keyword: String): Boolean = sources.any { it.equals(keyword, ignoreCase = true) }
 
 /** Single serialized CSP policy. First occurrence of a directive wins. */
 class Policy internal constructor(

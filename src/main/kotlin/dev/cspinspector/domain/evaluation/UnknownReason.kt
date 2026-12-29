@@ -1,7 +1,7 @@
 package dev.cspinspector.domain.evaluation
 
 /** A fixed explanation and next check, independent of the source and policy values. */
-enum class UnknownReason {
+enum class UnknownReason : ReasonCode {
     MISSING_ORIGIN,
     DOCUMENT_BASE,
     DYNAMIC_URL,
