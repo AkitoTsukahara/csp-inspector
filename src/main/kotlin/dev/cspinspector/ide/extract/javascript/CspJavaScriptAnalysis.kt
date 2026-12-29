@@ -19,6 +19,8 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiQualifiedReferenceElement
+import dev.cspinspector.application.scan.javaScriptSourceExtensions
+import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource
 import dev.cspinspector.domain.evaluation.ResourceKind
@@ -26,20 +28,19 @@ import dev.cspinspector.domain.rule.CspRule
 import dev.cspinspector.ide.extract.PsiObservation
 import dev.cspinspector.ide.extract.PsiSourceLocation
 import dev.cspinspector.ide.extract.CspSourceAnalyzer
-import java.util.Locale
 
 internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
+    private val globalQualifiers = setOf("window", "self", "globalThis")
     private val browserFetchDeclarations = setOf("lib.dom.d.ts", "lib.webworker.d.ts")
 
     override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor {
-        if (file.name.substringAfterLast('.').lowercase(Locale.ROOT) !in setOf("js", "ts"))
+        if (scanExtension(file.name) !in javaScriptSourceExtensions)
             return PsiElementVisitor.EMPTY_VISITOR
         return object : PsiElementVisitor() {
             override fun visitElement(element: PsiElement) {
                 ProgressManager.checkCanceled()
                 val call = element as? JSCallExpression ?: return
                 val reference = call.methodExpression as? PsiQualifiedReferenceElement ?: return
-                if (reference.qualifier != null) return
                 val rule = when (reference.referenceName) {
                     "eval" -> CspRule.EVAL_CALL
                     "Function" -> CspRule.FUNCTION_CONSTRUCTOR
@@ -48,6 +49,8 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                     else -> return
                 }
                 if (call is JSNewExpression && rule != CspRule.FUNCTION_CONSTRUCTOR) return
+                val qualifier = reference.qualifier
+                if (qualifier != null && !isPredefinedGlobal(qualifier)) return
                 val argument = if (rule == CspRule.FETCH_URL) unwrap(call.arguments.firstOrNull()) ?: return else null
                 val compilesStrings = rule == CspRule.FETCH_URL || (stringCompilationIsCertain(call, rule) ?: return)
                 val targets = resolveTargets(reference)
@@ -65,8 +68,18 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                         dynamic = !knownBuiltin || url == null)
                 } else InlineResource(ResourceKind.EVAL,
                     dynamic = !knownBuiltin || !compilesStrings)
-                observe(PsiObservation(rule, resource, PsiSourceLocation(reference)))
+                val range = if (qualifier != null) reference.rangeInElement else null
+                observe(PsiObservation(rule, resource, PsiSourceLocation(reference, range)))
             }
+        }
+    }
+
+    private fun isPredefinedGlobal(element: PsiElement): Boolean {
+        val qualifier = element as? PsiQualifiedReferenceElement ?: return false
+        if (qualifier.qualifier != null || qualifier.referenceName !in globalQualifiers) return false
+        val targets = resolveTargets(qualifier)
+        return targets.isNotEmpty() && targets.all { target ->
+            target.containingFile?.let(JSResolveUtil::isFromPredefinedFile) == true
         }
     }
 

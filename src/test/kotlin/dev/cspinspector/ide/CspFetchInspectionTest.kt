@@ -17,7 +17,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class CspFetchInspectionTest : HeavyPlatformTestCase() {
-    fun testJavaScriptOnlyReportsTheDirectBrowserGlobalAndHidesUnknown() = verify(
+    fun testJavaScriptReportsResolvedBrowserGlobalsAndHidesUnknown() = verify(
         "browser.js", """{"origin":"https://app.example","policy":"connect-src https://allowed.example; default-src 'none'"}""",
         """
             fetch(("https://blocked.example/private?token=sample"));
@@ -30,8 +30,11 @@ class CspFetchInspectionTest : HeavyPlatformTestCase() {
             function example(fetch) {
                 fetch("https://blocked.example/local");
             }
+            function shadow(window) {
+                window.fetch("https://blocked.example/local");
+            }
         """.trimIndent(),
-        listOf(1 to FindingKind.BLOCKED), hiddenUnknown = 2, directive = "connect-src"
+        listOf(1 to FindingKind.BLOCKED, 6 to FindingKind.BLOCKED), hiddenUnknown = 2, directive = "connect-src"
     )
 
     fun testTypeScriptReportsFallbackAndDynamicOrInvalidDestinationsSeparately() = verify(

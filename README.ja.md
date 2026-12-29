@@ -74,11 +74,11 @@ scripts/install-local-plugin.sh
 
 ## 検証対象
 
-開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js` と `.ts` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
+開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。`self.setTimeout` のような呼び出しも、IDEがブラウザー標準の宣言に解決できた場合に検査します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
 組み込みの `Function` は引数の形にかかわらず検査します。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、`string` 型を明示したTypeScriptの変数と必須引数を検査します。同名のローカル定義、関数を渡すタイマー、メンバー呼び出し、別名経由は対象外です。 [文字列コンパイルの対応範囲](docs/SPEC.md#文字列コンパイル)
 
-CSP014は、ブラウザー標準の `fetch` の直接呼び出しを対象に、文字列リテラルで渡された絶対HTTP(S) URLを `connect-src`、未指定なら `default-src` で検査します。相対URLや動的な引数は判定不能として扱い、`reportUnknown` で表示できます。エディタ、一括スキャン、全レポート形式で判定を共有します。 [connect-srcの仕様](https://www.w3.org/TR/CSP3/#directive-connect-src) [対応範囲](docs/SPEC.md#fetch-の通信先)
+CSP014は、IDEがブラウザー標準に解決した `fetch`（`window.fetch` など）の直接呼び出しを対象に、文字列リテラルで渡された絶対HTTP(S) URLを `connect-src`、未指定なら `default-src` で検査します。相対URLや動的な引数は判定不能として扱い、`reportUnknown` で表示できます。エディタ、一括スキャン、全レポート形式で判定を共有します。 [connect-srcの仕様](https://www.w3.org/TR/CSP3/#directive-connect-src) [対応範囲](docs/SPEC.md#fetch-の通信先)
 
 外部リソースの検査では、最初のURLをCSPのホスト名、ワイルドカード、ポート、パスと照合します。末尾が `/` のパスはディレクトリ配下に適用されます。ブラウザーによって解釈が変わり得るパスは判定不能として扱います。 [CSPのパス照合](https://www.w3.org/TR/CSP3/#path-part-match)
 

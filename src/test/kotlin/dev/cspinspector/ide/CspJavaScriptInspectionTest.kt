@@ -53,6 +53,24 @@ class CspJavaScriptInspectionTest : BasePlatformTestCase() {
         eval(body);
     """.trimIndent(), listOf("CSP004", "CSP005", "CSP006", "CSP004", "CSP005", "CSP006", "CSP004"), unknown = 2)
 
+    fun testModuleAndCommonJsSourcesUseTheSameInspection() {
+        checkFindings("module.mjs", """export const value = eval("void 0");""", listOf("CSP004"))
+        checkFindings("module.cjs", """module.exports = Function("return 1");""", listOf("CSP005"))
+    }
+
+    fun testJsxAndTsxExpressionsKeepEditorAndScanFindingsAligned() {
+        checkFindings("view.jsx", """const view = <span>{eval("void 0")}</span>;""", listOf("CSP004"))
+        checkFindings("view.tsx", """const view = <span>{setTimeout("void 0", 1)}</span>;""", listOf("CSP006"))
+    }
+
+    fun testResolvedBrowserQualifierIsInspectedAndShadowedQualifierIsSkipped() = checkFindings("browser.ts", """
+        self.setTimeout("void 0", 1);
+        function simulate(self: { setTimeout: (source: string, delay: number) => void }) {
+            self.setTimeout("local", 1);
+        }
+        ({self: {setTimeout: (source: string) => source}}).self.setTimeout("local");
+    """.trimIndent(), listOf("CSP006"))
+
     private fun checkFindings(name: String, text: String, rules: List<String>, unknown: Int = 0) {
         val previous = CspPreferences.read()
         try {

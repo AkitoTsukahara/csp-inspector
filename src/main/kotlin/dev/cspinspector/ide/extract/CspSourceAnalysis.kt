@@ -3,13 +3,14 @@ package dev.cspinspector.ide.extract
 import com.intellij.lang.Language
 import com.intellij.lang.LanguageExtension
 import com.intellij.psi.PsiFile
+import dev.cspinspector.application.scan.javaScriptSourceExtensions
 import dev.cspinspector.application.scan.scanExtension
 
 internal object CspSourceAnalysis {
     private val analyzers = LanguageExtension<CspSourceAnalyzer>("dev.cspinspector.sourceAnalyzer")
     private val scanLanguages = mapOf(
-        "html" to "HTML", "htm" to "HTML", "js" to "JavaScript", "ts" to "JavaScript", "blade.php" to "Blade"
-    )
+        "html" to "HTML", "htm" to "HTML", "blade.php" to "Blade"
+    ) + javaScriptSourceExtensions.associateWith { "JavaScript" }
 
     fun target(file: PsiFile): Pair<PsiFile, CspSourceAnalyzer>? {
         val baseFile = if (scanExtension(file.name) == "blade.php") {
