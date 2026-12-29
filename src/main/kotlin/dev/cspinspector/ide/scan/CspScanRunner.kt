@@ -10,9 +10,7 @@ import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
-import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
-import com.intellij.psi.PsiRecursiveElementWalkingVisitor
 import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.adapter.i18n.renderSourceDiagnostic
 import dev.cspinspector.application.config.ConfigProblem
@@ -29,6 +27,7 @@ import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.ide.config.CspConfigRepository
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.extract.visitSubtree
 import java.nio.file.Path
 import java.time.Instant
 
@@ -114,12 +113,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                             findings.add(ScanFinding(finding.rule.id, line + 1, offset - document.getLineStartOffset(line) + 1,
                                 finding.kind, finding.decision.directive, renderSourceDiagnostic(finding, language)))
                         }
-                        psi.accept(object : PsiRecursiveElementWalkingVisitor() {
-                            override fun visitElement(element: PsiElement) {
-                                element.accept(visitor)
-                                super.visitElement(element)
-                            }
-                        })
+                        psi.visitSubtree(visitor)
                         val status = if (check.config.adoption) ScanFileStatus.ADOPTION else ScanFileStatus.POLICY
                         ScanFile(path, status, check.path, findings, hiddenUnknown,
                             conditions = ScanFileConditions(check.modifiedAt, check.config.reportUnknown),

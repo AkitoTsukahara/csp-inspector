@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><title>CSP fixture</title></head>
+<body>
+<button onclick="eval('template-secret')">Run</button>
+<script>
+    const prefix = "日本語😀"; eval("template-secret");
+    const compile = new Function("return 1");
+    setTimeout("void 0", 20);
+    fetch("https://blocked.test/private-fixture-url");
+    fetch("https://allowed.test/data");
+    fetch(runtimeUrl);
+    function shadow(eval) { eval("local"); }
+</script>
+<script type="module">eval("void 0");</script>
+<script type="application/json">{"code":"eval('data block')"}</script>
+<script src="/external.js">eval("ignored body");</script>
+</body>
+</html>

@@ -23,6 +23,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
         visitor(file, PlainHtmlSyntax, observe)
 
     fun visitor(file: PsiFile, syntax: HtmlTemplateSyntax, observe: (PsiObservation) -> Unit): PsiElementVisitor {
+        val embedded = HtmlEmbeddedJavaScript(file, observe)
         val baseMayDiffer by lazy {
             PsiTreeUtil.findChildrenOfType(file, XmlTag::class.java)
                 .any { it.localName.equals("base", true) && it.getAttribute("href") != null }
@@ -52,9 +53,10 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                 val hasNonce = nonce != null
                 val dynamicNonce = syntax.mayRenderDifferentAttributeValue(dynamicValue(nonce))
 
+                val templatePrefix by lazy { syntax.literalBodyPrefix(tag, file) }
+
                 fun inline(kind: ResourceKind, rule: CspRule, dynamicType: Boolean) {
                     val content = tag.value.text
-                    val templatePrefix = syntax.literalBodyPrefix(tag, file)
                     if (content.isBlank() && templatePrefix == null) return
                     // If the body starts with literal content, subsequent interpolation cannot make it empty.
                     // Keep the rendered bytes unknown so the evaluator still defers applicable hash checks.
@@ -83,9 +85,11 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                     val dynamic = dynamicValue(attribute)
                     if (value.isBlank() && !dynamic) continue
                     when {
-                        name in EVENT_ATTRIBUTES -> report(attribute,
-                            InlineResource(ResourceKind.SCRIPT_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
-                            CspRule.INLINE_EVENT_HANDLER)
+                        name in EVENT_ATTRIBUTES -> {
+                            report(attribute, InlineResource(ResourceKind.SCRIPT_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
+                                CspRule.INLINE_EVENT_HANDLER)
+                            if (!dynamic && !dynamicOpeningTag) embedded.inspectHandler(attribute)
+                        }
                         name == "style" -> report(attribute,
                             InlineResource(ResourceKind.STYLE_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
                             CspRule.STYLE_ATTRIBUTE)
@@ -105,7 +109,11 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                         if (dynamicType || type.isEmpty() || type == "module" || type.substringBefore(';') in SCRIPT_TYPES) {
                             if ("src" in attrs) external(attrs["src"], ResourceKind.SCRIPT_ELEMENT,
                                 CspRule.EXTERNAL_SCRIPT, dynamicType)
-                            else inline(ResourceKind.SCRIPT_ELEMENT, CspRule.INLINE_SCRIPT, dynamicType)
+                            else {
+                                inline(ResourceKind.SCRIPT_ELEMENT, CspRule.INLINE_SCRIPT, dynamicType)
+                                if (!dynamicType && !dynamicOpeningTag && templatePrefix == null)
+                                    embedded.inspectScript(tag)
+                            }
                         }
                     }
                     "style" -> {

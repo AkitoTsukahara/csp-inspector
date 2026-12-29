@@ -32,6 +32,8 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 
 Rules CSP004–006 inspect string compilation in direct calls in `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, and `.tsx` files. Calls through browser globals such as `self.setTimeout` are inspected when the IDE resolves them to the built-in. Calls to shadowing definitions are skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
+The HTML inspection also checks calls inside inline scripts and standard event attributes in HTML and Blade when JavaScript support is enabled. Editor diagnostics and batch reports use positions in the original file. [Embedded JavaScript coverage](docs/SPEC.md#テンプレート内のjavascript)
+
 CSP014 inspects the initial destination of direct calls to the browser's built-in `fetch` with a quoted absolute HTTP(S) URL. Relative URLs and dynamic arguments are unknown when a connection directive applies. Calls such as `window.fetch` are included when the IDE resolves them to the browser declaration. Aliases, XHR, WebSocket and redirect destinations are outside this scope. The editor, batch scan and all report formats share the same decision. [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) · [Fetch Standard](https://fetch.spec.whatwg.org/#dom-request)
 
 ## Review the policy
