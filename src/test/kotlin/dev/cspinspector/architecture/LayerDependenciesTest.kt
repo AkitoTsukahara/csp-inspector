@@ -1,6 +1,5 @@
 package dev.cspinspector.architecture
 
-import dev.cspinspector.application.i18n.DiagnosticLanguage
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -17,21 +16,31 @@ class LayerDependenciesTest {
         "ide" to setOf("ide", "adapter", "application", "domain")
     )
     private val imports = Regex("""^import\s+([\w.*]+)""", RegexOption.MULTILINE)
-    private val migrationExceptions = emptySet<String>()
+
+    @Test fun sourcePackagesMatchTheirLayerDirectories() {
+        val incorrect = kotlinFiles().mapNotNull { file ->
+            val path = sourceRoot.relativize(file)
+            val expected = "package dev.cspinspector." + path.parent.joinToString(".")
+            path.toString().takeUnless { file.readText().lineSequence().first() == expected }
+        }
+        assertEquals("Keep source packages in their declared layer.", emptyList<String>(), incorrect)
+    }
 
     @Test fun dependenciesPointInward() {
-        val violations = Files.walk(sourceRoot).use { files ->
-            files.filter { it.extension == "kt" }.toList().flatMap { file ->
-                val path = sourceRoot.relativize(file)
-                val layer = path.getName(0).toString()
-                val relativePath = path.joinToString("/")
-                val found = imports.findAll(file.readText()).map { it.groupValues[1] }
-                val disallowed = found.filterNot { isAllowed(layer, it) }.map { "$relativePath:$it" }
-                val unknownLayer = listOf("$relativePath:unrecognized layer").filter { layer !in allowedInternalLayers }
-                unknownLayer + disallowed.toList()
-            }.toSet()
+        val violations = kotlinFiles().flatMap { file ->
+            val path = sourceRoot.relativize(file)
+            val layer = path.getName(0).toString()
+            val relativePath = path.joinToString("/")
+            val found = imports.findAll(file.readText()).map { it.groupValues[1] }
+            val disallowed = found.filterNot { isAllowed(layer, it) }.map { "$relativePath:$it" }
+            val unknownLayer = listOf("$relativePath:unrecognized layer").filter { layer !in allowedInternalLayers }
+            unknownLayer + disallowed.toList()
         }
-        assertEquals("Remove resolved exceptions and check new dependencies against the architecture.", migrationExceptions, violations)
+        assertEquals("Keep dependencies pointing inward.", emptyList<String>(), violations)
+    }
+
+    private fun kotlinFiles(): List<Path> = Files.walk(sourceRoot).use { files ->
+        files.filter { it.extension == "kt" }.sorted().toList()
     }
 
     private fun isAllowed(layer: String, dependency: String): Boolean = when {

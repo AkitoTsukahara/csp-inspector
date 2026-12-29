@@ -9,7 +9,13 @@ Ports & Adaptersの依存方向を採用する。ドメインのCSP判定、ア�
 | `adapter` | 設定JSON、レポート入出力、日英のResourceBundle | `application`、`domain`、Gson、標準ライブラリ |
 | `ide` | 言語別のPSI抽出、Inspection、IDEのスキャン実行と画面、VFSと個人設定 | 内側の層、`adapter`、IntelliJ Platform SDK |
 
-SDKの型は `ide` に、Gsonの型は `adapter` に置く。依存規則の検査は通常のGradleテストに含め、移行で解消した例外を都度削除する。構成は当面単一Gradleモジュールとし、最終段階でモジュール化の効果と配布への影響を検討する。
+SDKの型は `ide` に、Gsonの型は `adapter` に置く。依存規則の検査は通常のGradleテストに含め、依存方向の例外一覧は設けない。
+
+## Gradleと配布
+
+単一Gradleモジュールを採用する。依存方向とパッケージの検査を通常のJUnitに含め、CIで検出する。配布ZIPには従来のプラグインJARと実行時依存を含める。
+
+Gradleサブプロジェクトに分けると、コンパイル時に依存方向を制約でき、ドメインのテストをIDE SDKの取得と切り離せる。採用する場合は、IntelliJ Platform向けのJAR構成、任意依存の記述子、Blade fixture、検索可能な設定、両IDEでのロードを検証する。現時点では、この検証と配布変更のコストを避け、パッケージ分割と回帰テストで境界を維持する。IDEに依存しないCLIを配布する段階で再評価する。
 
 ## 検査と表示
 
@@ -17,6 +23,8 @@ SDKの型は `ide` に、Gsonの型は `adapter` に置く。依存規則の検�
 2. ドメインが観測されたリソースとポリシーから `Decision` を返す。
 3. 共通のパイプラインが `Decision` と設定から `Finding` を作り、指摘種別と表示の有無を決める。
 4. エディタ、スキャン画面、レポートが共通のメッセージ目録で表示する。警告の強調とPSI上の範囲はIDE側で扱う。
+
+設定探索の範囲と除外ルールは `application/config` に置く。IDEの設定リゾルバーは毎回最寄りのファイルを選び、保存済みのVFSデータから設定を取得する。解析済みの結果はプロジェクト単位で再利用し、VFSの更新と文字コードの変更を反映する。個人設定はInspectionやスキャンを開始する時に読み込み、診断言語や強調の指定を後続の処理に渡す。
 
 ## 公開済みの契約
 
@@ -34,9 +42,9 @@ SDKの型は `ide` に、Gsonの型は `adapter` に置く。依存規則の検�
 
 | 変更 | 主な作業と回帰確認 |
 | --- | --- |
-| 検出ルール | ドメインのルールID、言語別抽出器、日英の目録を更新する。検出・許可・判定不能・除外を確認し、仕様とREADMEの一覧を更新する。 |
-| 対応言語 | `ide/extract` に抽出器を置き、SDKの任意依存と拡張ポイントを登録する。該当言語の有効時と無効時、エディタとスキャンの一致を試験する。 |
-| レポート形式 | `adapter/report` の出力実装を追加する。固定入力、エスケープ、機密値の除外、上書き防止を試験する。 |
-| ソース式 | ドメインのパーサと照合関数へ追加する。一次仕様に沿って一致・不一致・判定不能を確認し、ポリシー診断との整合を試験する。 |
+| 検出ルール | `domain/rule/CspRule.kt` に安定したIDを追加し、`ide/extract` の言語別抽出器から `Observation` を流す。日英の `messages/CspInspector.properties` と `messages/CspInspector_ja.properties` にラベルを追加する。検出・許可・判定不能・除外、行・列と強調、出力スナップショットを試験し、仕様とREADMEを更新する。 |
+| 対応言語 | `ide/extract` に `CspSourceAnalyzer` の実装を置く。 `META-INF/plugin.xml` と任意依存用の記述子に `sourceAnalyzer` を登録し、スキャン対象の拡張子を定義する。言語サポートの有効時・無効時と、エディタとスキャンの結果の一致を試験する。 |
+| レポート形式 | `adapter/report` に `ReportWriter` の実装を置き、保存画面が参照する `ScanReportFormat` に登録する。固定入力、エスケープ、機密値の除外、上書き防止を試験する。比較用JSONの読み書きは `JsonReportSchema` と既存レポートの試験で確認する。 |
+| ソース式 | `domain/policy/SourceExpression.kt` で型を追加し、`domain/evaluation/SourceMatcher.kt` またはインライン判定に照合を追加する。一次仕様に沿って一致・不一致・判定不能とフォールバックを確認し、ポリシー診断との整合を試験する。 |
 
 [CSP Level 3](https://www.w3.org/TR/CSP3/) · [IntelliJ Platform SDKのInspection](https://plugins.jetbrains.com/docs/intellij/code-inspections.html) · [拡張ポイント](https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html)
