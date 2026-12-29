@@ -1,11 +1,11 @@
 package dev.cspinspector.ide.config
 
+import com.intellij.openapi.components.service
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFile
 import dev.cspinspector.adapter.config.ConfigValidationException
-import dev.cspinspector.adapter.config.GsonConfigParser
 import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.config.ConfigProblem
@@ -31,7 +31,7 @@ internal object CspConfigResolver {
         val scope = configScope(file)
         if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
             return CspFileCheck.Excluded()
-        return resolveConfig(scope)
+        return resolveConfig(file.project, scope)
     }
 
     private fun configScope(file: PsiFile): ConfigScope? {
@@ -45,7 +45,7 @@ internal object CspConfigResolver {
         }
     }
 
-    private fun resolveConfig(scope: ConfigScope?): CspFileCheck {
+    private fun resolveConfig(project: Project, scope: ConfigScope?): CspFileCheck {
         val located = scope?.findNearest { path ->
             LocalFileSystem.getInstance().findFileByNioFile(path)
         } ?: return CspFileCheck.Ready(InspectorConfig.adoption(), null)
@@ -54,9 +54,7 @@ internal object CspConfigResolver {
         return try {
             if (config.isDirectory || config.length > MAX_CONFIG_BYTES)
                 return CspFileCheck.Invalid(path, ConfigProblem.TOO_LARGE)
-            // The config's PSI may still contain the old text just after a VFS write.
-            val text = VfsUtilCore.loadText(config)
-            val parsed = GsonConfigParser.parse(text)
+            val parsed = project.service<CspConfigCache>().load(config)
             if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) CspFileCheck.Excluded(path)
             else CspFileCheck.Ready(parsed, path, config.timeStamp)
         } catch (ex: ProcessCanceledException) {

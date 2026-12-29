@@ -1,6 +1,6 @@
 package dev.cspinspector.application.compare
 
-import dev.cspinspector.adapter.report.CspStructuredReports
+import dev.cspinspector.adapter.report.json.JsonReportWriter
 import dev.cspinspector.adapter.report.json.CspPreviousReportReader
 import dev.cspinspector.adapter.report.json.InvalidPreviousReport
 import dev.cspinspector.application.i18n.DiagnosticLanguage
@@ -113,7 +113,7 @@ class CspScanComparisonTest {
         ScanFinding(rule, line, 1, FindingKind.BLOCKED, "default-src", "Diagnostic")
 
     private fun json(result: ScanResult) = StringWriter().let {
-        CspStructuredReports.writeJson(it, result)
+        JsonReportWriter.write(it, result)
         it.toString()
     }
 }
