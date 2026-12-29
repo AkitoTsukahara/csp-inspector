@@ -50,6 +50,12 @@ IDEのBladeパーサーが提供するHTMLのPSIを使い、インライン`scri
 
 インラインの `script` や `style` の本文が空白以外の固定テキストから始まる場合、後続に式があっても既存のポリシーで検査する。ハッシュの照合にレンダリング後の本文が必要な場合はUNKNOWNとする。 [CSP Level 3のインライン検査](https://www.w3.org/TR/CSP3/#should-block-inline)
 
+## テンプレート内のJavaScript
+
+JavaScript言語機能が有効な場合、HTMLとBladeのインライン `<script>` と標準イベント属性に対し、IDEが生成したJavaScriptの構文情報を使って CSP004〜006 と CSP014 を検査する。エディタではHTMLのCSP Inspectionが担当する。一括スキャンも同じ判定処理を使い、ホストファイルの最寄りの設定、相対パス、行・列をレポートに記録する。
+
+対象はブラウザーで実行される種類のインラインスクリプトと、静的な標準イベント属性。外部 `src` 付きのスクリプト本文、JSONなどのデータブロック、展開が必要なBladeのスクリプト本文は、既存のHTML検査の範囲に従う。
+
 ## 文字列コンパイル
 
 IDEが組み込みの `Function` に解決した直接呼び出しは、引数の形にかかわらず検査する。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、参照先がプリミティブの `string` と明示された変数と必須引数を対象とする。値の型や参照先が定まらなければUNKNOWNとする。グローバルオブジェクトを介した直接呼び出し（例 `self.setTimeout`）も、IDEが修飾子と関数を標準宣言に解決できる場合は検査する。同名のローカル関数や、関数を直接渡すタイマーは対象外。 [ECMAScriptのFunctionコンストラクタ](https://tc39.es/ecma262/#sec-createdynamicfunction) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)

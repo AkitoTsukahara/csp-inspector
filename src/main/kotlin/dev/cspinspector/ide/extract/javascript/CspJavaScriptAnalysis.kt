@@ -1,6 +1,7 @@
 package dev.cspinspector.ide.extract.javascript
 
 import com.intellij.ide.plugins.PluginManagerCore
+import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.lang.javascript.psi.JSBinaryExpression
 import com.intellij.lang.javascript.psi.JSCallExpression
@@ -39,13 +40,17 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
         PluginManagerCore.getPlugin(PluginId.getId("JavaScript"))?.pluginPath?.resolve("jsLanguageServicesImpl/external")
     }
 
-    override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor {
-        if (scanExtension(file.name) !in javaScriptSourceExtensions)
-            return PsiElementVisitor.EMPTY_VISITOR
-        return object : PsiElementVisitor() {
+    override fun sourceFile(file: PsiFile): PsiFile? = file.takeIf {
+        scanExtension(it.name) in javaScriptSourceExtensions &&
+            !InjectedLanguageManager.getInstance(it.project).isInjectedFragment(it)
+    }
+
+    override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor =
+        object : PsiElementVisitor() {
             override fun visitElement(element: PsiElement) {
                 ProgressManager.checkCanceled()
                 val call = element as? JSCallExpression ?: return
+                if (call.containingFile != file) return
                 val reference = call.methodExpression as? PsiQualifiedReferenceElement ?: return
                 val rule = when (reference.referenceName) {
                     "eval" -> CspRule.EVAL_CALL
@@ -78,7 +83,6 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                 observe(PsiObservation(rule, resource, PsiSourceLocation(reference, range)))
             }
         }
-    }
 
     private fun isPredefinedGlobal(element: PsiElement): Boolean {
         val qualifier = element as? PsiQualifiedReferenceElement ?: return false
