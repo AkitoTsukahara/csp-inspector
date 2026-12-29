@@ -1,5 +1,6 @@
 package dev.cspinspector.ide.extract.javascript
 
+import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.lang.javascript.psi.JSBinaryExpression
 import com.intellij.lang.javascript.psi.JSCallExpression
@@ -13,7 +14,7 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptParameter
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptVariable
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
 import com.intellij.lang.javascript.psi.types.primitives.JSStringType
-import com.intellij.lang.typescript.library.TypeScriptLibraryProvider
+import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
@@ -29,10 +30,15 @@ import dev.cspinspector.domain.rule.CspRule
 import dev.cspinspector.ide.extract.PsiObservation
 import dev.cspinspector.ide.extract.PsiSourceLocation
 import dev.cspinspector.ide.extract.CspSourceAnalyzer
+import java.io.IOException
+import java.nio.file.Files
 
 internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
     private val globalQualifiers = setOf("window", "self", "globalThis")
-    private val browserFetchDeclarations = setOf("lib.dom.d.ts", "lib.webworker.d.ts")
+    private val browserLibraryNames = setOf("lib.dom.d.ts", "lib.webworker.d.ts")
+    private val bundledServiceLibraries by lazy {
+        PluginManagerCore.getPlugin(PluginId.getId("JavaScript"))?.pluginPath?.resolve("jsLanguageServicesImpl/external")
+    }
 
     override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor {
         if (scanExtension(file.name) !in javaScriptSourceExtensions)
@@ -57,7 +63,7 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                 val targets = resolveTargets(reference)
                 val predefined = targets.count {
                     val declaration = it.containingFile ?: return@count false
-                    (rule != CspRule.FETCH_URL || declaration.name in browserFetchDeclarations) &&
+                    (rule != CspRule.FETCH_URL || declaration.name in browserLibraryNames) &&
                         isPredefinedDeclaration(declaration)
                 }
                 // A reference resolved only to a project or third-party symbol is not a browser built-in.
@@ -86,11 +92,17 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
 
     private fun isPredefinedDeclaration(file: PsiFile): Boolean {
         if (JSResolveUtil.isFromPredefinedFile(file)) return true
-        if (file.name !in browserFetchDeclarations) return false
-        val virtualFile = file.virtualFile ?: return false
-        // The TypeScript service can resolve a member to a separate copy of an IDE-bundled DOM declaration.
-        val libraries = TypeScriptLibraryProvider.getService(file.project) ?: return false
-        return virtualFile in libraries.allBundledLibraries
+        if (file.name !in browserLibraryNames) return false
+        // The TypeScript service can resolve a member to the DOM file shipped in its own plugin resources.
+        val bundled = bundledServiceLibraries?.resolve(file.name) ?: return false
+        val virtualFile = file.virtualFile?.takeIf { it.isInLocalFileSystem } ?: return false
+        val actual = virtualFile.toNioPath()
+        if (actual == bundled) return true
+        return try {
+            Files.isSameFile(actual, bundled)
+        } catch (_: IOException) {
+            false
+        }
     }
 
     // Null means this call is outside the supported string-compilation forms.
