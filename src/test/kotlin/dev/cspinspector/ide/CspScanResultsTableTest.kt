@@ -6,7 +6,7 @@ import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.ide.ui.ScanResultsModel
 import dev.cspinspector.ide.ui.ScanResultsTable
@@ -25,14 +25,14 @@ class CspScanResultsTableTest : BasePlatformTestCase() {
         assertEquals(listOf("broken.html", "z.html", "a.html", "z.html", "clean.html", "excluded.html"),
             (0 until table.rowCount).map { table.getValueAt(it, 0) })
 
-        table.applyFilters(ScanFindingKind.UNKNOWN.label(language), null)
+        table.applyFilters(FindingKind.UNKNOWN.label(language), null)
         assertEquals(1, table.rowCount)
         assertEquals("非表示の判定不能 2 件", table.getValueAt(0, 5))
 
-        table.applyFilters(ScanFindingKind.ADOPTION.label(language), "CSP001")
+        table.applyFilters(FindingKind.ADOPTION.label(language), "CSP001")
         assertEquals(1, table.rowCount)
         assertEquals("a.html", table.getValueAt(0, 0))
-        table.applyFilters(ScanFindingKind.ADOPTION.label(language), "CSP007")
+        table.applyFilters(FindingKind.ADOPTION.label(language), "CSP007")
         assertEquals(0, table.rowCount)
 
         table.applyFilters(null, null)
@@ -66,9 +66,9 @@ class CspScanResultsTableTest : BasePlatformTestCase() {
         ScanFile("excluded.html", ScanFileStatus.EXCLUDED),
         ScanFile("clean.html", ScanFileStatus.POLICY),
         ScanFile("a.html", ScanFileStatus.ADOPTION,
-            findings = listOf(ScanFinding("CSP001", 6, 3, ScanFindingKind.ADOPTION, "script-src", "Adoption"))),
+            findings = listOf(ScanFinding("CSP001", 6, 3, FindingKind.ADOPTION, "script-src", "Adoption"))),
         ScanFile("z.html", ScanFileStatus.POLICY, hiddenUnknown = 2,
-            findings = listOf(ScanFinding("CSP001", 9, 4, ScanFindingKind.BLOCKED, "script-src", "Blocked"))),
+            findings = listOf(ScanFinding("CSP001", 9, 4, FindingKind.BLOCKED, "script-src", "Blocked"))),
         ScanFile("broken.html", ScanFileStatus.FAILED, error = "Failed")
     ))
 }

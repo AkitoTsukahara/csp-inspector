@@ -21,6 +21,8 @@ enum class ResourceKind(val fallback: List<String>) {
 
 data class Decision(val verdict: Verdict, val directive: String?, val reason: String, val unknownReason: UnknownReason? = null)
 
+sealed interface CspResource
+
 data class InlineResource(
     val kind: ResourceKind,
     /** Exact rendered text only; null if not known. */
@@ -29,7 +31,7 @@ data class InlineResource(
     val nonce: String? = null,
     val hasNonce: Boolean = nonce != null,
     val dynamic: Boolean = false
-)
+) : CspResource
 
 data class ExternalResource(
     val kind: ResourceKind,
@@ -39,4 +41,4 @@ data class ExternalResource(
     val hasIntegrity: Boolean = false,
     val baseMayDiffer: Boolean = false,
     val dynamic: Boolean = false
-)
+) : CspResource

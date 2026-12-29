@@ -9,7 +9,7 @@ import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import java.io.StringReader
 import java.io.StringWriter
@@ -37,9 +37,9 @@ class CspScanComparisonTest {
             ScanFile("excluded.html", ScanFileStatus.EXCLUDED),
             ScanFile("failed.html", ScanFileStatus.FAILED),
             ScanFile("invalid.html", ScanFileStatus.INVALID_CONFIG),
-            checked("unknown.html", blocked(3).copy(kind = ScanFindingKind.UNKNOWN)),
+            checked("unknown.html", blocked(3).copy(kind = FindingKind.UNKNOWN)),
             checked("hidden.html").copy(hiddenUnknown = 1),
-            checked("allowed.html", blocked(3, rule = "CSP001").copy(kind = ScanFindingKind.UNKNOWN))
+            checked("allowed.html", blocked(3, rule = "CSP001").copy(kind = FindingKind.UNKNOWN))
         )
         val result = CspScanComparison.compare(previous, current)
         assertEquals("allowed.html", result.entries.single { it.change == ScanChange.RESOLVED }.path)
@@ -110,7 +110,7 @@ class CspScanComparisonTest {
         ScanFile(path, ScanFileStatus.POLICY, "csp-inspector.json", findings.toList())
 
     private fun blocked(line: Int, rule: String = "CSP002") =
-        ScanFinding(rule, line, 1, ScanFindingKind.BLOCKED, "default-src", "Diagnostic")
+        ScanFinding(rule, line, 1, FindingKind.BLOCKED, "default-src", "Diagnostic")
 
     private fun json(result: ScanResult) = StringWriter().let {
         CspStructuredReports.writeJson(it, result)

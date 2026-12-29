@@ -21,11 +21,10 @@ import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingPipeline
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.UnknownReason
-import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.ide.config.CspConfigResolver
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
@@ -100,26 +99,19 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                         val findings = mutableListOf<ScanFinding>()
                         var hiddenUnknown = 0
                         val hiddenUnknownReasons = mutableMapOf<UnknownReason, Int>()
-                        val visitor = analyzer.visitor(psi, check.config) { finding ->
-                            val verdict = finding.decision.verdict
-                            val presentation = renderSourceDiagnostic(finding.rule, finding.decision, check.config.adoption,
-                                check.config.reportUnknown, language)
-                            if (presentation == null) {
-                                if (verdict == Verdict.UNKNOWN) {
-                                    hiddenUnknown++
-                                    finding.decision.unknownReason?.let { hiddenUnknownReasons.merge(it, 1, Int::plus) }
-                                }
+                        val pipeline = FindingPipeline(check.config)
+                        val visitor = analyzer.visitor(psi) { observation ->
+                            val finding = pipeline.inspect(observation) ?: return@visitor
+                            if (finding.hidden) {
+                                hiddenUnknown++
+                                finding.decision.unknownReason?.let { hiddenUnknownReasons.merge(it, 1, Int::plus) }
                                 return@visitor
                             }
-                            val kind = when {
-                                verdict == Verdict.UNKNOWN -> ScanFindingKind.UNKNOWN
-                                check.config.adoption -> ScanFindingKind.ADOPTION
-                                else -> ScanFindingKind.BLOCKED
-                            }
-                            val offset = finding.element.textRange.startOffset + (finding.range?.startOffset ?: 0)
+                            val (element, range) = finding.location
+                            val offset = element.textRange.startOffset + (range?.startOffset ?: 0)
                             val line = document.getLineNumber(offset)
                             findings.add(ScanFinding(finding.rule.id, line + 1, offset - document.getLineStartOffset(line) + 1,
-                                kind, finding.decision.directive, presentation))
+                                finding.kind, finding.decision.directive, renderSourceDiagnostic(finding, language)))
                         }
                         psi.accept(object : PsiRecursiveElementWalkingVisitor() {
                             override fun visitElement(element: PsiElement) {

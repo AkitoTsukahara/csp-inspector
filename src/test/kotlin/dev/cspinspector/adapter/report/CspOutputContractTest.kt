@@ -8,7 +8,7 @@ import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.UnknownReason
@@ -60,7 +60,7 @@ class CspOutputContractTest {
             val message = requireNotNull(presentDiagnostic(CspRule.EXTERNAL_SCRIPT, unknown, false, true, language, false)).message
             val result = ScanResult(".", setOf("js", "html"), "0.1.6-SNAPSHOT", language, Instant.EPOCH, listOf(
                 ScanFile("a<&.html", ScanFileStatus.POLICY, "csp-inspector.json",
-                    listOf(ScanFinding("CSP009", 2, 9, ScanFindingKind.UNKNOWN, "script-src", message)),
+                    listOf(ScanFinding("CSP009", 2, 9, FindingKind.UNKNOWN, "script-src", message)),
                     hiddenUnknown = 2, conditions = ScanFileConditions(42, true), hiddenUnknownReasons = mapOf(reason to 2)),
                 ScanFile("onboarding.html", ScanFileStatus.ADOPTION),
                 ScanFile("excluded.html", ScanFileStatus.EXCLUDED),

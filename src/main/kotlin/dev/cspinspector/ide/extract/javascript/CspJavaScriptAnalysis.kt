@@ -19,24 +19,21 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiQualifiedReferenceElement
-import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource
-import dev.cspinspector.domain.evaluation.PolicyEvaluator
 import dev.cspinspector.domain.evaluation.ResourceKind
-import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.rule.CspRule
-import dev.cspinspector.ide.extract.CspFinding
+import dev.cspinspector.ide.extract.PsiObservation
+import dev.cspinspector.ide.extract.PsiSourceLocation
 import dev.cspinspector.ide.extract.CspSourceAnalyzer
 import java.util.Locale
 
 internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
     private val browserFetchDeclarations = setOf("lib.dom.d.ts", "lib.webworker.d.ts")
 
-    override fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (CspFinding) -> Unit): PsiElementVisitor {
+    override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor {
         if (file.name.substringAfterLast('.').lowercase(Locale.ROOT) !in setOf("js", "ts"))
             return PsiElementVisitor.EMPTY_VISITOR
-        val evaluator = PolicyEvaluator(config.policy, config.origin)
         return object : PsiElementVisitor() {
             override fun visitElement(element: PsiElement) {
                 ProgressManager.checkCanceled()
@@ -62,15 +59,13 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                 // A reference resolved only to a project or third-party symbol is not a browser built-in.
                 if (targets.isNotEmpty() && predefined == 0) return
                 val knownBuiltin = predefined > 0 && predefined == targets.size
-                val decision = if (rule == CspRule.FETCH_URL) {
+                val resource = if (rule == CspRule.FETCH_URL) {
                     val url = (argument as? JSLiteralExpression)?.takeIf { it.isStringLiteral }?.value as? String
-                    evaluator.evaluateExternal(ExternalResource(ResourceKind.CONNECT, url.orEmpty(),
-                        dynamic = !knownBuiltin || url == null))
-                } else evaluator.evaluateInline(InlineResource(ResourceKind.EVAL,
-                    dynamic = !knownBuiltin || !compilesStrings))
-                if (decision.verdict != Verdict.ALLOWED) {
-                    reportFinding(CspFinding(reference, null, rule, decision))
-                }
+                    ExternalResource(ResourceKind.CONNECT, url.orEmpty(),
+                        dynamic = !knownBuiltin || url == null)
+                } else InlineResource(ResourceKind.EVAL,
+                    dynamic = !knownBuiltin || !compilesStrings)
+                observe(PsiObservation(rule, resource, PsiSourceLocation(reference)))
             }
         }
     }

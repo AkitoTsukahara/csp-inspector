@@ -4,7 +4,7 @@ import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -20,7 +20,7 @@ class CspScanReportTest {
     private val result = ScanResult("examples/<script>", setOf("html"), "test", DiagnosticLanguage.JAPANESE,
         Instant.EPOCH, listOf(
             ScanFile("examples/a<&.html", ScanFileStatus.POLICY, "examples/csp-inspector.json", listOf(
-                ScanFinding("CSP002", 2, 9, ScanFindingKind.BLOCKED, "script-src-attr", "指摘 <script> & \"quoted\"")),
+                ScanFinding("CSP002", 2, 9, FindingKind.BLOCKED, "script-src-attr", "指摘 <script> & \"quoted\"")),
                 hiddenUnknown = 2),
             ScanFile("examples/excluded.html", ScanFileStatus.EXCLUDED),
             ScanFile("examples/unreadable.html", ScanFileStatus.FAILED, error = "読み込み失敗")

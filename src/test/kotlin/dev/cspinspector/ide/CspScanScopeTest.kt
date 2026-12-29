@@ -21,7 +21,7 @@ import dev.cspinspector.adapter.report.ScanReportFormat
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.ide.config.affectsCspConfiguration
@@ -45,7 +45,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertEquals(listOf("CSP007", "CSP001", "CSP009", "CSP002", "CSP008", "CSP003", "CSP011", "CSP013"),
             file.findings.map { it.rule })
         assertEquals(listOf(7, 8, 9, 14, 15, 16, 17, 18), file.findings.map { it.line })
-        assertTrue(file.findings.all { it.kind == ScanFindingKind.BLOCKED })
+        assertTrue(file.findings.all { it.kind == FindingKind.BLOCKED })
     }
 
     fun testHtmlRulesAcrossBlockedAllowedAndUnknown() {
@@ -76,11 +76,11 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         for ((rule) in cases) {
             val blocked = files.getValue("blocked/$rule.html").findings.single()
             assertEquals(rule, blocked.rule)
-            assertEquals(ScanFindingKind.BLOCKED, blocked.kind)
+            assertEquals(FindingKind.BLOCKED, blocked.kind)
             assertTrue(files.getValue("allowed/$rule.html").findings.isEmpty())
             val unknown = files.getValue("unknown/$rule.html").findings.single()
             assertEquals(rule, unknown.rule)
-            assertEquals(ScanFindingKind.UNKNOWN, unknown.kind)
+            assertEquals(FindingKind.UNKNOWN, unknown.kind)
         }
     }
 
@@ -107,7 +107,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             assertTrue(hidden.findings.isEmpty())
             assertEquals(result.hiddenUnknownReasons, hidden.hiddenUnknownReasons)
             val visible = result.files.single { it.path == "visible/index.html" }
-            assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.UNKNOWN), visible.findings.map { it.kind })
+            assertEquals(listOf(FindingKind.UNKNOWN, FindingKind.UNKNOWN), visible.findings.map { it.kind })
             val originGuidance = (if (language == DiagnosticLanguage.JAPANESE) "origin に指定" else "set origin in csp-inspector.json")
             val dynamicGuidance = (if (language == DiagnosticLanguage.JAPANESE) "ネットワークパネル" else "Network panel")
             assertTrue(visible.findings[0].message.contains(originGuidance))
@@ -150,9 +150,9 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertEquals(9, result.findings)
         assertEquals(1, result.unknown)
         val fetches = result.files.flatMap { it.findings }.filter { it.rule == "CSP014" }
-        assertEquals(listOf(ScanFindingKind.BLOCKED, ScanFindingKind.UNKNOWN), fetches.map { it.kind })
+        assertEquals(listOf(FindingKind.BLOCKED, FindingKind.UNKNOWN), fetches.map { it.kind })
         val typescript = result.files.single { it.path == "scripts/main.ts" }
-        assertEquals(listOf(ScanFindingKind.BLOCKED, ScanFindingKind.UNKNOWN, ScanFindingKind.BLOCKED), typescript.findings.map { it.kind })
+        assertEquals(listOf(FindingKind.BLOCKED, FindingKind.UNKNOWN, FindingKind.BLOCKED), typescript.findings.map { it.kind })
         assertTrue(typescript.findings.all { it.line == 1 && it.directive == "default-src" })
         val allowed = result.files.single { it.path == "allowed/main.ts" }
         assertEquals("allowed/$CONFIG_FILENAME", allowed.configuration)

@@ -3,7 +3,7 @@ package dev.cspinspector.ide
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.ide.inspection.CspHtmlInspection
 import dev.cspinspector.ide.scan.CspScanRunner
 import dev.cspinspector.ide.settings.CspPreferences
@@ -24,7 +24,7 @@ class CspScanTest : BasePlatformTestCase() {
             val scan = CspScanRunner.scanFile(project, psi.virtualFile, "index.html", DiagnosticLanguage.ENGLISH)
             assertEquals(ScanFileStatus.ADOPTION, scan.status)
             val finding = scan.findings.single()
-            assertEquals(ScanFindingKind.ADOPTION, finding.kind)
+            assertEquals(FindingKind.ADOPTION, finding.kind)
             assertEquals(2, finding.line)
             assertEquals(9, finding.column)
             assertEquals(myFixture.doHighlighting().mapNotNull { it.description }.filter { it.startsWith("CSP002:") },
