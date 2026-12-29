@@ -21,7 +21,7 @@ CSP（Content Security Policy）を設定したWebアプリケーションで、
 
 | 項目 | 現状・方針 |
 | --- | --- |
-| 対応ファイル | HTML。JavaScriptプラグインが有効なら `.js`、`.ts` の文字列評価とブラウザー標準の `fetch` の通信先も検査する。Blade言語機能が有効なら `.blade.php` の静的なHTMLも対象。 |
+| 対応ファイル | HTML。JavaScriptプラグインが有効なら `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` の文字列評価とブラウザー標準の `fetch` の通信先も検査する。Blade言語機能が有効なら `.blade.php` の静的なHTMLも対象。 |
 | PhpStorm | 2026.3.2（263、第一の検証対象） |
 | IntelliJ IDEA | 2026.1（261、SDKビルド基準）、利用可能なバージョンで手動検証 |
 | ポリシー入力 | 単一のCSPヘッダー値を持つJSON設定 |
@@ -52,11 +52,11 @@ IDEのBladeパーサーが提供するHTMLのPSIを使い、インライン`scri
 
 ## 文字列コンパイル
 
-IDEが組み込みの `Function` に解決した直接呼び出しは、引数の形にかかわらず検査する。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、参照先がプリミティブの `string` と明示された変数と必須引数を対象とする。値の型や参照先が定まらなければUNKNOWNとする。同名のローカル関数や、関数を直接渡すタイマーは対象外。 [ECMAScriptのFunctionコンストラクタ](https://tc39.es/ecma262/#sec-createdynamicfunction) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
+IDEが組み込みの `Function` に解決した直接呼び出しは、引数の形にかかわらず検査する。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、参照先がプリミティブの `string` と明示された変数と必須引数を対象とする。値の型や参照先が定まらなければUNKNOWNとする。グローバルオブジェクトを介した直接呼び出し（例 `self.setTimeout`）も、IDEが修飾子と関数を標準宣言に解決できる場合は検査する。同名のローカル関数や、関数を直接渡すタイマーは対象外。 [ECMAScriptのFunctionコンストラクタ](https://tc39.es/ecma262/#sec-createdynamicfunction) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
 ## fetch の通信先
 
-CSP014はIDEがブラウザーの標準宣言に解決した、修飾のない `fetch` に対して、最初の引数の文字列リテラルを検査する。適用順は `connect-src` → `default-src`。どちらもない場合、この検査の指摘は出ない。エディタと一括スキャンは既存の外部リソース判定を共有する。 [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) [フォールバック順](https://www.w3.org/TR/CSP3/#get-fetch-directive-fallback-list)
+CSP014はIDEがブラウザーの標準宣言に解決した `fetch` に対して（`window.fetch` などの直接呼び出しを含む）、最初の引数の文字列リテラルを検査する。適用順は `connect-src` → `default-src`。どちらもない場合、この検査の指摘は出ない。エディタと一括スキャンは既存の外部リソース判定を共有する。 [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) [フォールバック順](https://www.w3.org/TR/CSP3/#get-fetch-directive-fallback-list)
 
 静的に判定するのは通常のDNSホストまたは標準表記のIPv4アドレスを含む絶対HTTP(S) URLの最初の通信先。相対・スキーム相対URLは実行時のAPIベースURLに依存するため、設定に `origin` がある場合も判定不能とする。 `origin` は絶対URLの `'self'` 判定に用いる。動的な引数、`Request` オブジェクト、曖昧な参照、資格情報を含むURL、ブラウザー固有の正規化やHTTPからHTTPSへの書き換えが必要なURL、IPアドレスを直接指定するCSPソースとの照合も判定不能とする。 [Fetch StandardのRequest構築](https://fetch.spec.whatwg.org/#dom-request) [URL Standardのホスト解析](https://url.spec.whatwg.org/#concept-host-parser) [CSP Level 3のホスト照合](https://www.w3.org/TR/CSP3/#host-part-match)
 

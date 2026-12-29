@@ -147,7 +147,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         PsiTestUtil.addContentRoot(module, root)
 
         val expectedExtensions = buildSet {
-            addAll(listOf("html", "htm", "js", "ts"))
+            addAll(listOf("html", "htm", "js", "ts", "mjs", "cjs", "jsx", "tsx"))
             if (java.lang.Boolean.getBoolean("csp.fixture.blade")) add("blade.php")
         }
         assertEquals(expectedExtensions, CspSourceAnalysis.scanExtensions())
@@ -192,6 +192,36 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
                 "private-path")) {
                 assertFalse("Found private value in ${format.name}", exported.contains(privateValue))
             }
+        }
+    }
+
+    fun testModuleAndJsxFilesAppearInEveryReportFormat() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val sourceFiles = listOf("script.cjs", "script.mjs", "view.jsx", "view.tsx")
+        put(base, CONFIG_FILENAME, """{"policy":"script-src 'none'"}""")
+        for (name in sourceFiles) {
+            val call = """eval("fixture-source");"""
+            val code = if (name.endsWith("x")) "const view = <span>{${call.removeSuffix(";")}}</span>;" else call
+            put(base, name, code)
+        }
+        put(base, "ignored.txt", """eval("fixture-source");""")
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+
+        val result = runScan(root, ScanOptions(root, CspSourceAnalysis.scanExtensions(), emptyList()))
+        assertEquals(sourceFiles, result.files.map { it.path })
+        assertTrue(result.files.all { file ->
+            val finding = file.findings.single()
+            finding.rule == "CSP004" && finding.kind == FindingKind.BLOCKED && finding.line == 1
+        })
+        for (format in ScanReportFormat.entries) {
+            val output = base.resolve("report.${format.extension}")
+            CspScanReport.save(output, result, format)
+            val text = Files.readString(output)
+            assertTrue(sourceFiles.all(text::contains))
+            assertTrue("CSP004" in text)
+            assertFalse("fixture-source" in text)
         }
     }
 

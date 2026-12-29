@@ -30,9 +30,9 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 | CSP013 | Frame src (not srcdoc) | frame-src → child-src → default-src |
 | CSP014 | Static absolute HTTP(S) destination of browser `fetch` | connect-src → default-src |
 
-Rules CSP004–006 inspect string compilation in direct, unqualified calls in `.js` and `.ts` files. A call to a shadowing definition is skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
+Rules CSP004–006 inspect string compilation in direct calls in `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, and `.tsx` files. Calls through browser globals such as `self.setTimeout` are inspected when the IDE resolves them to the built-in. Calls to shadowing definitions are skipped, while ambiguous references or arguments that may be strings are reported as unknown according to `reportUnknown`. [CSP Level 3 string compilation](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
-CSP014 inspects the initial destination of direct calls to the browser's built-in `fetch` with a quoted absolute HTTP(S) URL. Relative URLs and dynamic arguments are unknown when a connection directive applies. Qualified calls, aliases, XHR, WebSocket and redirect destinations are outside this scope. The editor, batch scan and all report formats share the same decision. [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) · [Fetch Standard](https://fetch.spec.whatwg.org/#dom-request)
+CSP014 inspects the initial destination of direct calls to the browser's built-in `fetch` with a quoted absolute HTTP(S) URL. Relative URLs and dynamic arguments are unknown when a connection directive applies. Calls such as `window.fetch` are included when the IDE resolves them to the browser declaration. Aliases, XHR, WebSocket and redirect destinations are outside this scope. The editor, batch scan and all report formats share the same decision. [CSP Level 3 connect-src](https://www.w3.org/TR/CSP3/#directive-connect-src) · [Fetch Standard](https://fetch.spec.whatwg.org/#dom-request)
 
 ## Review the policy
 
@@ -118,7 +118,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the fi
 - Script trust chains (strict-dynamic), integrity metadata, template output, unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
 - Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.
 - Configuration search uses normalized local paths within the project base directory; linked directories, symlinks and external content roots have not been validated.
-- The development build supports `.html` and `.htm` in the batch scan and adds `.js` and `.ts` when the IDE's JavaScript plugin is enabled. With JetBrains Blade support enabled, the editor and batch scan also check static HTML in `.blade.php` templates. IntelliJ IDEA requires Ultimate with the PHP and Blade plugins. See the [Blade scope](docs/SPEC.md#bladeテンプレート).
+- The development build supports `.html` and `.htm` in the batch scan and adds `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, and `.tsx` when the IDE's JavaScript plugin is enabled. With JetBrains Blade support enabled, the editor and batch scan also check static HTML in `.blade.php` templates. IntelliJ IDEA requires Ultimate with the PHP and Blade plugins. See the [Blade scope](docs/SPEC.md#bladeテンプレート).
 - The project does not send code, URLs or policy data to a remote service. Initial development dependencies are downloaded by Gradle.
 
 Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK: Code Inspections](https://plugins.jetbrains.com/docs/intellij/code-inspections.html).
