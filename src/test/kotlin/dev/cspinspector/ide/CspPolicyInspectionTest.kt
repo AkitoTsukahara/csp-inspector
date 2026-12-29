@@ -4,7 +4,7 @@ import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import dev.cspinspector.core.CONFIG_FILENAME
+import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.inspection.CspPolicyInspection
 import dev.cspinspector.ide.settings.CspPreferences

@@ -7,7 +7,7 @@ import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFindingKind
-import dev.cspinspector.core.CONFIG_FILENAME
+import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.inspection.CspJavaScriptInspection

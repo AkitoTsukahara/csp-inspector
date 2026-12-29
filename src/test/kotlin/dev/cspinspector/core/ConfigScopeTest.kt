@@ -1,5 +1,9 @@
 package dev.cspinspector.core
 
+import dev.cspinspector.application.config.CONFIG_FILENAME
+import dev.cspinspector.application.config.InspectorConfig
+import dev.cspinspector.adapter.config.ConfigValidationException
+import dev.cspinspector.adapter.config.GsonConfigParser
 import dev.cspinspector.application.config.ConfigScope
 import dev.cspinspector.domain.evaluation.InlineResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
@@ -60,13 +64,13 @@ class ConfigScopeTest {
         val configs = mapOf(rootConfig to """{"policy":"script-src 'none'"}""", nestedConfig to "invalid json")
         val located = scope.findNearest(configs::get)!!
         assertEquals(examples, located.directory)
-        assertThrows(ConfigValidationException::class.java) { InspectorConfig.parse(located.config) }
+        assertThrows(ConfigValidationException::class.java) { GsonConfigParser.parse(located.config) }
     }
 
     @Test fun excludedPathsAreRelativeToChosenConfigAndDefaultsAreGlobal() {
         val source = examples.resolve("generated").resolve("index.html")
         val scope = ConfigScope.create(root, source)!!
-        val config = InspectorConfig.parse("""{"policy":"script-src 'none'","exclude":["generated/**"]}""")
+        val config = GsonConfigParser.parse("""{"policy":"script-src 'none'","exclude":["generated/**"]}""")
         assertTrue(config.isExcluded(scope.relativeToConfiguration(examples).toString()))
         assertFalse(config.isExcluded(scope.relativeToConfiguration(root).toString()))
         for (folder in listOf("vendor", "node_modules", "dist")) {
@@ -82,7 +86,7 @@ class ConfigScopeTest {
         val script = InlineResource(ResourceKind.SCRIPT_ELEMENT, text = "console.log('inline')")
         for (project in listOf(root, examples)) {
             val location = ConfigScope.create(project, index)!!.findNearest(configs::get)!!
-            val config = InspectorConfig.parse(location.config)
+            val config = GsonConfigParser.parse(location.config)
             val decision = PolicyEvaluator(config.policy, config.origin).evaluateInline(script)
             assertEquals(Verdict.BLOCKED, decision.verdict)
             assertFalse(config.adoption)

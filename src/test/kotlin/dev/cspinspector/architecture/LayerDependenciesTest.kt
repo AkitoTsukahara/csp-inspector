@@ -18,15 +18,11 @@ class LayerDependenciesTest {
     )
     private val imports = Regex("""^import\s+([\w.*]+)""", RegexOption.MULTILINE)
     private val migrationExceptions = setOf(
-        "core/Config.kt:com.google.gson.JsonObject",
-        "core/Config.kt:com.google.gson.JsonParser",
-        "core/Config.kt:com.google.gson.Strictness",
-        "core/Config.kt:com.google.gson.stream.JsonReader",
-        "core/Config.kt:com.google.gson.stream.JsonToken",
+        "adapter/config/GsonConfigParser.kt:dev.cspinspector.core.DiagnosticLanguage",
         "adapter/report/CspScanReport.kt:dev.cspinspector.core.DiagnosticLanguage",
         "adapter/report/CspStructuredReports.kt:dev.cspinspector.core.DiagnosticLanguage",
         "adapter/report/json/CspPreviousReportReader.kt:dev.cspinspector.core.DiagnosticLanguage",
-        "application/config/ConfigScope.kt:dev.cspinspector.core.CONFIG_FILENAME",
+        "application/config/ConfigProblem.kt:dev.cspinspector.core.DiagnosticLanguage",
         "application/scan/ScanResult.kt:dev.cspinspector.core.DiagnosticLanguage",
         "domain/evaluation/PolicyEvaluator.kt:dev.cspinspector.core.DiagnosticLanguage",
         "domain/evaluation/UnknownReason.kt:dev.cspinspector.core.DiagnosticLanguage",

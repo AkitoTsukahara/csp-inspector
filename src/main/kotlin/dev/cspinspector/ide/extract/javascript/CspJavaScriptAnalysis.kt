@@ -19,7 +19,7 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiQualifiedReferenceElement
-import dev.cspinspector.core.InspectorConfig
+import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
