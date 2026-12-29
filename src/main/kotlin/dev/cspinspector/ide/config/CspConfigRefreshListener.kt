@@ -10,7 +10,7 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
-import dev.cspinspector.core.CONFIG_FILENAME
+import dev.cspinspector.application.config.CONFIG_FILENAME
 
 /** Highlighting also depends on configurations outside the HTML file's PSI tree. */
 class CspConfigRefreshListener(private val project: Project) : BulkFileListener {

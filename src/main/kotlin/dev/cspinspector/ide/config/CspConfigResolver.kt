@@ -1,16 +1,17 @@
 package dev.cspinspector.ide.config
 
+import dev.cspinspector.adapter.config.GsonConfigParser
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiFile
 import dev.cspinspector.application.config.ConfigScope
-import dev.cspinspector.core.CONFIG_FILENAME
-import dev.cspinspector.core.ConfigProblem
-import dev.cspinspector.core.ConfigValidationException
+import dev.cspinspector.application.config.CONFIG_FILENAME
+import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.adapter.config.ConfigValidationException
 import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.InspectorConfig
-import dev.cspinspector.core.MAX_CONFIG_BYTES
+import dev.cspinspector.application.config.InspectorConfig
+import dev.cspinspector.application.config.MAX_CONFIG_BYTES
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -54,7 +55,7 @@ internal object CspConfigResolver {
                 return CspFileCheck.Invalid(path, ConfigProblem.TOO_LARGE)
             // The config's PSI may still contain the old text just after a VFS write.
             val text = VfsUtilCore.loadText(config)
-            val parsed = InspectorConfig.parse(text)
+            val parsed = GsonConfigParser.parse(text)
             if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) CspFileCheck.Excluded(path)
             else CspFileCheck.Ready(parsed, path, config.timeStamp)
         } catch (ex: ProcessCanceledException) {

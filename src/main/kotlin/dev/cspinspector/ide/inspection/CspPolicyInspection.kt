@@ -1,5 +1,6 @@
 package dev.cspinspector.ide.inspection
 
+import dev.cspinspector.adapter.config.GsonConfigParser
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
@@ -14,12 +15,11 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
-import dev.cspinspector.core.CONFIG_FILENAME
-import dev.cspinspector.core.ConfigProblem
-import dev.cspinspector.core.ConfigValidationException
+import dev.cspinspector.application.config.CONFIG_FILENAME
+import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.adapter.config.ConfigValidationException
 import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.InspectorConfig
-import dev.cspinspector.core.MAX_CONFIG_BYTES
+import dev.cspinspector.application.config.MAX_CONFIG_BYTES
 import dev.cspinspector.domain.review.PolicyDiagnostics
 import dev.cspinspector.domain.review.PolicyFindingKind
 import dev.cspinspector.ide.settings.CspPreferences
@@ -44,7 +44,7 @@ class CspPolicyInspection : LocalInspectionTool() {
             if (text.toByteArray(virtualFile?.charset ?: Charsets.UTF_8).size > MAX_CONFIG_BYTES) {
                 throw ConfigValidationException(ConfigProblem.TOO_LARGE)
             }
-            InspectorConfig.parse(text)
+            GsonConfigParser.parse(text)
         } catch (error: ConfigValidationException) {
             val message = "CSP Inspector: " + error.problem.message(language, error.field)
             holder.registerProblem(validationTarget(file, error), message, ProblemHighlightType.GENERIC_ERROR_OR_WARNING)

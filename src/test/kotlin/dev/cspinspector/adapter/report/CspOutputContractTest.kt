@@ -7,7 +7,7 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.ConfigProblem
+import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.presentDiagnostic
 import dev.cspinspector.domain.evaluation.Decision

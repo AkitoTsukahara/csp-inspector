@@ -14,7 +14,7 @@ import dev.cspinspector.adapter.report.ScanReportFormat
 import dev.cspinspector.adapter.report.json.CspPreviousReportReader
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFindingKind
-import dev.cspinspector.core.CONFIG_FILENAME
+import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.core.DiagnosticLanguagePreference
 import dev.cspinspector.ide.extract.CspSourceAnalysis

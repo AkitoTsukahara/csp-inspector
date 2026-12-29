@@ -21,7 +21,7 @@ import dev.cspinspector.adapter.report.ScanReportFormat
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFindingKind
 import dev.cspinspector.application.scan.ScanResult
-import dev.cspinspector.core.CONFIG_FILENAME
+import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.ide.config.affectsCspConfiguration

@@ -11,7 +11,7 @@ import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
 import com.intellij.psi.xml.XmlToken
 import com.intellij.psi.xml.XmlTokenType
-import dev.cspinspector.core.InspectorConfig
+import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource

@@ -1,6 +1,5 @@
 package dev.cspinspector.application.config
 
-import dev.cspinspector.core.CONFIG_FILENAME
 import java.nio.file.Path
 
 /** Lexical project bounds and the nearest configuration directory for a source file.

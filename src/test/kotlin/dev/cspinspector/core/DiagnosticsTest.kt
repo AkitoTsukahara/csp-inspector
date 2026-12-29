@@ -1,5 +1,8 @@
 package dev.cspinspector.core
 
+import dev.cspinspector.adapter.config.ConfigValidationException
+import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.adapter.config.GsonConfigParser
 import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
@@ -93,7 +96,7 @@ class DiagnosticsTest {
 
     @Test fun localizedConfigErrorUsesSafeFieldOnly() {
         val e = assertThrows(ConfigValidationException::class.java) {
-            InspectorConfig.parse("""{"policy":"script-src 'none'","policy":"script-src 'nonce-secret'"}""")
+            GsonConfigParser.parse("""{"policy":"script-src 'none'","policy":"script-src 'nonce-secret'"}""")
         }
         assertEquals("Duplicate configuration field: policy", e.message)
         assertEquals("設定項目が重複しています: policy", e.problem.message(DiagnosticLanguage.JAPANESE, e.field))
