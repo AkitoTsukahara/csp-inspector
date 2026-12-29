@@ -14,7 +14,7 @@ import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import java.io.FilterReader
 import java.io.IOException
@@ -107,7 +107,7 @@ internal object CspPreviousReportReader {
         val line = finding.integer("line").also { validate(it > 0) }
         val column = finding.integer("column").also { validate(it > 0) }
         val verdict = finding.text("verdict")
-        val kind = ScanFindingKind.entries.firstOrNull { it.name.equals(verdict, true) } ?: throw InvalidPreviousReport()
+        val kind = FindingKind.entries.firstOrNull { it.name.equals(verdict, true) } ?: throw InvalidPreviousReport()
         return ScanFinding(rule, line, column, kind, finding.get("directive")?.stringValue(), finding.text("message"))
     }
 

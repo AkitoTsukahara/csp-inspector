@@ -4,7 +4,7 @@ import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.ide.inspection.CspJavaScriptInspection
 import dev.cspinspector.ide.scan.CspScanRunner
 import dev.cspinspector.ide.settings.CspPreferences
@@ -62,7 +62,7 @@ class CspJavaScriptInspectionTest : BasePlatformTestCase() {
             assertEquals(ScanFileStatus.ADOPTION, scan.status)
             assertEquals(rules, scan.findings.map { it.rule })
             assertEquals(unknown, scan.hiddenUnknown)
-            assertTrue(scan.findings.all { it.kind == ScanFindingKind.ADOPTION && it.directive == "script-src" })
+            assertTrue(scan.findings.all { it.kind == FindingKind.ADOPTION && it.directive == "script-src" })
             val editor = myFixture.doHighlighting().filter { it.description?.startsWith("CSP00") == true }
             assertEquals(scan.findings.map { it.message }, editor.map { it.description })
             assertTrue(editor.all { it.severity == HighlightSeverity.WEAK_WARNING })

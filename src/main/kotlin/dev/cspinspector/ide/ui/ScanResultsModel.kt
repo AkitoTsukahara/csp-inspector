@@ -7,7 +7,7 @@ import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import javax.swing.RowFilter
 import javax.swing.table.AbstractTableModel
@@ -20,15 +20,15 @@ internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
     data class Row(val file: ScanFile, val finding: ScanFinding?) {
         val priority: Int get() = when {
             file.status == ScanFileStatus.INVALID_CONFIG || file.status == ScanFileStatus.FAILED -> 0
-            finding?.kind == ScanFindingKind.BLOCKED -> 1
-            finding?.kind == ScanFindingKind.ADOPTION -> 2
-            finding?.kind == ScanFindingKind.UNKNOWN || file.hiddenUnknown > 0 -> 3
+            finding?.kind == FindingKind.BLOCKED -> 1
+            finding?.kind == FindingKind.ADOPTION -> 2
+            finding?.kind == FindingKind.UNKNOWN || file.hiddenUnknown > 0 -> 3
             file.status == ScanFileStatus.EXCLUDED -> 5
             else -> 4
         }
 
         fun verdict(language: DiagnosticLanguage): String = finding?.kind?.label(language)
-            ?: if (file.hiddenUnknown > 0) ScanFindingKind.UNKNOWN.label(language) else file.status.label(language)
+            ?: if (file.hiddenUnknown > 0) FindingKind.UNKNOWN.label(language) else file.status.label(language)
     }
 
     private val language = result.language

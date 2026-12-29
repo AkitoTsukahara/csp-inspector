@@ -1,25 +1,22 @@
 package dev.cspinspector.ide.inspection
 
 import dev.cspinspector.adapter.i18n.renderSourceDiagnostic
+import dev.cspinspector.application.finding.Finding
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.i18n.DiagnosticLanguage
-import dev.cspinspector.domain.evaluation.Decision
-import dev.cspinspector.domain.evaluation.Verdict
-import dev.cspinspector.domain.rule.CspRule
 
 enum class DiagnosticEmphasis { WEAK_WARNING, WARNING }
 
 data class DiagnosticPresentation(val message: String, val emphasis: DiagnosticEmphasis)
 
-fun presentDiagnostic(
-    rule: CspRule,
-    decision: Decision,
-    adoption: Boolean,
-    reportUnknown: Boolean,
+internal fun presentDiagnostic(
+    finding: Finding<*>,
     language: DiagnosticLanguage,
     emphasizeAdoption: Boolean
 ): DiagnosticPresentation? {
-    val message = renderSourceDiagnostic(rule, decision, adoption, reportUnknown, language) ?: return null
-    val emphasis = if (decision.verdict == Verdict.UNKNOWN || (adoption && !emphasizeAdoption))
+    if (finding.hidden) return null
+    val message = renderSourceDiagnostic(finding, language)
+    val emphasis = if (finding.kind == FindingKind.UNKNOWN || (finding.kind == FindingKind.ADOPTION && !emphasizeAdoption))
         DiagnosticEmphasis.WEAK_WARNING else DiagnosticEmphasis.WARNING
     return DiagnosticPresentation(message, emphasis)
 }

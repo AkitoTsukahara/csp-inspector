@@ -5,7 +5,7 @@ import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -21,11 +21,11 @@ class CspStructuredReportsTest {
     private val path = "page:例 #1%.html"
     private val result = ScanResult(".", setOf("html"), "test", DiagnosticLanguage.JAPANESE, Instant.EPOCH, listOf(
         ScanFile(path, ScanFileStatus.POLICY, "csp-inspector.json", listOf(
-            ScanFinding("CSP002", 2, 9, ScanFindingKind.BLOCKED, "script-src-attr", "指摘 <検査>"),
-            ScanFinding("CSP009", 3, 2, ScanFindingKind.UNKNOWN, "script-src", "判定不能")
+            ScanFinding("CSP002", 2, 9, FindingKind.BLOCKED, "script-src-attr", "指摘 <検査>"),
+            ScanFinding("CSP009", 3, 2, FindingKind.UNKNOWN, "script-src", "判定不能")
         ), hiddenUnknown = 1),
         ScanFile("baseline.html", ScanFileStatus.ADOPTION, findings = listOf(
-            ScanFinding("CSP001", 1, 1, ScanFindingKind.ADOPTION, null, "導入候補")
+            ScanFinding("CSP001", 1, 1, FindingKind.ADOPTION, null, "導入候補")
         )),
         ScanFile("excluded.html", ScanFileStatus.EXCLUDED),
         ScanFile("invalid/page.html", ScanFileStatus.INVALID_CONFIG, "invalid/csp-inspector.json", error = "設定不正"),

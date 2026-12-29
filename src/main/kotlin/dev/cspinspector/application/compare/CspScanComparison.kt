@@ -3,7 +3,7 @@ package dev.cspinspector.application.compare
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.application.scan.scanExtension
 import java.time.Instant
@@ -116,15 +116,15 @@ internal object CspScanComparison {
     }
 
     private data class FileFindings(
-        val actionable: Map<Pair<String, ScanFindingKind>, List<ScanFinding>>,
+        val actionable: Map<Pair<String, FindingKind>, List<ScanFinding>>,
         val unknownRules: Set<String>
     )
 
     private fun fileFindings(file: ScanFile?): FileFindings {
         val findings = file?.findings.orEmpty()
         return FileFindings(
-            findings.filter { it.kind != ScanFindingKind.UNKNOWN }.sortedWith(byPosition).groupBy { it.rule to it.kind },
-            findings.filter { it.kind == ScanFindingKind.UNKNOWN }.mapTo(mutableSetOf()) { it.rule }
+            findings.filter { it.kind != FindingKind.UNKNOWN }.sortedWith(byPosition).groupBy { it.rule to it.kind },
+            findings.filter { it.kind == FindingKind.UNKNOWN }.mapTo(mutableSetOf()) { it.rule }
         )
     }
 

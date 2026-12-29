@@ -6,7 +6,7 @@ import dev.cspinspector.adapter.i18n.label
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.rule.CspRule
@@ -89,9 +89,9 @@ internal object CspStructuredReports {
 
     private fun sarifResult(finding: ScanFinding, artifact: Map<String, Any>): Map<String, Any> {
         val (kind, level) = when (finding.kind) {
-            ScanFindingKind.BLOCKED -> "fail" to "warning"
-            ScanFindingKind.ADOPTION -> "review" to "none"
-            ScanFindingKind.UNKNOWN -> "open" to "none"
+            FindingKind.BLOCKED -> "fail" to "warning"
+            FindingKind.ADOPTION -> "review" to "none"
+            FindingKind.UNKNOWN -> "open" to "none"
         }
         return mapOf(
             "ruleId" to finding.rule,

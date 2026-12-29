@@ -11,35 +11,31 @@ import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
 import com.intellij.psi.xml.XmlToken
 import com.intellij.psi.xml.XmlTokenType
-import dev.cspinspector.application.config.InspectorConfig
-import dev.cspinspector.domain.evaluation.Decision
+import dev.cspinspector.domain.evaluation.CspResource
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource
-import dev.cspinspector.domain.evaluation.PolicyEvaluator
 import dev.cspinspector.domain.evaluation.ResourceKind
-import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.rule.CspRule
-import dev.cspinspector.ide.extract.CspFinding
+import dev.cspinspector.ide.extract.PsiObservation
+import dev.cspinspector.ide.extract.PsiSourceLocation
 import dev.cspinspector.ide.extract.CspSourceAnalyzer
 import java.util.Locale
 
 internal class CspHtmlAnalysis : CspSourceAnalyzer {
-    override fun visitor(file: PsiFile, config: InspectorConfig, reportFinding: (CspFinding) -> Unit): PsiElementVisitor =
-        visitor(file, config, blade = false, reportFinding)
+    override fun visitor(file: PsiFile, observe: (PsiObservation) -> Unit): PsiElementVisitor =
+        visitor(file, blade = false, observe)
 
-    fun visitor(file: PsiFile, config: InspectorConfig, blade: Boolean, reportFinding: (CspFinding) -> Unit): PsiElementVisitor {
-        val evaluator = PolicyEvaluator(config.policy, config.origin)
+    fun visitor(file: PsiFile, blade: Boolean, observe: (PsiObservation) -> Unit): PsiElementVisitor {
         val baseMayDiffer by lazy {
             PsiTreeUtil.findChildrenOfType(file, XmlTag::class.java)
                 .any { it.localName.equals("base", true) && it.getAttribute("href") != null }
         }
 
-        fun report(element: PsiElement, decision: Decision, rule: CspRule, nameLength: Int? = null) {
-            if (decision.verdict == Verdict.ALLOWED) return
+        fun report(element: PsiElement, resource: CspResource, rule: CspRule, nameLength: Int? = null) {
             // Highlight the opening tag name, not its entire subtree.
             val range = if (nameLength != null && element.textLength >= nameLength + 1 && element.text.startsWith("<"))
                 TextRange(1, nameLength + 1) else null
-            reportFinding(CspFinding(element, range, rule, decision))
+            observe(PsiObservation(rule, resource, PsiSourceLocation(element, range)))
         }
 
         return object : PsiElementVisitor() {
@@ -69,21 +65,21 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                     val staticPrefix = templatePrefix ?: content
                     val firstMarker = staticPrefix.indexOfAny(templateMarkers).takeIf { it >= 0 } ?: staticPrefix.length
                     val bodyMayBeEmpty = staticPrefix.subSequence(0, firstMarker).isBlank()
-                    report(tag, evaluator.evaluateInline(InlineResource(kind, text = null,
+                    report(tag, InlineResource(kind, text = null,
                         nonce = literalNonce, hasNonce = hasNonce,
-                        dynamic = dynamicOpeningTag || dynamicNonce || dynamicType || bodyMayBeEmpty)),
+                        dynamic = dynamicOpeningTag || dynamicNonce || dynamicType || bodyMayBeEmpty),
                         rule, tag.name.length)
                 }
 
                 fun external(attr: XmlAttribute?, kind: ResourceKind, rule: CspRule, dynamicType: Boolean = false) {
-                    if (config.adoption || attr == null) return
+                    if (attr == null) return
                     val dynamic = dynamicValue(attr) || dynamicOpeningTag || dynamicType ||
                         (kind == ResourceKind.SCRIPT_ELEMENT && dynamicNonce)
                     val url = attr.value.orEmpty()
                     if (url.isBlank() && !dynamic) return
-                    report(attr, evaluator.evaluateExternal(ExternalResource(
+                    report(attr, ExternalResource(
                         kind, url, literalNonce, hasNonce, "integrity" in attrs, baseMayDiffer,
-                        dynamic || url.contains('&') || url.contains('\\'))), rule)
+                        dynamic || url.contains('&') || url.contains('\\')), rule)
                 }
 
                 for ((name, attribute) in attrs) {
@@ -91,16 +87,16 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                     val dynamic = dynamicValue(attribute)
                     if (value.isBlank() && !dynamic) continue
                     when {
-                        name in EVENT_ATTRIBUTES -> report(attribute, evaluator.evaluateInline(
-                            InlineResource(ResourceKind.SCRIPT_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag)),
+                        name in EVENT_ATTRIBUTES -> report(attribute,
+                            InlineResource(ResourceKind.SCRIPT_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
                             CspRule.INLINE_EVENT_HANDLER)
-                        name == "style" -> report(attribute, evaluator.evaluateInline(
-                            InlineResource(ResourceKind.STYLE_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag)),
+                        name == "style" -> report(attribute,
+                            InlineResource(ResourceKind.STYLE_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
                             CspRule.STYLE_ATTRIBUTE)
                         tagName in setOf("a", "area") && name == "href" &&
                             (value.trimStart().startsWith("javascript:", ignoreCase = true) || blade && dynamic) ->
-                            report(attribute, evaluator.evaluateInline(
-                                InlineResource(ResourceKind.JAVASCRIPT_URL, dynamic = dynamic || dynamicOpeningTag)),
+                            report(attribute,
+                                InlineResource(ResourceKind.JAVASCRIPT_URL, dynamic = dynamic || dynamicOpeningTag),
                                 CspRule.JAVASCRIPT_URL)
                     }
                 }

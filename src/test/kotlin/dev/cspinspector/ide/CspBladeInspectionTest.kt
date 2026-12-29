@@ -15,7 +15,7 @@ import dev.cspinspector.adapter.report.json.CspPreviousReportReader
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.inspection.CspHtmlInspection
 import dev.cspinspector.ide.inspection.CspJavaScriptInspection
@@ -53,7 +53,7 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
         if (!java.lang.Boolean.getBoolean("csp.fixture.blade")) {
             assertFalse("blade.php" in extensions)
             assertEquals(listOf("control.html"), result.files.map { it.path })
-            assertEquals(ScanFindingKind.ADOPTION, result.files.single().findings.single().kind)
+            assertEquals(FindingKind.ADOPTION, result.files.single().findings.single().kind)
             return
         }
 
@@ -64,22 +64,22 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
         val inline = result.files[2]
         assertEquals(ScanFileStatus.POLICY, inline.status)
         assertEquals(listOf(
-            Triple(1, "CSP001", ScanFindingKind.BLOCKED),
-            Triple(2, "CSP007", ScanFindingKind.BLOCKED),
-            Triple(3, "CSP001", ScanFindingKind.UNKNOWN),
-            Triple(4, "CSP007", ScanFindingKind.UNKNOWN),
+            Triple(1, "CSP001", FindingKind.BLOCKED),
+            Triple(2, "CSP007", FindingKind.BLOCKED),
+            Triple(3, "CSP001", FindingKind.UNKNOWN),
+            Triple(4, "CSP007", FindingKind.UNKNOWN),
         ), inline.findings.map { Triple(it.line, it.rule, it.kind) })
         val file = result.files[3]
         assertEquals(ScanFileStatus.POLICY, file.status)
         assertEquals("views/$CONFIG_FILENAME", file.configuration)
         assertEquals(
             listOf(1 to "CSP001", 2 to "CSP002", 2 to "CSP008", 3 to "CSP007", 5 to "CSP009", 17 to "CSP009"),
-            file.findings.filter { it.kind == ScanFindingKind.BLOCKED }.map { it.line to it.rule }
+            file.findings.filter { it.kind == FindingKind.BLOCKED }.map { it.line to it.rule }
         )
         assertEquals(
             listOf(6 to "CSP009", 7 to "CSP002", 8 to "CSP008", 9 to "CSP001", 10 to "CSP001",
                 11 to "CSP010", 12 to "CSP003", 19 to "CSP001", 20 to "CSP001"),
-            file.findings.filter { it.kind == ScanFindingKind.UNKNOWN }.map { it.line to it.rule }
+            file.findings.filter { it.kind == FindingKind.UNKNOWN }.map { it.line to it.rule }
         )
         assertEquals(0, file.hiddenUnknown)
 

@@ -3,12 +3,12 @@ package dev.cspinspector.adapter.i18n
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileStatus
-import dev.cspinspector.application.scan.ScanFindingKind
+import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import java.util.Locale
 
 internal fun ScanFileStatus.label(language: DiagnosticLanguage) = language.message("scan.status." + name.lowercase(Locale.ROOT))
-internal fun ScanFindingKind.label(language: DiagnosticLanguage) = language.message("scan.kind." + name.lowercase(Locale.ROOT))
+internal fun FindingKind.label(language: DiagnosticLanguage) = language.message("scan.kind." + name.lowercase(Locale.ROOT))
 
 internal fun ScanFile.hiddenUnknownSummary(language: DiagnosticLanguage): String? {
         if (hiddenUnknown == 0) return null
