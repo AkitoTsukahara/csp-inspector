@@ -16,6 +16,7 @@ import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
 import com.intellij.lang.javascript.psi.types.primitives.JSStringType
 import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
@@ -30,8 +31,6 @@ import dev.cspinspector.domain.rule.CspRule
 import dev.cspinspector.ide.extract.PsiObservation
 import dev.cspinspector.ide.extract.PsiSourceLocation
 import dev.cspinspector.ide.extract.CspSourceAnalyzer
-import java.io.IOException
-import java.nio.file.Files
 
 internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
     private val globalQualifiers = setOf("window", "self", "globalThis")
@@ -95,14 +94,9 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
         if (file.name !in browserLibraryNames) return false
         // The TypeScript service can resolve a member to the DOM file shipped in its own plugin resources.
         val bundled = bundledServiceLibraries?.resolve(file.name) ?: return false
-        val virtualFile = file.virtualFile?.takeIf { it.isInLocalFileSystem } ?: return false
-        val actual = virtualFile.toNioPath()
-        if (actual == bundled) return true
-        return try {
-            Files.isSameFile(actual, bundled)
-        } catch (_: IOException) {
-            false
-        }
+        val actualFile = file.virtualFile ?: return false
+        val bundledFile = LocalFileSystem.getInstance().findFileByNioFile(bundled) ?: return false
+        return actualFile == bundledFile || actualFile.canonicalFile?.let { it == bundledFile.canonicalFile } == true
     }
 
     // Null means this call is outside the supported string-compilation forms.
