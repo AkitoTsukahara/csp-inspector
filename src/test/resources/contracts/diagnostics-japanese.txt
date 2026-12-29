@@ -1,0 +1,63 @@
+WARNING CSP001: インラインスクリプト は script-src で許可されていません
+WEAK_WARNING CSP001: インラインスクリプト は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP002: インラインイベントハンドラ は script-src で許可されていません
+WEAK_WARNING CSP002: インラインイベントハンドラ は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP003: javascript: URL は script-src で許可されていません
+WEAK_WARNING CSP003: javascript: URL は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP004: eval による文字列の評価 は script-src で許可されていません
+WEAK_WARNING CSP004: eval による文字列の評価 は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP005: Function コンストラクター は script-src で許可されていません
+WEAK_WARNING CSP005: Function コンストラクター は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP006: 文字列を実行するタイマー は script-src で許可されていません
+WEAK_WARNING CSP006: 文字列を実行するタイマー は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP007: インラインスタイルブロック は script-src で許可されていません
+WEAK_WARNING CSP007: インラインスタイルブロック は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP008: インラインスタイル属性 は script-src で許可されていません
+WEAK_WARNING CSP008: インラインスタイル属性 は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP009: 外部スクリプト は script-src で許可されていません
+WEAK_WARNING CSP009: 外部スクリプト は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP010: 外部スタイルシート は script-src で許可されていません
+WEAK_WARNING CSP010: 外部スタイルシート は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP011: 画像URL は script-src で許可されていません
+WEAK_WARNING CSP011: 画像URL は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP013: フレームURL は script-src で許可されていません
+WEAK_WARNING CSP013: フレームURL は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WARNING CSP014: fetch の通信先 は script-src で許可されていません
+WEAK_WARNING CSP014: fetch の通信先 は厳格なCSP導入の妨げになる可能性があります（プロジェクトのCSP設定なし）
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。文書のオリジンが未設定。ページのオリジンを確認し、csp-inspector.json の origin に指定してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。文書のベースURLが変わる可能性があります。ブラウザーで base 要素と、相対URLの解決先を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。最終的なURLが不明。ブラウザーのネットワークパネルで、実行時に使われるURLを確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。生成後のマークアップが必要。ブラウザーの開発者ツールで、生成後の要素を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。生成後の要素のnonceが必要。同じレスポンスのCSPヘッダーと要素のnonceが一致するか確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。ハッシュの確認に生成後の内容が必要。ブラウザーが受け取った内容のハッシュと、ポリシーのハッシュを照合してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。スクリプトの読み込み元と信頼関係が必要。このリソースを読み込むスクリプトと、そのスクリプトをCSPが許可する根拠を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。integrity メタデータの確認が必要。integrity 属性が、受信したスクリプトとポリシーのハッシュに対応しているか確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。文字列をコードとして実行するか不明。実際に呼ばれる関数と、渡される引数の型を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。Trusted Typesによる許可は実行時の確認が必要。コードとして実行される値と、その値を生成するTrusted Typesポリシーを確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。ブラウザーでのURLの解釈が必要。ブラウザーの開発者ツールで、URLの解決先を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。fetch の通信先は実行時の確認が必要。ブラウザーのネットワークパネルで、解決後の通信先とURLの書き換えの有無を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。javascript: による遷移はインライン実行の確認が必要。遷移先とブラウザーのCSP診断を確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。オブジェクトURLのオリジンは実行時に決まります。オブジェクトURLを生成する箇所と、文書に適用されるCSPを確認してください。
+WEAK_WARNING CSP009: 外部スクリプト は静的に判定できません（script-src）。ソース式の照合に追加の情報が必要。ブラウザーで、適用されるディレクティブとURLの解決先を確認してください。
+CSPP008 [要確認] script-src — CSPのキーワード、nonce、ハッシュを指定する場合は、シングルクォートで囲んでください。引用符のないソースはホスト名として解釈されることがあります。
+CSPP003 [要確認] script-src — 'unsafe-eval' はこのディレクティブによるJavaScriptの文字列評価の制限を解除します。文字列評価を確認し、可能な箇所は関数呼び出しに置き換えてください。
+CSPP004 [要確認] script-src — 'unsafe-inline' はこのディレクティブの対象となるインラインスクリプトやイベントハンドラーを許可します。信頼できるスクリプトへの移動やコード内でのイベント登録を検討してください。
+CSPP001 [設定上の問題] script-src — ブラウザーは2回目以降の指定を無視します。最初の指定を確認し、重複を解消してください。
+CSPP007 [要確認] style-src — ハイライトされた名前が、このディレクティブの入力ミスか確認してください。
+CSPP002 [設定上の問題] img-src — 'none' は他のソース式と併記すると効果がありません。すべて拒否する意図なら単独で指定してください。
+CSPP005 [要確認] base-uri — このポリシーは文書のベースURLを制限しません。base-uri を 'none' または 'self' に制限できるか確認してください。
+CSPP006 [要確認] frame-ancestors — このポリシーは他の文書からの埋め込みを制限しません。埋め込みに必要なオリジンを確認し、frame-ancestors の指定を検討してください。
+policy は必須です
+policy には空でない単一のCSPヘッダー値を指定してください
+origin にはパスのないHTTP(S)オリジンを指定してください
+exclude にはglob文字列の配列を指定してください
+exclude の各要素は文字列である必要があります
+reportUnknown は真偽値である必要があります
+exclude に無効なglobパターンが含まれています
+単一のJSONオブジェクトを指定してください
+有効な単一のJSONオブジェクトを指定してください
+不明な設定項目です。指定可能な項目: policy, origin, exclude, reportUnknown
+設定項目が重複しています: policy
+policy は文字列である必要があります
+128 KiB以下の設定ファイルを指定してください
+設定ファイルを読み込めません
