@@ -2,10 +2,7 @@ package dev.cspinspector.domain.review
 
 import dev.cspinspector.domain.evaluation.ResourceKind
 import dev.cspinspector.domain.policy.Policy
-import dev.cspinspector.domain.policy.has
-import dev.cspinspector.domain.policy.hashSourcePattern
-import dev.cspinspector.domain.policy.nonceSourcePattern
-import java.util.Locale
+import dev.cspinspector.domain.policy.SourceKeyword
 
 internal enum class PolicyFindingKind { CONFIGURATION, REVIEW, UNKNOWN }
 
@@ -41,13 +38,6 @@ internal object PolicyDiagnostics {
     private val knownDirectives = sourceLists + setOf(
         "report-to", "report-uri", "require-trusted-types-for", "sandbox", "trusted-types", "upgrade-insecure-requests"
     )
-    private val unquotedKeywords = setOf(
-        "self", "none", "unsafe-inline", "unsafe-eval", "strict-dynamic", "unsafe-hashes", "report-sample",
-        "wasm-unsafe-eval", "inline-speculation-rules", "trusted-types-eval", "unsafe-allow-redirects",
-        "report-sha256", "report-sha384", "report-sha512", "unsafe-webtransport-hashes"
-    )
-    private val possibleNonceOrHash = Regex("^'(?:nonce|sha256|sha384|sha512)-.*", RegexOption.IGNORE_CASE)
-
     fun inspect(policy: Policy): List<PolicyFinding> = buildList {
         val evalName = policy.effective(ResourceKind.EVAL)?.name
         val inlineNames = listOf(ResourceKind.SCRIPT_ELEMENT, ResourceKind.SCRIPT_ATTRIBUTE)
@@ -65,35 +55,28 @@ internal object PolicyDiagnostics {
             }
             val directive = policy.directives.getValue(name)
             if (name in sourceLists) {
-                for ((index, source) in directive.sources.withIndex()) {
-                    if (isPossiblyUnquoted(source)) {
+                for ((index, source) in directive.entries.withIndex()) {
+                    if (source.possiblyUnquoted) {
                         add(PolicyFinding(PolicyRule.POSSIBLE_UNQUOTED_SOURCE, name, sourceRanges[index]))
                     }
                 }
             }
-            if (name in sourceLists && directive.has("'none'") &&
+            if (name in sourceLists && directive.has(SourceKeyword.NONE) &&
                 directive.sources.any { !it.equals("'none'", true) }) {
                 add(PolicyFinding(PolicyRule.MIXED_NONE, name, range))
             }
-            if (name == evalName && directive.has("'unsafe-eval'")) {
+            if (name == evalName && directive.has(SourceKeyword.UNSAFE_EVAL)) {
                 add(PolicyFinding(PolicyRule.UNSAFE_EVAL, name, range))
             }
-            if (name in inlineNames && directive.has("'unsafe-inline'") && !directive.has("'strict-dynamic'") &&
-                directive.sources.none { nonceSourcePattern.matches(it) || hashSourcePattern.matches(it) }) {
-                val kind = if (directive.sources.any(possibleNonceOrHash::matches))
+            if (name in inlineNames && directive.has(SourceKeyword.UNSAFE_INLINE) && !directive.has(SourceKeyword.STRICT_DYNAMIC) &&
+                directive.nonces.isEmpty() && directive.hashes.isEmpty()) {
+                val kind = if (directive.entries.any { it.looksLikeAuthorization })
                     PolicyFindingKind.UNKNOWN else PolicyFindingKind.REVIEW
                 add(PolicyFinding(PolicyRule.UNSAFE_INLINE, name, range, kind))
             }
         }
         if ("base-uri" !in policy.directives) add(PolicyFinding(PolicyRule.MISSING_BASE_URI, "base-uri"))
         if ("frame-ancestors" !in policy.directives) add(PolicyFinding(PolicyRule.MISSING_FRAME_ANCESTORS, "frame-ancestors"))
-    }
-
-    private fun isPossiblyUnquoted(source: String): Boolean {
-        if (source.startsWith('\'') || source.endsWith('\'')) return false
-        if (source.lowercase(Locale.ROOT) in unquotedKeywords) return true
-        val quoted = "'$source'"
-        return nonceSourcePattern.matches(quoted) || hashSourcePattern.matches(quoted)
     }
 
     private fun isOneEditAway(name: String, known: String): Boolean {

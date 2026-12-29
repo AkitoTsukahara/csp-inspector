@@ -24,7 +24,7 @@ internal object PolicyParser {
             val sources = pieces.drop(1)
             val sourceRanges = sources.map { start + it.range.first..start + it.range.last }
             locations.add(DirectiveLocation(name, start until start + originalName.length, sourceRanges))
-            result.putIfAbsent(name, Directive(name, sources.map { it.value }))
+            result.putIfAbsent(name, Directive(name, sources.map { SourceExpressionParser.parse(it.value) }))
         }
         require(result.isNotEmpty()) { "policy must contain a directive" }
         return Policy(result.toMap(), locations.toList())
