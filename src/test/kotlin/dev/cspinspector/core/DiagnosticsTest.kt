@@ -2,6 +2,7 @@ package dev.cspinspector.core
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.net.URI
 import java.util.Locale
 
 class DiagnosticsTest {
@@ -37,6 +38,26 @@ class DiagnosticsTest {
                 presentDiagnostic(rule, unknown, true, true, language, true)!!.emphasis)
             assertNull(presentDiagnostic(rule, Decision(Verdict.ALLOWED, "script-src", "allowed"),
                 false, true, language, true))
+        }
+    }
+
+    @Test fun urlGuidanceUsesTheActualMissingContextAndOmitsTheSource() {
+        val policy = Policy.parse("script-src 'self'")
+        val relative = ExternalResource(ResourceKind.SCRIPT_ELEMENT, "private.js?token=hidden")
+        val withoutOrigin = PolicyEvaluator(policy)
+        val decision = withoutOrigin.evaluateExternal(relative)
+        assertEquals(UnknownReason.MISSING_ORIGIN, decision.unknownReason)
+        assertEquals(UnknownReason.MISSING_ORIGIN,
+            withoutOrigin.evaluateExternal(relative.copy(url = "https://example.test/private.js")).unknownReason)
+        assertEquals(UnknownReason.DOCUMENT_BASE, PolicyEvaluator(policy, URI("https://example.test"))
+            .evaluateExternal(relative.copy(baseMayDiffer = true)).unknownReason)
+        assertEquals(Verdict.ALLOWED, PolicyEvaluator(policy, URI("https://example.test")).evaluateExternal(relative).verdict)
+        for (language in DiagnosticLanguage.entries) {
+            val message = presentDiagnostic(CspRule.EXTERNAL_SCRIPT, decision, false, true, language, false)!!.message
+            assertTrue(message.contains(language.text("Document origin is missing", "文書のオリジンが未設定")))
+            assertTrue(message.contains(language.text("set origin in csp-inspector.json", "origin に指定")))
+            assertFalse(message.contains("private.js"))
+            assertFalse(message.contains("token=hidden"))
         }
     }
 

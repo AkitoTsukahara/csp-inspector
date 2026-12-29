@@ -18,11 +18,55 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import dev.cspinspector.core.CONFIG_FILENAME
 import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.UnknownReason
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
 
 class CspScanScopeTest : HeavyPlatformTestCase() {
+    fun testUnknownGuidanceAcrossReportsAndHiddenCountsInBothLanguages() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val source = """
+            <script src="./private.js?token=example"></script>
+            <img src="{{ privateImage }}">
+        """.trimIndent()
+        put(base, CONFIG_FILENAME, """{"policy":"default-src 'self'"}""")
+        put(base, "hidden.html", source)
+        put(base, "visible/$CONFIG_FILENAME", """{"policy":"default-src 'self'","reportUnknown":true}""")
+        put(base, "visible/index.html", source)
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+        val options = ScanOptions(root, setOf("html"), emptyList())
+        for (language in DiagnosticLanguage.entries) {
+            val result = runScan(root, options, language)
+            assertEquals(4, result.unknown)
+            assertEquals(2, result.hiddenUnknown)
+            assertEquals(mapOf(UnknownReason.MISSING_ORIGIN to 1, UnknownReason.DYNAMIC_URL to 1), result.hiddenUnknownReasons)
+            val hidden = result.files.single { it.path == "hidden.html" }
+            assertTrue(hidden.findings.isEmpty())
+            assertEquals(result.hiddenUnknownReasons, hidden.hiddenUnknownReasons)
+            val visible = result.files.single { it.path == "visible/index.html" }
+            assertEquals(listOf(ScanFindingKind.UNKNOWN, ScanFindingKind.UNKNOWN), visible.findings.map { it.kind })
+            val originGuidance = language.text("set origin in csp-inspector.json", "origin に指定")
+            val dynamicGuidance = language.text("Network panel", "ネットワークパネル")
+            assertTrue(visible.findings[0].message.contains(originGuidance))
+            assertTrue(visible.findings[1].message.contains(dynamicGuidance))
+            for (format in ScanReportFormat.entries) {
+                val report = base.resolve("unknown-${language.name}.${format.extension}")
+                CspScanReport.save(report, result, format)
+                val text = Files.readString(report)
+                assertTrue(text.contains(originGuidance))
+                assertTrue(text.contains(dynamicGuidance))
+                assertFalse(text.contains("private.js"))
+                assertFalse(text.contains("privateImage"))
+                assertFalse(text.contains("token=example"))
+                if (format != ScanReportFormat.HTML) assertTrue(text.contains("missing_origin"))
+                Files.delete(report)
+            }
+        }
+    }
+
     fun testMixedSourcesUseNearestPoliciesAndProduceReportsWithoutSourceData() {
         val base = Path.of(requireNotNull(project.basePath))
         put(base, CONFIG_FILENAME, """{"origin":"https://fixture-origin.example","policy":"default-src 'none'","reportUnknown":true,"exclude":["skip.ts"]}""")
@@ -191,12 +235,15 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         assertTrue(PlatformTestUtil.waitForFuture(attempt))
     }
 
-    private fun runScan(root: VirtualFile, options: ScanOptions): ScanResult = PlatformTestUtil.waitForFuture(
-        ApplicationManager.getApplication().executeOnPooledThread(Callable { scan(root, options, EmptyProgressIndicator()) }))
+    private fun runScan(root: VirtualFile, options: ScanOptions, language: DiagnosticLanguage = DiagnosticLanguage.ENGLISH): ScanResult =
+        PlatformTestUtil.waitForFuture(ApplicationManager.getApplication().executeOnPooledThread(Callable {
+            scan(root, options, EmptyProgressIndicator(), language)
+        }))
 
-    private fun scan(root: VirtualFile, options: ScanOptions, indicator: EmptyProgressIndicator): ScanResult =
+    private fun scan(root: VirtualFile, options: ScanOptions, indicator: EmptyProgressIndicator,
+                     language: DiagnosticLanguage = DiagnosticLanguage.ENGLISH): ScanResult =
         ProgressManager.getInstance().runProcess(Computable {
-            CspScan(project, root, DiagnosticLanguage.ENGLISH).run(options, "test", indicator)
+            CspScan(project, root, language).run(options, "test", indicator)
         }, indicator)
 
     private fun put(base: Path, path: String, contents: String) {

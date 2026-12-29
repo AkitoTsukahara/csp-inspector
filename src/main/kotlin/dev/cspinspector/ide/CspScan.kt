@@ -14,6 +14,7 @@ import com.intellij.psi.PsiRecursiveElementWalkingVisitor
 import com.intellij.psi.PsiElement
 import dev.cspinspector.core.ConfigProblem
 import dev.cspinspector.core.DiagnosticLanguage
+import dev.cspinspector.core.UnknownReason
 import dev.cspinspector.core.InspectorConfig
 import dev.cspinspector.core.Verdict
 import dev.cspinspector.core.presentDiagnostic
@@ -60,8 +61,18 @@ internal data class ScanFile(
     val findings: List<ScanFinding> = emptyList(),
     val hiddenUnknown: Int = 0,
     val error: String? = null,
-    val conditions: ScanFileConditions? = null
-)
+    val conditions: ScanFileConditions? = null,
+    val hiddenUnknownReasons: Map<UnknownReason, Int> = emptyMap()
+) {
+    fun hiddenUnknownSummary(language: DiagnosticLanguage): String? {
+        if (hiddenUnknown == 0) return null
+        val headline = language.text("$hiddenUnknown hidden unknown findings", "非表示の判定不能 $hiddenUnknown 件")
+        val breakdown = hiddenUnknownReasons.entries.sortedBy { it.key }.joinToString(" · ") { (reason, occurrences) ->
+            "${reason.label(language)} $occurrences"
+        }
+        return if (breakdown.isEmpty()) headline else "$headline · $breakdown"
+    }
+}
 
 internal data class ScanFileConditions(val modifiedAt: Long?, val reportUnknown: Boolean)
 internal data class ScanExclusions(val count: Int, val fingerprint: String)
@@ -79,7 +90,13 @@ internal data class ScanResult(
     val excluded = files.count { it.status == ScanFileStatus.EXCLUDED }
     val failed = files.count { it.status == ScanFileStatus.INVALID_CONFIG || it.status == ScanFileStatus.FAILED }
     val findings = files.sumOf { it.findings.size }
-    val unknown = files.sumOf { it.hiddenUnknown + it.findings.count { finding -> finding.kind == ScanFindingKind.UNKNOWN } }
+    val hiddenUnknown = files.sumOf { it.hiddenUnknown }
+    val unknown = hiddenUnknown + files.sumOf { it.findings.count { finding -> finding.kind == ScanFindingKind.UNKNOWN } }
+    val hiddenUnknownReasons: Map<UnknownReason, Int> = buildMap {
+        for (file in files) {
+            for ((reason, count) in file.hiddenUnknownReasons) put(reason, (get(reason) ?: 0) + count)
+        }
+    }
     val byRule = files.asSequence().flatMap { it.findings }.groupingBy { it.rule }.eachCount().toSortedMap()
 
     fun summary(): String = language.text(
@@ -168,12 +185,16 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
                     is CspFileCheck.Ready -> {
                         val findings = mutableListOf<ScanFinding>()
                         var hiddenUnknown = 0
+                        val hiddenUnknownReasons = mutableMapOf<UnknownReason, Int>()
                         val visitor = analyzer.visitor(psi, check.config) { finding ->
                             val verdict = finding.decision.verdict
                             val presentation = presentDiagnostic(finding.rule, finding.decision, check.config.baseline,
                                 check.config.reportUnknown, language, emphasizeAdoption = false)
                             if (presentation == null) {
-                                if (verdict == Verdict.UNKNOWN) hiddenUnknown++
+                                if (verdict == Verdict.UNKNOWN) {
+                                    hiddenUnknown++
+                                    finding.decision.unknownReason?.let { hiddenUnknownReasons.merge(it, 1, Int::plus) }
+                                }
                                 return@visitor
                             }
                             val kind = when {
@@ -194,7 +215,8 @@ internal class CspScan(private val project: Project, private val root: VirtualFi
                         })
                         val status = if (check.config.baseline) ScanFileStatus.BASELINE else ScanFileStatus.POLICY
                         ScanFile(path, status, check.path, findings, hiddenUnknown,
-                            conditions = ScanFileConditions(check.modifiedAt, check.config.reportUnknown))
+                            conditions = ScanFileConditions(check.modifiedAt, check.config.reportUnknown),
+                            hiddenUnknownReasons = hiddenUnknownReasons)
                     }
                 }
             } catch (ex: ProcessCanceledException) {
