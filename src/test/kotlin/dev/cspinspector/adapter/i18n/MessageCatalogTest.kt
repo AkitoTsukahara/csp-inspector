@@ -18,7 +18,7 @@ class MessageCatalogTest {
     }
 
     private fun properties(name: String): Properties = Properties().apply {
-        val resource = requireNotNull(javaClass.getResourceAsStream("/messages/$name.properties"))
+        val resource = requireNotNull(this@MessageCatalogTest.javaClass.getResourceAsStream("/messages/$name.properties"))
         resource.reader(Charsets.UTF_8).use { load(it) }
     }
 }
