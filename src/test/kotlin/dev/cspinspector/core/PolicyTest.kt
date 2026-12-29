@@ -1,10 +1,16 @@
 package dev.cspinspector.core
 
-import org.junit.Assert.*
-import org.junit.Test
+import dev.cspinspector.domain.evaluation.ExternalResource
+import dev.cspinspector.domain.evaluation.InlineResource
+import dev.cspinspector.domain.evaluation.PolicyEvaluator
+import dev.cspinspector.domain.evaluation.ResourceKind
+import dev.cspinspector.domain.evaluation.Verdict
+import dev.cspinspector.domain.policy.Policy
 import java.net.URI
 import java.security.MessageDigest
 import java.util.Base64
+import org.junit.Assert.*
+import org.junit.Test
 
 class PolicyTest {
     private val origin = URI("https://app.example")

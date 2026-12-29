@@ -5,6 +5,7 @@ import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import dev.cspinspector.domain.policy.Policy
 import java.io.StringReader
 import java.net.URI
 import java.nio.file.FileSystems
@@ -51,7 +52,7 @@ data class InspectorConfig(
     val origin: URI?,
     val excludes: List<PathMatcher>,
     val reportUnknown: Boolean,
-    val baseline: Boolean = false
+    val adoption: Boolean = false
 ) {
     fun isExcluded(path: String): Boolean = excludes.any { it.matches(Path.of(path)) }
 
@@ -65,9 +66,9 @@ data class InspectorConfig(
         fun isDefaultExcluded(projectRelativePath: Path): Boolean =
             defaultMatchers.any { it.matches(projectRelativePath) }
 
-        fun baseline(): InspectorConfig = InspectorConfig(
+        fun adoption(): InspectorConfig = InspectorConfig(
             Policy.parse("script-src 'self'; style-src 'self'"), null,
-            defaultMatchers, false, baseline = true
+            defaultMatchers, false, adoption = true
         )
 
         fun parse(json: String): InspectorConfig {

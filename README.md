@@ -125,9 +125,7 @@ Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK
 
 ## Development
 
-`core/` owns parsing, fallback, evaluation and config without IDE APIs.
-`ide/` maps PSI nodes to core resource inputs and creates inspection highlights.
-JUnit core tests and IntelliJ fixture tests are separate. See [development notes](docs/DEVELOPMENT.md).
+The plugin separates policy evaluation, scan models, reports, and IntelliJ integration. [Architecture](docs/ARCHITECTURE.md) · [Development notes](docs/DEVELOPMENT.md)
 
 License proposal: MIT. Confirm the license and project identity before publishing.
 

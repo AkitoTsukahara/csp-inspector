@@ -22,15 +22,15 @@
     <depends optional="true" config-file="csp-blade.xml">com.jetbrains.php.blade</depends>
     <extensionPoints>
         <extensionPoint name="sourceAnalyzer" beanClass="com.intellij.lang.LanguageExtensionPoint" dynamic="true">
-            <with attribute="implementationClass" implements="dev.cspinspector.ide.CspSourceAnalyzer"/>
+            <with attribute="implementationClass" implements="dev.cspinspector.ide.extract.CspSourceAnalyzer"/>
         </extensionPoint>
     </extensionPoints>
     <extensions defaultExtensionNs="dev.cspinspector">
-        <sourceAnalyzer language="HTML" implementationClass="dev.cspinspector.ide.CspHtmlAnalysis"/>
+        <sourceAnalyzer language="HTML" implementationClass="dev.cspinspector.ide.extract.html.CspHtmlAnalysis"/>
     </extensions>
     <extensions defaultExtensionNs="com.intellij">
         <applicationConfigurable parentId="tools"
-                                 instance="dev.cspinspector.ide.CspPreferencesConfigurable"
+                                 instance="dev.cspinspector.ide.settings.CspPreferencesConfigurable"
                                  id="dev.cspinspector.preferences"
                                  displayName="CSP Inspector"/>
         <localInspection language="HTML"
@@ -39,14 +39,14 @@
                          groupName="Security"
                          enabledByDefault="true"
                          level="WARNING"
-                         implementationClass="dev.cspinspector.ide.CspHtmlInspection"/>
+                         implementationClass="dev.cspinspector.ide.inspection.CspHtmlInspection"/>
     </extensions>
     <projectListeners>
-        <listener class="dev.cspinspector.ide.CspConfigRefreshListener"
+        <listener class="dev.cspinspector.ide.config.CspConfigRefreshListener"
                   topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </projectListeners>
     <actions>
-        <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.CspScanAction"
+        <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.scan.CspScanAction"
                 text="CSP Inspector Scan and Report…">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>

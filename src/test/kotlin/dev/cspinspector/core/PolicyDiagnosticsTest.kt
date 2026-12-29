@@ -1,5 +1,10 @@
 package dev.cspinspector.core
 
+import dev.cspinspector.domain.evaluation.ResourceKind
+import dev.cspinspector.domain.policy.Policy
+import dev.cspinspector.domain.review.PolicyDiagnostics
+import dev.cspinspector.domain.review.PolicyFindingKind
+import dev.cspinspector.domain.review.PolicyRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

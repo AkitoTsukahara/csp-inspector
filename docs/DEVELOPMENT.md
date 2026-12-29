@@ -10,15 +10,16 @@
 
 ## 構成
 
-- `core/Policy.kt` — CSP単一ポリシーの解析、フォールバック、インライン/URL評価
-- `core/Config.kt` — 専用JSON設定ファイルの検証、除外パターン、基準ポリシー
-- `ide/CspHtmlAnalysis.kt` — HTML PSIの抽出、CSPの設定探索。エディタと一括スキャンで共有
-- `ide/CspBladeAnalysis.kt` — Bladeのテンプレートデータを既存のHTML解析に接続。JetBrains Bladeの任意依存が有効な場合に登録
-- `ide/CspHtmlInspection.kt` — エディタのIDE警告
-- `ide/CspScan.kt`、`ide/CspScanAction.kt`、`ide/CspScanReport.kt` — 一括スキャン、対象と結果の画面、HTML出力
-- `src/test/kotlin/…/core` — IDE不要のJUnitテスト
-- `src/test/kotlin/…/ide` — JetBrains fixture統合テスト
+- `domain/policy`、`domain/evaluation` — ポリシー解析、フォールバック、インラインとURLの評価
+- `application` — 設定探索、スキャンモデル、差分比較
+- `adapter/report` — HTML・JSON・SARIFのレポート処理と前回のJSONレポートの読み込み
+- `ide/extract`、`ide/inspection` — HTML、JavaScript／TypeScript、Bladeの抽出とエディタの検査
+- `ide/config`、`ide/settings` — IDEでの設定ファイルの取得と個人設定
+- `ide/scan`、`ide/ui` — 一括スキャンの実行と画面
+- `src/test/kotlin/…/architecture` — 層の依存規則。サブパッケージのJUnitとIDE fixtureは各責務を検証する
 - `examples/` — 手動検証用のHTMLと設定
+
+設計移行の規則と公開済みの契約は [アーキテクチャ](ARCHITECTURE.md) を参照。
 
 ## 次の作業（優先順）
 

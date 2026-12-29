@@ -1,9 +1,17 @@
 package dev.cspinspector.core
 
-import org.junit.Assert.*
-import org.junit.Test
+import dev.cspinspector.domain.evaluation.Decision
+import dev.cspinspector.domain.evaluation.ExternalResource
+import dev.cspinspector.domain.evaluation.PolicyEvaluator
+import dev.cspinspector.domain.evaluation.ResourceKind
+import dev.cspinspector.domain.evaluation.UnknownReason
+import dev.cspinspector.domain.evaluation.Verdict
+import dev.cspinspector.domain.policy.Policy
+import dev.cspinspector.domain.rule.CspRule
 import java.net.URI
 import java.util.Locale
+import org.junit.Assert.*
+import org.junit.Test
 
 class DiagnosticsTest {
     private val blocked = Decision(Verdict.BLOCKED, "script-src", "blocked")
