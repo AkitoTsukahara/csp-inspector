@@ -1,6 +1,5 @@
 package dev.cspinspector.ide.config
 
-import com.intellij.openapi.components.Service
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import dev.cspinspector.adapter.config.GsonConfigParser
@@ -8,7 +7,6 @@ import dev.cspinspector.application.config.InspectorConfig
 import java.nio.charset.Charset
 
 /** Reuses parsed configs across files within a project. Call within the IDE read action. */
-@Service(Service.Level.PROJECT)
 internal class CspConfigCache {
     private data class Entry(val stamp: Long, val charset: Charset, val config: InspectorConfig)
     private val entries = LinkedHashMap<VirtualFile, Entry>(16, 0.75f, true)

@@ -6,6 +6,7 @@ import dev.cspinspector.adapter.i18n.label
 import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.adapter.i18n.summary
 import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.application.scan.ReportWriter
 import dev.cspinspector.application.scan.ScanResult
 import java.io.Writer
 

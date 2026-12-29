@@ -1,11 +1,12 @@
 package dev.cspinspector.ide.inspection
 
+import com.intellij.openapi.components.service
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.psi.PsiElementVisitor
 import dev.cspinspector.application.finding.FindingPipeline
-import dev.cspinspector.ide.config.CspConfigResolver
+import dev.cspinspector.ide.config.CspConfigRepository
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.settings.CspPreferences
@@ -18,7 +19,7 @@ abstract class CspSourceInspection : LocalInspectionTool() {
         if (!file.language.isKindOf(languageId)) return PsiElementVisitor.EMPTY_VISITOR
         val preferences = CspPreferences.read()
         val language = preferences.diagnosticLanguage()
-        return when (val check = CspConfigResolver.prepare(file)) {
+        return when (val check = file.project.service<CspConfigRepository>().prepare(file)) {
             is CspFileCheck.Excluded -> PsiElementVisitor.EMPTY_VISITOR
             is CspFileCheck.Invalid -> {
                 holder.registerProblem(file, check.message(language), ProblemHighlightType.WEAK_WARNING)

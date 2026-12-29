@@ -1,7 +1,6 @@
 package dev.cspinspector.adapter.report.json
 
 import dev.cspinspector.adapter.report.REPORT_TOOL_NAME
-import dev.cspinspector.adapter.report.ReportWriter
 import dev.cspinspector.adapter.report.fileStatus
 import dev.cspinspector.adapter.report.json.JsonReportSchema.COLUMN
 import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION_MODIFIED_AT
@@ -31,6 +30,7 @@ import dev.cspinspector.adapter.report.languageTag
 import dev.cspinspector.adapter.report.summary
 import dev.cspinspector.adapter.report.verdict
 import dev.cspinspector.adapter.report.writeStructuredReport
+import dev.cspinspector.application.scan.ReportWriter
 import dev.cspinspector.application.scan.ScanResult
 import java.io.Writer
 

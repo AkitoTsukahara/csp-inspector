@@ -2,7 +2,6 @@ package dev.cspinspector.adapter.report.sarif
 
 import dev.cspinspector.adapter.i18n.label
 import dev.cspinspector.adapter.report.REPORT_TOOL_NAME
-import dev.cspinspector.adapter.report.ReportWriter
 import dev.cspinspector.adapter.report.fileStatus
 import dev.cspinspector.adapter.report.languageTag
 import dev.cspinspector.adapter.report.summary
@@ -10,6 +9,7 @@ import dev.cspinspector.adapter.report.verdict
 import dev.cspinspector.adapter.report.writeStructuredReport
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanFinding
+import dev.cspinspector.application.scan.ReportWriter
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.rule.CspRule
 import java.io.Writer

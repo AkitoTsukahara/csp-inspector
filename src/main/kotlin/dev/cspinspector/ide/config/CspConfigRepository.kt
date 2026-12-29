@@ -1,6 +1,6 @@
 package dev.cspinspector.ide.config
 
-import com.intellij.openapi.components.service
+import com.intellij.openapi.components.Service
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.project.Project
@@ -26,16 +26,19 @@ internal sealed interface CspFileCheck {
     data class Ready(val config: InspectorConfig, val path: String?, val modifiedAt: Long? = null) : CspFileCheck
 }
 
-internal object CspConfigResolver {
+@Service(Service.Level.PROJECT)
+internal class CspConfigRepository(private val project: Project) {
+    private val cache = CspConfigCache()
+
     fun prepare(file: PsiFile): CspFileCheck {
         val scope = configScope(file)
         if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
             return CspFileCheck.Excluded()
-        return resolveConfig(file.project, scope)
+        return resolveConfig(scope)
     }
 
     private fun configScope(file: PsiFile): ConfigScope? {
-        val root = file.project.basePath ?: return null
+        val root = project.basePath ?: return null
         val virtualFile = file.virtualFile ?: return null
         if (!virtualFile.isInLocalFileSystem) return null
         return try {
@@ -45,7 +48,7 @@ internal object CspConfigResolver {
         }
     }
 
-    private fun resolveConfig(project: Project, scope: ConfigScope?): CspFileCheck {
+    private fun resolveConfig(scope: ConfigScope?): CspFileCheck {
         val located = scope?.findNearest { path ->
             LocalFileSystem.getInstance().findFileByNioFile(path)
         } ?: return CspFileCheck.Ready(InspectorConfig.adoption(), null)
@@ -54,7 +57,7 @@ internal object CspConfigResolver {
         return try {
             if (config.isDirectory || config.length > MAX_CONFIG_BYTES)
                 return CspFileCheck.Invalid(path, ConfigProblem.TOO_LARGE)
-            val parsed = project.service<CspConfigCache>().load(config)
+            val parsed = cache.load(config)
             if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) CspFileCheck.Excluded(path)
             else CspFileCheck.Ready(parsed, path, config.timeStamp)
         } catch (ex: ProcessCanceledException) {

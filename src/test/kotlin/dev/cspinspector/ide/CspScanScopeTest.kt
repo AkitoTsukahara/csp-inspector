@@ -15,6 +15,7 @@ import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
+import com.intellij.psi.PsiManager
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
@@ -26,7 +27,8 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.domain.evaluation.UnknownReason
-import dev.cspinspector.ide.config.CspConfigCache
+import dev.cspinspector.ide.config.CspConfigRepository
+import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.config.affectsCspConfiguration
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.scan.CspScanRunner
@@ -234,9 +236,14 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
         root.refresh(false, true)
         PsiTestUtil.addContentRoot(module, root)
-        val cache = project.service<CspConfigCache>()
+        val repository = project.service<CspConfigRepository>()
         val config = requireNotNull(root.findFileByRelativePath("first/$CONFIG_FILENAME"))
-        ReadAction.run<RuntimeException> { assertSame(cache.load(config), cache.load(config)) }
+        ReadAction.run<RuntimeException> {
+            val source = requireNotNull(root.findFileByRelativePath("first/a.html"))
+            val psi = requireNotNull(PsiManager.getInstance(project).findFile(source))
+            assertSame((repository.prepare(psi) as CspFileCheck.Ready).config,
+                (repository.prepare(psi) as CspFileCheck.Ready).config)
+        }
 
         fun check(firstFindings: Int, secondFindings: Int) {
             val files = runScan(root, ScanOptions(root, setOf("html"), emptyList())).files.associateBy { it.path }
