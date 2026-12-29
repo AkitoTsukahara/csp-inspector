@@ -13,6 +13,7 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptParameter
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptVariable
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
 import com.intellij.lang.javascript.psi.types.primitives.JSStringType
+import com.intellij.lang.typescript.library.TypeScriptLibraryProvider
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
@@ -57,7 +58,7 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
                 val predefined = targets.count {
                     val declaration = it.containingFile ?: return@count false
                     (rule != CspRule.FETCH_URL || declaration.name in browserFetchDeclarations) &&
-                        JSResolveUtil.isFromPredefinedFile(declaration)
+                        isPredefinedDeclaration(declaration)
                 }
                 // A reference resolved only to a project or third-party symbol is not a browser built-in.
                 if (targets.isNotEmpty() && predefined == 0) return
@@ -79,8 +80,17 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
         if (qualifier.qualifier != null || qualifier.referenceName !in globalQualifiers) return false
         val targets = resolveTargets(qualifier)
         return targets.isNotEmpty() && targets.all { target ->
-            target.containingFile?.let(JSResolveUtil::isFromPredefinedFile) == true
+            target.containingFile?.let(::isPredefinedDeclaration) == true
         }
+    }
+
+    private fun isPredefinedDeclaration(file: PsiFile): Boolean {
+        if (JSResolveUtil.isFromPredefinedFile(file)) return true
+        if (file.name !in browserFetchDeclarations) return false
+        val virtualFile = file.virtualFile ?: return false
+        // The TypeScript service can resolve a member to a separate copy of an IDE-bundled DOM declaration.
+        val libraries = TypeScriptLibraryProvider.getService(file.project) ?: return false
+        return virtualFile in libraries.allBundledLibraries
     }
 
     // Null means this call is outside the supported string-compilation forms.

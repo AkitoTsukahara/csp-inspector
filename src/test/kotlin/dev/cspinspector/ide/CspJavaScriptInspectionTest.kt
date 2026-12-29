@@ -71,6 +71,16 @@ class CspJavaScriptInspectionTest : BasePlatformTestCase() {
         ({self: {setTimeout: (source: string) => source}}).self.setTimeout("local");
     """.trimIndent(), listOf("CSP006"))
 
+    fun testProjectDeclarationWithStandardLibraryFilenameIsNotABuiltin() {
+        myFixture.addFileToProject("custom/lib.dom.d.ts", """
+            export declare const self: { setTimeout: (source: string, delay: number) => void };
+        """.trimIndent())
+        checkFindings("client.ts", """
+            import { self } from "./custom/lib.dom";
+            self.setTimeout("project declaration", 1);
+        """.trimIndent(), emptyList())
+    }
+
     private fun checkFindings(name: String, text: String, rules: List<String>, unknown: Int = 0) {
         val previous = CspPreferences.read()
         try {
