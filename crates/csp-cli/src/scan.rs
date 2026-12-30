@@ -2,13 +2,23 @@ use crate::{
     collect_scope,
     html::inspect_html,
     is_default_excluded,
-    profile::{parse_unique_object, path_text, profile, Glob},
+    javascript::inspect_script,
+    profile::{parse_config, path_text, profile, Acceptance, Glob},
     save_new_report, ConfigLookup, ScopeEntry, SourcePosition, SourcePositions,
 };
 use csp_core::{classify_finding, Decision, FindingDisposition, Policy, Rule, UrlParts};
+use oxc::span::SourceType;
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs::File, io::Read, path::Path};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fs::File,
+    io::Read,
+    path::Path,
+};
 
+const EXTENSIONS: &[&str] = &["cjs", "htm", "html", "js", "jsx", "mjs", "ts", "tsx"];
+const HTML_EXTENSIONS: &[&str] = &["htm", "html"];
 const SOURCE_LIMIT: u64 = 16 * 1024 * 1024;
 const ADOPTION_POLICY: &str = "script-src 'self'; style-src 'self'";
 const SARIF_SCHEMA: &str =
@@ -27,7 +37,9 @@ pub struct Summary {
     pub examined: usize,
     pub excluded: usize,
     pub failed: usize,
+    /// Blocked findings that are not covered by an acceptance.
     pub blocked: usize,
+    pub accepted: usize,
     pub unknown: usize,
     pub findings: usize,
 }
@@ -71,6 +83,20 @@ impl ScanError {
     }
 }
 
+pub(crate) struct LocatedDecision {
+    pub rule: Rule,
+    pub offset: usize,
+    pub decision: Decision,
+}
+
+struct FilePolicy<'policy> {
+    policy: &'policy Policy<'policy>,
+    origin: Option<&'policy UrlParts<'policy>>,
+    adoption: bool,
+    report_unknown: bool,
+    acceptances: &'policy [Acceptance],
+}
+
 struct FileReport {
     uri: String,
     status: &'static str,
@@ -85,6 +111,7 @@ struct Finding {
     position: SourcePosition,
     disposition: FindingDisposition,
     decision: Decision,
+    accepted: bool,
 }
 
 impl FileReport {
@@ -105,7 +132,17 @@ impl FileReport {
     }
 }
 
+/// Scans the HTML and JavaScript/TypeScript files supported by the command line.
+pub fn scan(options: Options<'_>) -> Result<Summary, ScanError> {
+    scan_files(options, EXTENSIONS)
+}
+
+/// Scans only HTML files, retaining the original library entry point.
 pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
+    scan_files(options, HTML_EXTENSIONS)
+}
+
+fn scan_files(options: Options<'_>, extensions: &[&str]) -> Result<Summary, ScanError> {
     if options
         .output
         .extension()
@@ -120,7 +157,7 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
         .map(Glob::parse)
         .collect::<Option<Vec<_>>>()
         .ok_or(ScanError::InvalidExclude)?;
-    let scope = collect_scope(options.root, options.selection, &["html", "htm"])
+    let scope = collect_scope(options.root, options.selection, extensions)
         .map_err(|_| ScanError::InvalidScope)?;
     let selected = scope.root.join(options.selection);
     if selected.is_file() && scope.entries.is_empty() {
@@ -132,7 +169,7 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
     let root_json = root_file
         .as_ref()
         .and_then(|file| file.contents().ok())
-        .and_then(|text| parse_unique_object(text).ok());
+        .and_then(|text| parse_config(text).ok());
     let root_profile = root_json
         .as_ref()
         .and_then(|value| profile(value, true).ok())
@@ -140,6 +177,7 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
     let root_exceptions = root_profile
         .as_ref()
         .map_or(&[][..], |value| value.include_default_excluded.as_slice());
+    let mut configurations = HashMap::new();
     let mut files = Vec::with_capacity(scope.entries.len());
     for entry in &scope.entries {
         let file = match entry {
@@ -162,16 +200,21 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
             match nearest {
                 Some(located) => {
                     report.config = path_text(&located.path);
-                    let configuration = located
-                        .contents()
-                        .ok()
-                        .and_then(|text| parse_unique_object(text).ok());
+                    let configuration =
+                        configurations
+                            .entry(located.path.clone())
+                            .or_insert_with(|| {
+                                located
+                                    .contents()
+                                    .ok()
+                                    .and_then(|text| parse_config(text).ok())
+                            });
                     if let Some(object) = configuration {
                         let is_root = located
                             .path
                             .parent()
                             .is_some_and(|path| path.as_os_str().is_empty());
-                        match profile(&object, is_root) {
+                        match profile(object, is_root) {
                             Ok(profile) => {
                                 let relative = file
                                     .strip_prefix(located.path.parent().unwrap_or(Path::new("")))
@@ -183,10 +226,17 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
                                     evaluate_file(
                                         &scope.root,
                                         file,
-                                        &policy,
-                                        profile.origin.as_ref(),
-                                        false,
-                                        profile.report_unknown,
+                                        FilePolicy {
+                                            policy: &policy,
+                                            origin: profile.origin.as_ref(),
+                                            adoption: false,
+                                            report_unknown: profile.report_unknown,
+                                            acceptances: path_text(relative)
+                                                .and_then(|path| {
+                                                    profile.accepted_findings.get(&path)
+                                                })
+                                                .map_or(&[], Vec::as_slice),
+                                        },
                                         &mut report,
                                     );
                                 } else {
@@ -201,7 +251,18 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
                 }
                 None => {
                     let policy = Policy::parse(ADOPTION_POLICY).expect("built-in adoption policy");
-                    evaluate_file(&scope.root, file, &policy, None, true, false, &mut report);
+                    evaluate_file(
+                        &scope.root,
+                        file,
+                        FilePolicy {
+                            policy: &policy,
+                            origin: None,
+                            adoption: true,
+                            report_unknown: false,
+                            acceptances: &[],
+                        },
+                        &mut report,
+                    );
                 }
             }
         }
@@ -209,21 +270,13 @@ pub fn scan_html(options: Options<'_>) -> Result<Summary, ScanError> {
     }
 
     let summary = summarize(&files);
-    let result = sarif(&files, &summary, options.selection);
+    let result = sarif(&files, &summary, options.selection, extensions);
     let document = serde_json::to_vec_pretty(&result).map_err(|_| ScanError::SaveFailed)?;
     save_new_report(options.output, &document).map_err(|_| ScanError::SaveFailed)?;
     Ok(summary)
 }
 
-fn evaluate_file(
-    root: &Path,
-    file: &Path,
-    policy: &Policy<'_>,
-    origin: Option<&UrlParts<'_>>,
-    adoption: bool,
-    report_unknown: bool,
-    report: &mut FileReport,
-) {
+fn evaluate_file(root: &Path, file: &Path, settings: FilePolicy<'_>, report: &mut FileReport) {
     let absolute = root.join(file);
     let safe_target = absolute
         .canonicalize()
@@ -246,11 +299,42 @@ fn evaluate_file(
         return;
     }
     let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
+    let Some(name) = file.file_name().and_then(|name| name.to_str()) else {
+        report.failure("failed", "UNSUPPORTED_SOURCE_TYPE");
+        return;
+    };
+    let lower_name = name.to_ascii_lowercase();
+    let extension = lower_name.rsplit_once('.').map_or("", |(_, suffix)| suffix);
+    let observations = if HTML_EXTENSIONS.contains(&extension) {
+        inspect_html(source, settings.policy, settings.origin, settings.adoption)
+    } else {
+        let Ok(source_type) = SourceType::from_path(&lower_name) else {
+            report.failure("failed", "UNSUPPORTED_SOURCE_TYPE");
+            return;
+        };
+        match inspect_script(
+            source,
+            source_type,
+            settings.policy,
+            settings.origin,
+            settings.adoption,
+            false,
+        ) {
+            Ok(observations) => observations,
+            Err(()) => {
+                report.failure("failed", "INVALID_SCRIPT_SYNTAX");
+                return;
+            }
+        }
+    };
     let positions = SourcePositions::new(source);
-    for observation in inspect_html(source, policy, origin, adoption) {
-        let Some(disposition) =
-            classify_finding(observation.decision.verdict, adoption, report_unknown)
-        else {
+    let mut digest = None;
+    for observation in observations {
+        let Some(disposition) = classify_finding(
+            observation.decision.verdict,
+            settings.adoption,
+            settings.report_unknown,
+        ) else {
             continue;
         };
         if disposition == (FindingDisposition::Unknown { hidden: true }) {
@@ -269,8 +353,29 @@ fn evaluate_file(
             position,
             disposition,
             decision: observation.decision,
+            accepted: disposition == FindingDisposition::Blocked
+                && settings.acceptances.iter().any(|acceptance| {
+                    acceptance.rule == observation.rule
+                        && acceptance.position == position
+                        && acceptance.digest == *digest.get_or_insert_with(|| source_digest(source))
+                }),
         });
     }
+}
+
+fn source_digest(source: &str) -> String {
+    // The IDE document used for acceptance matching has LF line separators.
+    use std::fmt::Write;
+    let digest = if source.contains('\r') {
+        Sha256::digest(source.replace("\r\n", "\n").replace('\r', "\n").as_bytes())
+    } else {
+        Sha256::digest(source.as_bytes())
+    };
+    let mut encoded = String::with_capacity(64);
+    for byte in digest {
+        write!(encoded, "{byte:02x}").expect("writing to a String succeeds");
+    }
+    encoded
 }
 
 fn summarize(files: &[FileReport]) -> Summary {
@@ -285,6 +390,7 @@ fn summarize(files: &[FileReport]) -> Summary {
         summary.unknown += file.hidden_unknown.values().sum::<usize>();
         for finding in &file.findings {
             match finding.disposition {
+                FindingDisposition::Blocked if finding.accepted => summary.accepted += 1,
                 FindingDisposition::Blocked => summary.blocked += 1,
                 FindingDisposition::Unknown { .. } => summary.unknown += 1,
                 FindingDisposition::Adoption => {}
@@ -294,7 +400,7 @@ fn summarize(files: &[FileReport]) -> Summary {
     summary
 }
 
-fn sarif(files: &[FileReport], summary: &Summary, scope: &Path) -> Value {
+fn sarif(files: &[FileReport], summary: &Summary, scope: &Path, extensions: &[&str]) -> Value {
     let rules: Vec<_> = Rule::ALL
         .iter()
         .map(|rule| json!({"id": rule.id(), "shortDescription": {"text": description(*rule)}}))
@@ -322,6 +428,14 @@ fn sarif(files: &[FileReport], summary: &Summary, scope: &Path) -> Value {
                 .map(move |finding| result(index, &file.uri, finding))
         })
         .collect();
+    let mut totals = json!({
+        "inspected": summary.examined, "excluded": summary.excluded,
+        "failed": summary.failed, "findings": summary.findings,
+        "blocked": summary.blocked, "unknown": summary.unknown,
+    });
+    if summary.accepted > 0 {
+        totals["accepted"] = json!(summary.accepted);
+    }
     json!({
         "$schema": SARIF_SCHEMA,
         "version": "2.1.0",
@@ -339,12 +453,8 @@ fn sarif(files: &[FileReport], summary: &Summary, scope: &Path) -> Value {
             "results": results,
             "properties": {
                 "scanScope": path_text(scope),
-                "extensions": ["html", "htm"],
-                "scanSummary": {
-                    "inspected": summary.examined, "excluded": summary.excluded,
-                    "failed": summary.failed, "findings": summary.findings,
-                    "blocked": summary.blocked, "unknown": summary.unknown,
-                }
+                "extensions": extensions,
+                "scanSummary": totals
             }
         }]
     })
@@ -368,7 +478,7 @@ fn result(index: usize, uri: &str, finding: &Finding) -> Value {
         }
         _ => format!("{description} may require a change when adopting CSP."),
     };
-    json!({
+    let mut result = json!({
         "ruleId": finding.rule.id(),
         "ruleIndex": Rule::ALL.iter().position(|rule| *rule == finding.rule),
         "kind": kind, "level": level,
@@ -380,7 +490,11 @@ fn result(index: usize, uri: &str, finding: &Finding) -> Value {
             "verdict": verdict, "directive": finding.decision.directive,
             "reason": finding.decision.reason.code(),
         }
-    })
+    });
+    if finding.accepted {
+        result["suppressions"] = json!([{"kind": "external", "status": "accepted"}]);
+    }
+    result
 }
 
 fn description(rule: Rule) -> &'static str {

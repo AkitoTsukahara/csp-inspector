@@ -270,7 +270,7 @@ fn html_cli_scans_and_saves_a_private_relative_sarif() {
         "nested/ignored/example.htm",
         "restored/vendor/examined.html",
         "vendor/excluded.html",
-        "other.ts",
+        "other.md",
     ] {
         project.file(name);
     }
@@ -363,7 +363,7 @@ fn html_cli_scans_and_saves_a_private_relative_sarif() {
 }
 
 #[test]
-fn html_cli_distinguishes_missing_invalid_and_unsupported_configuration() {
+fn html_cli_distinguishes_missing_policy_and_invalid_configuration() {
     use serde_json::Value;
     use std::process::Command;
 
@@ -405,7 +405,7 @@ fn html_cli_distinguishes_missing_invalid_and_unsupported_configuration() {
     assert_eq!(run["results"][0]["kind"], "review");
     assert_eq!(
         run["artifacts"][0]["properties"]["failureReason"],
-        "UNSUPPORTED_ACCEPTED_FINDINGS"
+        "INVALID_ACCEPTANCE"
     );
     assert_eq!(
         run["artifacts"][2]["properties"]["failureReason"],
@@ -509,4 +509,121 @@ fn html_cli_detects_javascript_navigation_with_character_references() {
         })
         .collect();
     assert_eq!(locations, [(31, 4), (32, 4), (36, 4), (37, 4)]);
+}
+
+#[test]
+fn accepted_js_finding_requires_matching_location_and_source() {
+    use csp_cli::{scan, Options};
+    use serde_json::{json, Value};
+
+    const DIGEST: &str = "9177da95b41b72f1dbe0af2ab7705ab76ef173ebdf86b7d333db9098e17d83c1";
+    const REVIEW: &str = "synthetic private acceptance rationale";
+    let project = Project::new();
+    project.file("nested/panel.js");
+    let source = project.0.join("nested/panel.js");
+    let configuration = project.0.join("nested/csp-inspector.json");
+    let mut entries = json!([{
+        "path": "panel.js",
+        "rule": "CSP004",
+        "line": 1,
+        "column": 21,
+        "sourceSha256": DIGEST,
+        "reason": REVIEW,
+    }]);
+    fs::write(&source, "\u{feff}const badge = '🧪'; eval('sample');\r\n").unwrap();
+
+    for (case, accepted, expected_exit) in [
+        ("current", true, 0),
+        ("wrong-column", false, 1),
+        ("stale-source", false, 1),
+    ] {
+        if case == "wrong-column" {
+            entries[0]["column"] = json!(20);
+        }
+        if case == "stale-source" {
+            entries[0]["column"] = json!(21);
+            fs::write(&source, "const badge = '🧪'; eval('changed');\n").unwrap();
+        }
+        fs::write(
+            &configuration,
+            json!({"policy":"script-src 'none'","acceptedFindings":entries}).to_string(),
+        )
+        .unwrap();
+        let output = project.0.join(format!("{case}.sarif"));
+        let summary = scan(Options {
+            root: &project.0,
+            selection: Path::new("nested/panel.js"),
+            output: &output,
+            exclude: Vec::new(),
+            fail_on_blocked: true,
+        })
+        .unwrap();
+        assert_eq!(summary.accepted, usize::from(accepted));
+        assert_eq!(summary.exit_code(true), expected_exit);
+        let saved = fs::read_to_string(output).unwrap();
+        assert!(!saved.contains(DIGEST) && !saved.contains(REVIEW));
+        let report: Value = serde_json::from_str(&saved).unwrap();
+        let finding = &report["runs"][0]["results"][0];
+        assert_eq!(finding["kind"], "fail");
+        assert_eq!(
+            finding["locations"][0]["physicalLocation"]["region"],
+            json!({
+                "startLine":1,"startColumn":21
+            })
+        );
+        if accepted {
+            assert_eq!(
+                finding["suppressions"],
+                json!([{"kind":"external","status":"accepted"}])
+            );
+        } else {
+            assert!(finding.get("suppressions").is_none());
+        }
+    }
+}
+
+#[test]
+fn cli_reports_invalid_script_separately_from_unknown_and_ignores_duplicate_acceptances() {
+    use csp_cli::{scan, Options};
+    use serde_json::Value;
+    use std::fmt::Write;
+
+    let project = Project::new();
+    project.file("nested/panel.ts");
+    fs::write(project.0.join("nested/panel.ts"), "eval('sample');\n").unwrap();
+    fs::write(project.0.join("malformed.js"), "const incomplete = ;\n").unwrap();
+    fs::write(
+        project.0.join("csp-inspector.json"),
+        r#"{"policy":"script-src 'none'"}"#,
+    )
+    .unwrap();
+    let mut root = String::from(
+        r#"{"policy":"script-src 'none'","acceptedFindings":[{"path":"panel.ts","rule":"CSP004","line":1,"column":1,"column":1,"sourceSha256":""#,
+    );
+    write!(root, r#"{}","reason":"example"}}]}}"#, "0".repeat(64)).unwrap();
+    fs::write(project.0.join("nested/csp-inspector.json"), root).unwrap();
+
+    let output = project.0.join("result.sarif");
+    let summary = scan(Options {
+        root: &project.0,
+        selection: Path::new("."),
+        output: &output,
+        exclude: Vec::new(),
+        fail_on_blocked: true,
+    })
+    .unwrap();
+    assert_eq!(summary.failed, 2);
+    assert_eq!(summary.unknown, 0);
+    assert_eq!(summary.findings, 0);
+    assert_eq!(summary.exit_code(true), 2);
+    let report: Value = serde_json::from_slice(&fs::read(output).unwrap()).unwrap();
+    let artifacts = &report["runs"][0]["artifacts"];
+    assert_eq!(
+        artifacts[0]["properties"]["failureReason"],
+        "INVALID_SCRIPT_SYNTAX"
+    );
+    assert_eq!(
+        artifacts[1]["properties"]["failureReason"],
+        "INVALID_ACCEPTANCE"
+    );
 }

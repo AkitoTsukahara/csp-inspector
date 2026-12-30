@@ -1,0 +1,13 @@
+{
+  "policy": "script-src 'none'; script-src-attr 'none'",
+  "acceptedFindings": [
+    {
+      "path": "button.html",
+      "rule": "CSP002",
+      "line": 2,
+      "column": 9,
+      "sourceSha256": "04121cf8729551f127b875e2baa70e039aa9fc56a4af2eff961d9d81b467fd82",
+      "reason": "Synthetic example approved for compatibility testing"
+    }
+  ]
+}

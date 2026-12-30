@@ -1,18 +1,17 @@
-use crate::web_url::{parse_url, resolve_relative};
+use crate::{
+    javascript::inspect_script,
+    scan::LocatedDecision,
+    web_url::{parse_url, resolve_relative},
+};
 use csp_core::{
-    evaluate_external, evaluate_inline, Decision, ExternalKind, ExternalObservation, InlineKind,
+    evaluate_external, evaluate_inline, ExternalKind, ExternalObservation, InlineKind,
     InlineObservation, Policy, Rule, UrlParts,
 };
 use html5gum::{
     emitters::default::{DefaultEmitter, StartTag},
     Token, Tokenizer,
 };
-
-pub(crate) struct HtmlDecision {
-    pub rule: Rule,
-    pub offset: usize,
-    pub decision: Decision,
-}
+use oxc::span::SourceType;
 
 struct HtmlScan<'text, 'policy> {
     source: &'text str,
@@ -21,7 +20,7 @@ struct HtmlScan<'text, 'policy> {
     adoption: bool,
     base_may_differ: bool,
     parser_context_uncertain: bool,
-    results: Vec<HtmlDecision>,
+    results: Vec<LocatedDecision>,
 }
 
 pub(crate) fn inspect_html(
@@ -29,7 +28,7 @@ pub(crate) fn inspect_html(
     policy: &Policy<'_>,
     origin: Option<&UrlParts<'_>>,
     adoption: bool,
-) -> Vec<HtmlDecision> {
+) -> Vec<LocatedDecision> {
     let mut emitter = DefaultEmitter::<usize>::new_with_span();
     emitter.naively_switch_states(true);
     let tokens: Vec<_> = Tokenizer::new_with_emitter(source, emitter)
@@ -120,6 +119,11 @@ pub(crate) fn inspect_html(
                                 dynamic: leading_dynamic,
                             },
                         );
+                        if name == "script" && !generated && !tag.self_closing && !is_dynamic(body)
+                        {
+                            let module = tag_type.eq_ignore_ascii_case("module");
+                            scan.script(body, tag.span.end, module, false);
+                        }
                     }
                 }
                 continue;
@@ -193,6 +197,7 @@ impl HtmlScan<'_, '_> {
             } else {
                 continue;
             };
+            let dynamic = is_dynamic(content);
             self.inline(
                 value.span.start,
                 rule,
@@ -201,15 +206,37 @@ impl HtmlScan<'_, '_> {
                     text: None,
                     nonce: None,
                     has_nonce: false,
-                    dynamic: is_dynamic(content),
+                    dynamic,
                 },
             );
+            if rule == Rule::InlineEventHandler && !dynamic {
+                if let Some(start) = handler_offset(self.source, value.span.start, content) {
+                    self.script(content, start, false, true);
+                }
+            }
+        }
+    }
+
+    fn script(&mut self, body: &str, offset: usize, module: bool, handler: bool) {
+        let source_type = SourceType::script().with_module(module);
+        if let Ok(mut observations) = inspect_script(
+            body,
+            source_type,
+            self.policy,
+            self.origin,
+            self.adoption,
+            handler,
+        ) {
+            for finding in &mut observations {
+                finding.offset += offset;
+            }
+            self.results.extend(observations);
         }
     }
 
     fn inline(&mut self, offset: usize, rule: Rule, observation: InlineObservation<'_>) {
         let decision = evaluate_inline(self.policy, observation, |_, _, _| None);
-        self.results.push(HtmlDecision {
+        self.results.push(LocatedDecision {
             rule,
             offset,
             decision,
@@ -265,12 +292,23 @@ impl HtmlScan<'_, '_> {
             parser_inserted_classic,
         };
         let decision = evaluate_external(self.policy, self.origin, &observation);
-        self.results.push(HtmlDecision {
+        self.results.push(LocatedDecision {
             rule,
             offset,
             decision,
         });
     }
+}
+
+fn handler_offset(source: &str, attribute_start: usize, decoded: &str) -> Option<usize> {
+    let raw_value = source.get(attribute_start..)?.split_once('=')?.1;
+    let raw_value = raw_value.trim_start_matches(|character: char| character.is_ascii_whitespace());
+    let raw_value = raw_value.strip_prefix(['\'', '"']).unwrap_or(raw_value);
+    // A decoded entity or a normalized line ending may change byte offsets.
+    // Only map JavaScript positions when the full decoded value occurs verbatim.
+    raw_value
+        .starts_with(decoded)
+        .then_some(source.len() - raw_value.len())
 }
 
 fn bytes(value: &[u8]) -> &str {
