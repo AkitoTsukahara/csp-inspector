@@ -1,5 +1,11 @@
 package dev.cspinspector.ide
 
+import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.actionSystem.ActionUiKind
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.Presentation
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteAction
@@ -34,7 +40,9 @@ import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.config.affectsCspConfiguration
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.inspection.CspHtmlInspection
+import dev.cspinspector.ide.scan.CspScanAction
 import dev.cspinspector.ide.scan.CspScanRunner
+import dev.cspinspector.ide.scan.isScanTarget
 import dev.cspinspector.ide.scan.ScanOptions
 import java.nio.file.Files
 import java.nio.file.Path
@@ -440,6 +448,37 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         } finally {
             external.toFile().deleteRecursively()
         }
+    }
+
+    fun testProjectScanActionOffersOneSupportedSelectionAndRejectsDeletedTarget() {
+        val base = Path.of(requireNotNull(project.basePath))
+        put(base, "src/page.html", "<!doctype html>")
+        put(base, "src/notes.txt", "notes")
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+        val src = requireNotNull(root.findChild("src"))
+        val html = requireNotNull(src.findChild("page.html"))
+        val notes = requireNotNull(src.findChild("notes.txt"))
+
+        fun isAvailable(vararg files: VirtualFile): Boolean {
+            val data = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, project)
+                .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, arrayOf(*files))
+                .build()
+            val presentation = Presentation()
+            val event = AnActionEvent.createEvent(data, presentation, ActionPlaces.PROJECT_VIEW_POPUP, ActionUiKind.POPUP, null)
+            CspScanAction().update(event)
+            return presentation.isEnabledAndVisible
+        }
+
+        assertTrue(isAvailable(src))
+        assertTrue(isAvailable(html))
+        assertFalse(isAvailable(notes))
+        assertFalse(isAvailable(src, html))
+        WriteAction.run<Exception> { html.delete(this) }
+        assertFalse(project.isScanTarget(root, html))
+        assertFalse(isAvailable(html))
     }
 
     fun testProjectDirectoryAndFileScopes() {

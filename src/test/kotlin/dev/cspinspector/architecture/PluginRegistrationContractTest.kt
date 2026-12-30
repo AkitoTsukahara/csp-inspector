@@ -15,7 +15,12 @@ class PluginRegistrationContractTest {
     @Test fun pluginAndEntryPointIdsStayStable() {
         val plugin = readDescriptor("plugin.xml")
         assertEquals("dev.cspinspector", plugin.elements("id").single().textContent)
-        assertEquals("dev.cspinspector.ScanAndReport", plugin.elements("action").single().getAttribute("id"))
+        val actions = plugin.elements("action").associateBy { it.getAttribute("id") }
+        val scanAction = actions.getValue("dev.cspinspector.ScanAndReport")
+        assertEquals(setOf("ToolsMenu", "ProjectViewPopupMenu"),
+            scanAction.elements("add-to-group").map { it.getAttribute("group-id") }.toSet())
+        assertEquals("ToolsMenu", actions.getValue("dev.cspinspector.LastScanResult")
+            .elements("add-to-group").single().getAttribute("group-id"))
         assertEquals("dev.cspinspector.preferences", plugin.elements("applicationConfigurable").single().getAttribute("id"))
         assertEquals("sourceAnalyzer", plugin.elements("extensionPoint").single().getAttribute("name"))
         assertTrue(plugin.elements("version").isEmpty())

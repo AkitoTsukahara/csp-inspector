@@ -49,6 +49,11 @@
         <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.scan.CspScanAction"
                 text="CSP Inspector Scan and Report…">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+        <action id="dev.cspinspector.LastScanResult" class="dev.cspinspector.ide.scan.CspLastScanAction"
+                text="CSP Inspector Last Scan Result">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>
 </idea-plugin>
