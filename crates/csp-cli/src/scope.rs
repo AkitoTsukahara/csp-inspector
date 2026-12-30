@@ -85,7 +85,7 @@ pub fn collect_scope(
     Ok(ScopeScan { root, entries })
 }
 
-fn relative_selection(selection: &Path) -> Option<PathBuf> {
+pub(crate) fn relative_selection(selection: &Path) -> Option<PathBuf> {
     let mut path = PathBuf::new();
     for component in selection.components() {
         match component {
