@@ -11,6 +11,7 @@ on:
       - "experiments/jvm-bridge/**"
       - "fixtures/core/string-compilation.tsv"
       - "scripts/test-native-plugin.sh"
+      - "scripts/test-native-macos-sdk.py"
       - "build.gradle.kts"
       - "src/main/java/dev/cspinspector/adapter/nativecore/**"
       - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
@@ -69,6 +70,14 @@ jobs:
             member="native/macos/$arch/libcsp_probe.dylib"
             unzip -p "${archives[0]}" "csp-inspector/$member" | cmp "build/jni-validation/${member#native/}" -
           done
+      - name: Compare Rust and Kotlin scan results in macOS IntelliJ IDEA
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          sdk="$(./gradlew --offline -q printCspScanIdePath)"
+          archives=(build/distributions/*.zip)
+          test "${#archives[@]}" -eq 1
+          python3 scripts/test-native-macos-sdk.py "$sdk" "${archives[0]}"
       - name: Run JNI probe on Windows
         if: runner.os == 'Windows'
         shell: pwsh
