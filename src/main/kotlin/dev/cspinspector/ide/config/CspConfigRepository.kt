@@ -4,7 +4,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.project.Project
-import com.intellij.psi.PsiFile
+import com.intellij.openapi.vfs.VirtualFile
 import dev.cspinspector.adapter.config.ConfigValidationException
 import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.CONFIG_FILENAME
@@ -30,35 +30,53 @@ internal sealed interface CspFileCheck {
 internal class CspConfigRepository(private val project: Project) {
     private val cache = CspConfigCache()
 
-    fun prepare(file: PsiFile): CspFileCheck {
+    fun prepare(file: VirtualFile?): CspFileCheck {
         val scope = configScope(file)
-        if (scope != null && InspectorConfig.isDefaultExcluded(scope.projectRelativePath))
+        if (scope == null) return CspFileCheck.Ready(InspectorConfig.adoption(), null)
+        val relative = scope.projectRelativePath
+        if (InspectorConfig.isDefaultExcluded(relative) && !includesDefaultExcluded(scope, relative))
             return CspFileCheck.Excluded()
         return resolveConfig(scope)
     }
 
-    private fun configScope(file: PsiFile): ConfigScope? {
+    private fun configScope(file: VirtualFile?): ConfigScope? {
         val root = project.basePath ?: return null
-        val virtualFile = file.virtualFile ?: return null
-        if (!virtualFile.isInLocalFileSystem) return null
+        if (file == null || !file.isInLocalFileSystem) return null
         return try {
-            ConfigScope.create(Path.of(root), Path.of(virtualFile.path))
+            ConfigScope.create(Path.of(root), Path.of(file.path))
         } catch (_: InvalidPathException) {
             null
         }
     }
 
-    private fun resolveConfig(scope: ConfigScope?): CspFileCheck {
-        val located = scope?.findNearest { path ->
+    private fun includesDefaultExcluded(scope: ConfigScope, relative: Path): Boolean {
+        val rootConfig = LocalFileSystem.getInstance().findFileByNioFile(scope.projectRoot.resolve(CONFIG_FILENAME))
+            ?: return false
+        // An invalid project config cannot add exceptions to the defaults.
+        return try {
+            loadConfig(rootConfig, isProjectRoot = true).includesDefaultExcluded(relative)
+        } catch (ex: ProcessCanceledException) {
+            throw ex
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun loadConfig(file: VirtualFile, isProjectRoot: Boolean): InspectorConfig {
+        if (file.isDirectory || file.length > MAX_CONFIG_BYTES)
+            throw ConfigValidationException(ConfigProblem.TOO_LARGE)
+        return cache.load(file, isProjectRoot)
+    }
+
+    private fun resolveConfig(scope: ConfigScope): CspFileCheck {
+        val located = scope.findNearest { path ->
             LocalFileSystem.getInstance().findFileByNioFile(path)
         } ?: return CspFileCheck.Ready(InspectorConfig.adoption(), null)
         val config = located.config
         val path = scope.projectRoot.relativize(located.directory.resolve(CONFIG_FILENAME)).joinToString("/")
         return try {
-            if (config.isDirectory || config.length > MAX_CONFIG_BYTES)
-                return CspFileCheck.Invalid(path, ConfigProblem.TOO_LARGE)
-            val parsed = cache.load(config)
-            if (parsed.isExcluded(scope.relativeToConfiguration(located.directory).toString())) CspFileCheck.Excluded(path)
+            val parsed = loadConfig(config, isProjectRoot = located.directory == scope.projectRoot)
+            if (parsed.isExcluded(scope.relativeToConfiguration(located.directory))) CspFileCheck.Excluded(path)
             else CspFileCheck.Ready(parsed, path, config.timeStamp)
         } catch (ex: ProcessCanceledException) {
             throw ex

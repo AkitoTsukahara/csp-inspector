@@ -1,6 +1,8 @@
 package dev.cspinspector.adapter.config
 
+import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.application.config.InspectorConfig
+import java.nio.file.Path
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -8,10 +10,11 @@ class ConfigTest {
     @Test fun validConfigAndExclusions() {
         val config = GsonConfigParser.parse("""{"origin":"https://example.test","policy":"default-src 'self'","exclude":["generated/**"],"reportUnknown":true}""")
         assertEquals("example.test", config.origin!!.host)
-        assertTrue(config.isExcluded("generated/a.html"))
-        assertTrue(config.isExcluded("vendor/a.html"))
-        assertTrue(config.isExcluded("sub/node_modules/x/a.html"))
-        assertFalse(config.isExcluded("src/index.html"))
+        assertTrue(config.isExcluded(Path.of("generated/a.html")))
+        assertFalse(config.isExcluded(Path.of("src/index.html")))
+        assertTrue(InspectorConfig.isDefaultExcluded(Path.of("vendor/a.html")))
+        assertTrue(InspectorConfig.isDefaultExcluded(Path.of("sub/node_modules/x/a.html")))
+        assertFalse(config.includesDefaultExcluded(Path.of("vendor/a.html")))
         assertTrue(config.reportUnknown)
         assertFalse(config.adoption)
     }
@@ -37,6 +40,25 @@ class ConfigTest {
         assertThrows(Exception::class.java) { GsonConfigParser.parse("""{"policy":"script-src 'self'","reportUnknown":"true"}""") }
         assertThrows(Exception::class.java) { GsonConfigParser.parse("""{"policy":"script-src 'self'","exclude":[1]}""") }
     }
+    @Test fun validatesDefaultExclusionExceptionsWithRedactedDiagnostics() {
+        val prefix = """{"policy":"script-src 'self'","includeDefaultExcluded":"""
+        for ((value, problem) in listOf(
+            "true" to ConfigProblem.EXCLUDE_ARRAY,
+            "[123]" to ConfigProblem.EXCLUDE_STRING,
+            "[\"[private\"]" to ConfigProblem.INVALID_GLOB
+        )) {
+            val error = assertThrows(ConfigValidationException::class.java) { GsonConfigParser.parse("$prefix$value}") }
+            assertEquals("includeDefaultExcluded", error.field)
+            assertEquals(problem, error.problem)
+            assertFalse(error.message.orEmpty().contains("private"))
+        }
+        val nested = assertThrows(ConfigValidationException::class.java) {
+            GsonConfigParser.parse("$prefix[]}", isProjectRoot = false)
+        }
+        assertEquals(ConfigProblem.PROJECT_ROOT_ONLY, nested.problem)
+        assertEquals("includeDefaultExcluded", nested.field)
+    }
+
     @Test fun rejectsDuplicateFieldsInsteadOfUsingLastValue() {
         for (input in listOf(
             """{"policy":"script-src 'none'","policy":"script-src 'unsafe-inline'"}""",

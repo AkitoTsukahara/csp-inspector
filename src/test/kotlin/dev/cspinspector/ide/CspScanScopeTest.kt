@@ -15,12 +15,13 @@ import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
-import com.intellij.psi.PsiManager
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
+import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
 import dev.cspinspector.adapter.report.CspScanReport
 import dev.cspinspector.adapter.report.ScanReportFormat
+import dev.cspinspector.adapter.report.json.CspPreviousReportReader
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFileStatus
@@ -31,6 +32,7 @@ import dev.cspinspector.ide.config.CspConfigRepository
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.config.affectsCspConfiguration
 import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.inspection.CspHtmlInspection
 import dev.cspinspector.ide.scan.CspScanRunner
 import dev.cspinspector.ide.scan.ScanOptions
 import java.nio.file.Files
@@ -270,9 +272,8 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         val config = requireNotNull(root.findFileByRelativePath("first/$CONFIG_FILENAME"))
         ReadAction.run<RuntimeException> {
             val source = requireNotNull(root.findFileByRelativePath("first/a.html"))
-            val psi = requireNotNull(PsiManager.getInstance(project).findFile(source))
-            assertSame((repository.prepare(psi) as CspFileCheck.Ready).config,
-                (repository.prepare(psi) as CspFileCheck.Ready).config)
+            assertSame((repository.prepare(source) as CspFileCheck.Ready).config,
+                (repository.prepare(source) as CspFileCheck.Ready).config)
         }
 
         fun check(firstFindings: Int, secondFindings: Int) {
@@ -314,6 +315,85 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         val move = VFileMoveEvent(this, config, sibling)
         assertTrue(move.affectsCspConfiguration(source.path))
         assertTrue(move.affectsCspConfiguration(sibling.path))
+    }
+
+    fun testProjectExceptionsReincludeFilesButRespectExplicitExclusions() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val maintained = "app/vendor/managed/index.html"
+        val configuredSkip = "app/vendor/managed/skip.html"
+        val defaultSkip = "app/vendor/other.html"
+        val dist = "dist/start.html"
+        val html = """<button onclick="sampleAction()">Action</button>"""
+        for (path in listOf(maintained, configuredSkip, defaultSkip, dist)) put(base, path, html)
+        val plainConfig = """{"policy":"script-src-attr 'unsafe-inline'"}"""
+        put(base, CONFIG_FILENAME, plainConfig)
+        put(base, "app/$CONFIG_FILENAME", """{"policy":"script-src-attr 'none'","exclude":["vendor/managed/skip.html"]}""")
+        val root = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base))
+        root.refresh(false, true)
+        PsiTestUtil.addContentRoot(module, root)
+        val options = ScanOptions(root, setOf("html"), emptyList())
+
+        val fixture = IdeaTestFixtureFactory.getFixtureFactory().createCodeInsightFixtureForExistingProject(project)
+        fixture.setUp()
+        try {
+            fixture.enableInspections(CspHtmlInspection())
+            val maintainedFile = requireNotNull(root.findFileByRelativePath(maintained))
+            val rootConfig = requireNotNull(root.findChild(CONFIG_FILENAME))
+            fixture.configureFromExistingVirtualFile(maintainedFile)
+
+            fun scan() = runScan(root, options)
+            fun editorFindings() = fixture.doHighlighting().count { it.description?.startsWith("CSP002") == true }
+
+            assertEquals(4, scan().excluded)
+            assertEquals(0, editorFindings())
+            val withExceptions = """{"policy":"script-src-attr 'unsafe-inline'",
+                "includeDefaultExcluded":["app/vendor/managed/**","dist/start.html"]}"""
+            WriteAction.run<Exception> { VfsUtil.saveText(rootConfig, withExceptions) }
+
+            val result = scan()
+            assertEquals(2, result.inspected)
+            assertEquals(2, result.excluded)
+            assertEquals(1, result.findings)
+            assertEquals(0, result.failed)
+            assertEquals(result.findings, editorFindings())
+            val files = result.files.associateBy { it.path }
+            val included = files.getValue(maintained)
+            assertEquals(ScanFileStatus.POLICY, included.status)
+            assertEquals("app/$CONFIG_FILENAME", included.configuration)
+            assertEquals("CSP002", included.findings.single().rule)
+            assertEquals(ScanFileStatus.POLICY, files.getValue(dist).status)
+            assertTrue(files.getValue(dist).findings.isEmpty())
+            for (path in listOf(configuredSkip, defaultSkip)) {
+                assertEquals(ScanFileStatus.EXCLUDED, files.getValue(path).status)
+            }
+            val excludedByScan = runScan(root, ScanOptions(maintainedFile, setOf("html"), listOf(maintained)))
+            assertEquals(ScanFileStatus.EXCLUDED, excludedByScan.files.single().status)
+            assertEquals(0, excludedByScan.findings)
+
+            val output = base.resolve("exclusions.html")
+            CspScanReport.save(output, result, ScanReportFormat.HTML)
+            val report = Files.readString(output)
+            assertTrue(report.contains("<h3>$maintained</h3>"))
+            assertTrue(report.contains("<td>CSP002</td>"))
+            assertTrue(report.contains("<h3>$defaultSkip</h3><p>Excluded</p>"))
+            assertFalse(report.contains("app/vendor/managed/**"))
+            assertFalse(report.contains("sampleAction()"))
+            Files.delete(output)
+            val json = base.resolve("exclusions.json")
+            CspScanReport.save(json, result, ScanReportFormat.JSON)
+            val exported = Files.newBufferedReader(json).use { CspPreviousReportReader.read(it) }
+            assertEquals(files.mapValues { it.value.status }, exported.files.associate { it.path to it.status })
+
+            // An invalid project config supplies no exceptions. A subsequent save clears the cached error.
+            WriteAction.run<Exception> { VfsUtil.saveText(rootConfig, withExceptions.replace("dist/start.html", "[")) }
+            assertEquals(4, scan().excluded)
+            assertEquals(0, editorFindings())
+            WriteAction.run<Exception> { VfsUtil.saveText(rootConfig, withExceptions) }
+            assertEquals(2, scan().inspected)
+            assertEquals(1, editorFindings())
+        } finally {
+            fixture.tearDown()
+        }
     }
 
     fun testProjectDirectoryAndFileScopes() {

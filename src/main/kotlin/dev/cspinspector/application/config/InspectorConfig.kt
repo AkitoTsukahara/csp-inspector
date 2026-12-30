@@ -11,14 +11,18 @@ data class InspectorConfig(
     val origin: URI?,
     val excludes: List<PathMatcher>,
     val reportUnknown: Boolean,
-    val adoption: Boolean = false
+    val adoption: Boolean = false,
+    val includeDefaultExcluded: List<PathMatcher> = emptyList()
 ) {
-    fun isExcluded(path: String): Boolean = excludes.any { it.matches(Path.of(path)) }
+    fun isExcluded(path: Path): Boolean = excludes.any { it.matches(path) }
+
+    internal fun includesDefaultExcluded(projectRelativePath: Path): Boolean =
+        includeDefaultExcluded.any { it.matches(projectRelativePath) }
 
     companion object {
         private val defaultExcludes = listOf("node_modules/**", "vendor/**", "dist/**", "**/node_modules/**", "**/vendor/**", "**/dist/**")
         internal fun matcher(pattern: String) = FileSystems.getDefault().getPathMatcher("glob:$pattern")
-        internal val defaultMatchers = defaultExcludes.map(::matcher)
+        private val defaultMatchers = defaultExcludes.map(::matcher)
 
         /** Default excluded folders apply to the entire project, even with nested configs. */
         fun isDefaultExcluded(projectRelativePath: Path): Boolean =
@@ -26,7 +30,7 @@ data class InspectorConfig(
 
         fun adoption(): InspectorConfig = InspectorConfig(
             Policy.parse("script-src 'self'; style-src 'self'"), null,
-            defaultMatchers, false, adoption = true
+            emptyList(), false, adoption = true
         )
     }
 }

@@ -11,7 +11,7 @@ Tools → CSP Inspector スキャンとレポートから起動する。スキ�
 | スキャン範囲 | プロジェクト全体、対象のディレクトリまたはファイルを選択 |
 | 対象形式 | `.html`、`.htm`。開発版0.1.6-SNAPSHOTではIDEのJavaScriptプラグインが有効なとき、`.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` も選べる。IDEのBlade機能が有効なときは `.blade.php`（入力欄では `blade.php`）を指定できる。 |
 | ポリシー | ファイルごとに最も近い csp-inspector.json を用いる（エディタと同じ設定探索）。なし/不正/設定済みを明示 |
-| 除外 | 設定のディレクトリ基準の`exclude`と、スキャン時に指定するプロジェクト相対globを適用する。vendor、node_modules、distは既定除外。IDEのコンテンツ外は対象外。 |
+| 除外 | 設定のディレクトリ基準の`exclude`と、スキャン時に指定するプロジェクト相対globを適用する。`vendor`、`node_modules`、`dist` は既定除外。プロジェクトルートの `includeDefaultExcluded` で対象に戻せる。IDEのコンテンツ外は対象外。 |
 | 出力 | ローカル単一ファイルのHTML、JSON（スキーマ版1）、SARIF 2.1.0。 |
 | 出力先 | ユーザーがフォルダとファイル名を選ぶ。既存ファイルは保持し、別名を指定する。 |
 | 実行 | バックグラウンド、進捗/キャンセル、読み取れないファイルの通知 |
@@ -20,6 +20,19 @@ Tools → CSP Inspector スキャンとレポートから起動する。スキ�
 JavaScript／TypeScriptのスキャンでは、文字列評価に加えて、ブラウザー標準の `fetch` の静的な通信先（CSP014）を検査する。レポートにはルール、位置、判定、適用ディレクティブを記録する。 [対応範囲](SPEC.md#fetch-の通信先)
 
 HTML・Bladeに埋め込まれた対象のJavaScriptも同じルールで検査し、レポートにホストファイルの相対パスと行・列を記録する。 [対応範囲](SPEC.md#テンプレート内のjavascript)
+
+### 既定除外の中にある管理対象をスキャンする
+
+ルートの `csp-inspector.json` に次のように設定して保存し、一括スキャンを実行します。
+
+```json
+{
+  "policy": "default-src 'self'",
+  "includeDefaultExcluded": ["dist/maintained/**", "packages/app/vendor/custom.html"]
+}
+```
+
+該当するファイルはスキャン結果と保存したレポートで検査済みとして扱います。ファイルごとのCSP設定は最寄りの設定を使います。`exclude` やスキャン時の除外で指定したファイルは除外のままです。IDEで除外したディレクトリを調べるには、先にIDEのプロジェクト設定でコンテンツに含めてください。
 
 ## レポート
 - 実行日時、プラグイン版、対象範囲、対象形式、設定状態

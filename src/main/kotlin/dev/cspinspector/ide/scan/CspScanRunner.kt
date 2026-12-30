@@ -14,7 +14,6 @@ import com.intellij.psi.PsiManager
 import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.adapter.i18n.renderSourceDiagnostic
 import dev.cspinspector.application.config.ConfigProblem
-import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
@@ -43,7 +42,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
             indicator.fraction = index.toDouble() / candidates.size
             indicator.text = language.message("scan.progress.inspecting.0", path)
             val relative = Path.of(path)
-            if (InspectorConfig.isDefaultExcluded(relative) || options.excludes.any { it.matches(relative) })
+            if (options.excludes.any { it.matches(relative) })
                 ScanFile(path, ScanFileStatus.EXCLUDED)
             else read {
                 if (file.isValid && !isInsideRoot(file)) ScanFile(path, ScanFileStatus.EXCLUDED)
@@ -86,16 +85,17 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
         fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
             val failure = language.message("scan.progress.could.not.inspect.this.file")
             return try {
-                val (psi, analyzer) = PsiManager.getInstance(project).findFile(file)?.let(CspSourceAnalysis::target)
-                    ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
-                val document = PsiDocumentManager.getInstance(project).getLastCommittedDocument(psi)
-                    ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
-                when (val check = project.service<CspConfigRepository>().prepare(psi)) {
+                if (!file.isValid) return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                when (val check = project.service<CspConfigRepository>().prepare(file)) {
                     is CspFileCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
                     is CspFileCheck.Invalid -> ScanFile(path,
                         if (check.problem == ConfigProblem.UNREADABLE) ScanFileStatus.FAILED else ScanFileStatus.INVALID_CONFIG,
                         check.path, error = check.message(language))
                     is CspFileCheck.Ready -> {
+                        val (psi, analyzer) = PsiManager.getInstance(project).findFile(file)?.let(CspSourceAnalysis::target)
+                            ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                        val document = PsiDocumentManager.getInstance(project).getLastCommittedDocument(psi)
+                            ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
                         val findings = mutableListOf<ScanFinding>()
                         var hiddenUnknown = 0
                         val hiddenUnknownReasons = mutableMapOf<UnknownReason, Int>()

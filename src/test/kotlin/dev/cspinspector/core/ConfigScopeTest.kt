@@ -71,8 +71,8 @@ class ConfigScopeTest {
         val source = examples.resolve("generated").resolve("index.html")
         val scope = ConfigScope.create(root, source)!!
         val config = GsonConfigParser.parse("""{"policy":"script-src 'none'","exclude":["generated/**"]}""")
-        assertTrue(config.isExcluded(scope.relativeToConfiguration(examples).toString()))
-        assertFalse(config.isExcluded(scope.relativeToConfiguration(root).toString()))
+        assertTrue(config.isExcluded(scope.relativeToConfiguration(examples)))
+        assertFalse(config.isExcluded(scope.relativeToConfiguration(root)))
         for (folder in listOf("vendor", "node_modules", "dist")) {
             val path = Path.of(folder, "pkg", "examples", "index.html")
             assertTrue(InspectorConfig.isDefaultExcluded(path))
