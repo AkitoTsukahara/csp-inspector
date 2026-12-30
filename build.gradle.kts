@@ -71,7 +71,26 @@ tasks.register("printPluginMetadata") {
 }
 
 val nativeValidationLibrary = providers.gradleProperty("cspNativeValidationLibrary")
+val nativeValidationDirectory = providers.gradleProperty("cspNativeValidationDirectory")
+val nativeFileNames = mapOf(
+    "macos" to "libcsp_probe.dylib",
+    "linux" to "libcsp_probe.so",
+    "windows" to "csp_probe.dll"
+)
+val nativeArchitectures = listOf("x64", "arm64")
 tasks.buildPlugin {
+    require(!nativeValidationLibrary.isPresent || !nativeValidationDirectory.isPresent) {
+        "Choose either a single validation library or a directory of platform variants."
+    }
+    nativeValidationDirectory.orNull?.let { path ->
+        val variants = fileTree(path) {
+            for ((platform, name) in nativeFileNames) {
+                for (arch in nativeArchitectures) include("$platform/$arch/$name")
+            }
+        }
+        require(variants.files.isNotEmpty()) { "No recognized native validation libraries found." }
+        from(variants) { into("native") }
+    }
     nativeValidationLibrary.orNull?.let { path ->
         val library = file(path)
         require(library.isFile && library.name == System.mapLibraryName("csp_probe")) {

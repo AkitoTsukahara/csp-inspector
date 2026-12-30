@@ -18,6 +18,8 @@ import dev.cspinspector.domain.review.PolicyFindingKind
 import dev.cspinspector.domain.review.PolicyRule
 import java.net.URI
 import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Connects a platform-specific validation archive to the normal inspection and batch paths. */
@@ -31,8 +33,7 @@ internal object CspNativeValidation {
     private val nativeReady by lazy {
         if (!validationEnabled) return@lazy false
         val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.cspinspector")) ?: return@lazy false
-        val binary = plugin.pluginPath.resolve("native").resolve(System.mapLibraryName("csp_probe"))
-        if (!Files.isRegularFile(binary)) return@lazy false
+        val binary = findLibrary(plugin.pluginPath.resolve("native")) ?: return@lazy false
         try {
             System.load(binary.toAbsolutePath().toString())
             true
@@ -43,6 +44,24 @@ internal object CspNativeValidation {
             log.warn("CSP Inspector native validation library could not be loaded.")
             false
         }
+    }
+
+    private fun findLibrary(directory: Path): Path? {
+        val osName = System.getProperty("os.name").lowercase(Locale.ROOT)
+        val platform = when {
+            osName.startsWith("mac") -> "macos"
+            osName.startsWith("linux") -> "linux"
+            osName.startsWith("windows") -> "windows"
+            else -> return null
+        }
+        val arch = when (System.getProperty("os.arch").lowercase(Locale.ROOT)) {
+            "amd64", "x86_64" -> "x64"
+            "aarch64", "arm64" -> "arm64"
+            else -> return null
+        }
+        val name = System.mapLibraryName("csp_probe")
+        return sequenceOf(directory.resolve(platform).resolve(arch).resolve(name), directory.resolve(name))
+            .firstOrNull { Files.isRegularFile(it) }
     }
 
     fun evaluator(policy: Policy, origin: URI?): ((CspResource) -> Decision?)? {
