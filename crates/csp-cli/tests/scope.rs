@@ -1,4 +1,6 @@
-use csp_cli::{collect_scope, is_default_excluded, ScopeEntry, ScopeError};
+use csp_cli::{
+    collect_scope, is_default_excluded, ConfigLookup, ConfigReadFailure, ScopeEntry, ScopeError,
+};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -123,4 +125,89 @@ fn does_not_collect_or_select_symlinks_to_other_paths() {
         let result = collect_scope(&project.0, Path::new(selection), &["html"]);
         assert_eq!(result.err(), Some(ScopeError::InvalidSelection));
     }
+}
+
+#[test]
+fn nearest_configuration_includes_ancestors_outside_the_selected_directory() {
+    let project = Project::new();
+    project.file("module/src/index.html");
+    project.file("module/src/other.html");
+    project.file("module/csp-inspector.json");
+    project.file("csp-inspector.json");
+    fs::write(
+        project.0.join("module/csp-inspector.json"),
+        b"\xef\xbb\xbf{\"policy\":\"default-src 'none'\"}",
+    )
+    .unwrap();
+    fs::write(
+        project.0.join("csp-inspector.json"),
+        "{\"includeDefaultExcluded\":[]}",
+    )
+    .unwrap();
+
+    let scan = collect_scope(&project.0, Path::new("module/src"), &["html"]).unwrap();
+    let mut configs = ConfigLookup::new(&scan);
+    assert_eq!(
+        configs.root_config().unwrap().path,
+        Path::new("csp-inspector.json")
+    );
+    let config = configs
+        .nearest(Path::new("module/src/index.html"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(config.path, Path::new("module/csp-inspector.json"));
+    assert_eq!(config.contents(), Ok("{\"policy\":\"default-src 'none'\"}"));
+
+    fs::remove_file(project.0.join("module/csp-inspector.json")).unwrap();
+    let cached = configs
+        .nearest(Path::new("module/src/other.html"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(cached.contents(), config.contents());
+    let fresh = ConfigLookup::new(&scan)
+        .nearest(Path::new("module/src/other.html"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(fresh.path, Path::new("csp-inspector.json"));
+}
+
+#[test]
+fn invalid_nearest_configuration_does_not_inherit_a_farther_file() {
+    let project = Project::new();
+    project.file("module/index.html");
+    project.file("csp-inspector.json");
+    let config_path = project.0.join("module/csp-inspector.json");
+    fs::write(&config_path, vec![b' '; 128 * 1024 + 1]).unwrap();
+
+    let scan = collect_scope(&project.0, Path::new("."), &["html"]).unwrap();
+    let find = || {
+        ConfigLookup::new(&scan)
+            .nearest(Path::new("module/index.html"))
+            .unwrap()
+            .unwrap()
+    };
+    let config = find();
+    assert_eq!(config.path, Path::new("module/csp-inspector.json"));
+    assert_eq!(config.contents(), Err(ConfigReadFailure::TooLarge));
+    fs::write(config_path, [0xff]).unwrap();
+    assert_eq!(
+        find().contents(),
+        Err(ConfigReadFailure::UnsupportedEncoding)
+    );
+}
+
+#[test]
+fn missing_configuration_and_scope_outside_root_are_distinct() {
+    let project = Project::new();
+    project.file("module/index.html");
+    let scan = collect_scope(&project.0, Path::new("."), &["html"]).unwrap();
+    let mut configs = ConfigLookup::new(&scan);
+    assert!(configs
+        .nearest(Path::new("module/index.html"))
+        .unwrap()
+        .is_none());
+    assert!(matches!(
+        configs.nearest(Path::new("../elsewhere.html")),
+        Err(ScopeError::InvalidSelection)
+    ));
 }
