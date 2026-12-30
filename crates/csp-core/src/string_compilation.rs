@@ -26,6 +26,15 @@ pub enum Reason {
     StringEvaluationBlocked,
     StringEvaluation,
     TrustedTypes,
+    InlineNonce,
+    InlineHash,
+    UnsafeInline,
+    Nonce,
+    Hash,
+    RenderedMarkup,
+    StrictDynamic,
+    NoInlineSource,
+    InlineBlocked,
 }
 
 impl Reason {
@@ -36,6 +45,15 @@ impl Reason {
             Self::StringEvaluationBlocked => "STRING_EVALUATION_BLOCKED",
             Self::StringEvaluation => "STRING_EVALUATION",
             Self::TrustedTypes => "TRUSTED_TYPES",
+            Self::InlineNonce => "INLINE_NONCE",
+            Self::InlineHash => "INLINE_HASH",
+            Self::UnsafeInline => "UNSAFE_INLINE",
+            Self::Nonce => "NONCE",
+            Self::Hash => "HASH",
+            Self::RenderedMarkup => "RENDERED_MARKUP",
+            Self::StrictDynamic => "STRICT_DYNAMIC",
+            Self::NoInlineSource => "NO_INLINE_SOURCE",
+            Self::InlineBlocked => "INLINE_BLOCKED",
         }
     }
 }
@@ -47,18 +65,21 @@ pub struct Decision {
     pub reason: Reason,
 }
 
-/// Evaluates a direct string-compilation observation. The adapter determines whether the call
-/// refers to a supported built-in and whether the value may be dynamic.
-pub fn evaluate_string_compilation(policy: &Policy<'_>, dynamic: bool) -> Decision {
-    let Some((name, directive)) = EVAL_FALLBACK
-        .into_iter()
-        .find_map(|name| policy.directive(name).map(|directive| (name, directive)))
-    else {
-        return Decision {
+impl Decision {
+    pub(crate) fn unrestricted() -> Self {
+        Self {
             verdict: Verdict::Allowed,
             directive: None,
             reason: Reason::NoDirective,
-        };
+        }
+    }
+}
+
+/// Evaluates a direct string-compilation observation. The adapter determines whether the call
+/// refers to a supported built-in and whether the value may be dynamic.
+pub fn evaluate_string_compilation(policy: &Policy<'_>, dynamic: bool) -> Decision {
+    let Some((name, directive)) = policy.effective(&EVAL_FALLBACK) else {
+        return Decision::unrestricted();
     };
 
     let (verdict, reason) = if directive.has("'unsafe-eval'") {
