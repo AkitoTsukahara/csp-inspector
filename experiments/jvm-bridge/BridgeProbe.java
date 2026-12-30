@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 public class BridgeProbe {
     private static native int nativeProbe(int dynamic);
     public static native int nativeEvaluate(byte[] policy, int dynamic);
+    public static native int nativeInline(byte[] request, int flags);
 
     public static void main(String[] args) throws Exception {
         long start = System.nanoTime();
@@ -18,6 +19,9 @@ public class BridgeProbe {
         printTime("JNI load and first requests", System.nanoTime() - start);
         measure("JNI", 125_000, BridgeProbe::nativeProbe);
         verifyCorpus(Path.of(args[2]));
+        if (nativeInline("script-src-attr 'none'\0".getBytes(StandardCharsets.UTF_8), 1) != 0x04010d) {
+            throw new IllegalStateException("Unexpected inline JNI result");
+        }
         byte[] policy = "script-src 'self'".getBytes(StandardCharsets.UTF_8);
         measure("JNI with policy transfer and parse", 25_000, dynamic -> {
             int verdict = (nativeEvaluate(policy, dynamic) >>> 8) & 0xff;
