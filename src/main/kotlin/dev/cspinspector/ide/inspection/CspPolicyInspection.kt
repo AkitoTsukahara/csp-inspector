@@ -48,7 +48,7 @@ class CspPolicyInspection : LocalInspectionTool() {
             }
             val root = file.project.basePath
             val directory = virtualFile?.takeIf { it.isInLocalFileSystem }?.parent
-            val isProjectRoot = root == null || directory == null || FileUtil.pathsEqual(directory.path, root)
+            val isProjectRoot = root == null || directory == null || !FileUtil.isAncestor(root, directory.path, true)
             GsonConfigParser.parse(text, isProjectRoot)
         } catch (error: ConfigValidationException) {
             val message = "CSP Inspector: " + error.problem.message(language, error.field)

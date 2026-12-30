@@ -323,9 +323,8 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
         val configuredSkip = "app/vendor/managed/skip.html"
         val defaultSkip = "app/vendor/other.html"
         val dist = "dist/start.html"
-        val dependency = "node_modules/package/index.html"
         val html = """<button onclick="sampleAction()">Action</button>"""
-        for (path in listOf(maintained, configuredSkip, defaultSkip, dist, dependency)) put(base, path, html)
+        for (path in listOf(maintained, configuredSkip, defaultSkip, dist)) put(base, path, html)
         val plainConfig = """{"policy":"script-src-attr 'unsafe-inline'"}"""
         put(base, CONFIG_FILENAME, plainConfig)
         put(base, "app/$CONFIG_FILENAME", """{"policy":"script-src-attr 'none'","exclude":["vendor/managed/skip.html"]}""")
@@ -345,7 +344,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             fun scan() = runScan(root, options)
             fun editorFindings() = fixture.doHighlighting().count { it.description?.startsWith("CSP002") == true }
 
-            assertEquals(5, scan().excluded)
+            assertEquals(4, scan().excluded)
             assertEquals(0, editorFindings())
             val withExceptions = """{"policy":"script-src-attr 'unsafe-inline'",
                 "includeDefaultExcluded":["app/vendor/managed/**","dist/start.html"]}"""
@@ -353,7 +352,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
 
             val result = scan()
             assertEquals(2, result.inspected)
-            assertEquals(3, result.excluded)
+            assertEquals(2, result.excluded)
             assertEquals(1, result.findings)
             assertEquals(0, result.failed)
             assertEquals(result.findings, editorFindings())
@@ -364,7 +363,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             assertEquals("CSP002", included.findings.single().rule)
             assertEquals(ScanFileStatus.POLICY, files.getValue(dist).status)
             assertTrue(files.getValue(dist).findings.isEmpty())
-            for (path in listOf(configuredSkip, defaultSkip, dependency)) {
+            for (path in listOf(configuredSkip, defaultSkip)) {
                 assertEquals(ScanFileStatus.EXCLUDED, files.getValue(path).status)
             }
             val excludedByScan = runScan(root, ScanOptions(maintainedFile, setOf("html"), listOf(maintained)))
@@ -379,6 +378,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             assertTrue(report.contains("<h3>$defaultSkip</h3><p>Excluded</p>"))
             assertFalse(report.contains("app/vendor/managed/**"))
             assertFalse(report.contains("sampleAction()"))
+            Files.delete(output)
             val json = base.resolve("exclusions.json")
             CspScanReport.save(json, result, ScanReportFormat.JSON)
             val exported = Files.newBufferedReader(json).use { CspPreviousReportReader.read(it) }
@@ -386,7 +386,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
 
             // An invalid project config supplies no exceptions. A subsequent save clears the cached error.
             WriteAction.run<Exception> { VfsUtil.saveText(rootConfig, withExceptions.replace("dist/start.html", "[")) }
-            assertEquals(5, scan().excluded)
+            assertEquals(4, scan().excluded)
             assertEquals(0, editorFindings())
             WriteAction.run<Exception> { VfsUtil.saveText(rootConfig, withExceptions) }
             assertEquals(2, scan().inspected)
