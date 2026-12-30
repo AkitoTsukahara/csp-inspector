@@ -1,0 +1,8 @@
+verdict	adoption	report_unknown	kind	hidden
+ALLOWED	false	false	-	false
+ALLOWED	true	true	-	false
+BLOCKED	false	false	BLOCKED	false
+BLOCKED	true	false	ADOPTION	false
+UNKNOWN	false	false	UNKNOWN	true
+UNKNOWN	false	true	UNKNOWN	false
+UNKNOWN	true	false	UNKNOWN	true
