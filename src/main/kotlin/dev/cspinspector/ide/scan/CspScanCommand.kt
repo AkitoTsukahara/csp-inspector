@@ -70,7 +70,7 @@ internal class CspScanCommand : ApplicationStarter {
             val options = ScanOptions(root, CspSourceAnalysis.scanExtensions(), emptyList())
             val indicator = EmptyProgressIndicator()
             val result = ProgressManager.getInstance().runProcess(Computable {
-                CspScanRunner(project, root, DiagnosticLanguage.ENGLISH).run(options, scanPluginVersion(), indicator)
+                CspScanRunner(project, root, DiagnosticLanguage.ENGLISH).run(options, indicator)
             }, indicator)
             CspScanReport.save(output, result, ScanReportFormat.SARIF)
             val blocked = result.unacceptedBlocked

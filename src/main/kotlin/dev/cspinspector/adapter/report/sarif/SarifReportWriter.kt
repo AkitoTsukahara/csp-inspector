@@ -3,6 +3,8 @@ package dev.cspinspector.adapter.report.sarif
 import dev.cspinspector.adapter.i18n.label
 import dev.cspinspector.adapter.report.REPORT_TOOL_NAME
 import dev.cspinspector.adapter.report.fileStatus
+import dev.cspinspector.adapter.report.ideBuildRangeFields
+import dev.cspinspector.adapter.report.json.JsonReportSchema.IDE_BUILD_RANGE
 import dev.cspinspector.adapter.report.languageTag
 import dev.cspinspector.adapter.report.summary
 import dev.cspinspector.adapter.report.verdict
@@ -27,6 +29,7 @@ internal object SarifReportWriter : ReportWriter {
             "name" to REPORT_TOOL_NAME,
             "version" to result.version,
             "language" to languageTag(result.language),
+            "properties" to result.ideBuildRangeFields()?.let { mapOf(IDE_BUILD_RANGE to it) },
             "rules" to rules.map { rule ->
                 mapOf("id" to rule.id, "shortDescription" to message(rule.label(result.language)))
             }

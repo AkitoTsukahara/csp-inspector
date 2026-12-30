@@ -382,6 +382,9 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             val json = base.resolve("exclusions.json")
             CspScanReport.save(json, result, ScanReportFormat.JSON)
             val exported = Files.newBufferedReader(json).use { CspPreviousReportReader.read(it) }
+            assertEquals(result.version, exported.version)
+            assertNotNull(result.ideBuildRange)
+            assertEquals(result.ideBuildRange, exported.ideBuildRange)
             assertEquals(files.mapValues { it.value.status }, exported.files.associate { it.path to it.status })
 
             // An invalid project config supplies no exceptions. A subsequent save clears the cached error.
@@ -441,7 +444,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
                 ProgressManager.getInstance().runProcess(Computable {
                     canceled.cancel()
                     CspScanRunner(project, root, DiagnosticLanguage.ENGLISH).run(
-                        ScanOptions(root, setOf("html"), emptyList()), "test", canceled)
+                        ScanOptions(root, setOf("html"), emptyList()), canceled)
                 }, canceled)
                 false
             } catch (_: ProcessCanceledException) {
@@ -459,7 +462,7 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
     private fun scan(root: VirtualFile, options: ScanOptions, indicator: EmptyProgressIndicator,
                      language: DiagnosticLanguage = DiagnosticLanguage.ENGLISH): ScanResult =
         ProgressManager.getInstance().runProcess(Computable {
-            CspScanRunner(project, root, language).run(options, "test", indicator)
+            CspScanRunner(project, root, language).run(options, indicator)
         }, indicator)
 
     private fun put(base: Path, path: String, contents: String) {

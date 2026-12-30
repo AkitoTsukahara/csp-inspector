@@ -48,7 +48,7 @@ class CspBladeInspectionTest : HeavyPlatformTestCase() {
         val scan = CspScanRunner(project, root, DiagnosticLanguage.ENGLISH)
         val result = PlatformTestUtil.waitForFuture(ApplicationManager.getApplication().executeOnPooledThread(Callable {
             ProgressManager.getInstance().runProcess(
-                Computable { scan.run(ScanOptions(root, extensions, emptyList()), "fixture", indicator) }, indicator)
+                Computable { scan.run(ScanOptions(root, extensions, emptyList()), indicator) }, indicator)
         }))
         if (!java.lang.Boolean.getBoolean("csp.fixture.blade")) {
             assertFalse("blade.php" in extensions)

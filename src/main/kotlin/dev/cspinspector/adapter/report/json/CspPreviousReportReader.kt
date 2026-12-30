@@ -20,6 +20,7 @@ import dev.cspinspector.adapter.report.json.JsonReportSchema.FINDINGS
 import dev.cspinspector.adapter.report.json.JsonReportSchema.FINGERPRINT
 import dev.cspinspector.adapter.report.json.JsonReportSchema.HIDDEN_UNKNOWN
 import dev.cspinspector.adapter.report.json.JsonReportSchema.JSON_SCHEMA_VERSION
+import dev.cspinspector.adapter.report.json.JsonReportSchema.IDE_BUILD_RANGE
 import dev.cspinspector.adapter.report.json.JsonReportSchema.LANGUAGE
 import dev.cspinspector.adapter.report.json.JsonReportSchema.LINE
 import dev.cspinspector.adapter.report.json.JsonReportSchema.MESSAGE
@@ -31,13 +32,16 @@ import dev.cspinspector.adapter.report.json.JsonReportSchema.SCAN_CONDITIONS
 import dev.cspinspector.adapter.report.json.JsonReportSchema.SCAN_EXCLUSIONS
 import dev.cspinspector.adapter.report.json.JsonReportSchema.SCHEMA_VERSION
 import dev.cspinspector.adapter.report.json.JsonReportSchema.SCOPE
+import dev.cspinspector.adapter.report.json.JsonReportSchema.SINCE_BUILD
 import dev.cspinspector.adapter.report.json.JsonReportSchema.STARTED
 import dev.cspinspector.adapter.report.json.JsonReportSchema.STATUS
 import dev.cspinspector.adapter.report.json.JsonReportSchema.TOOL
+import dev.cspinspector.adapter.report.json.JsonReportSchema.UNTIL_BUILD
 import dev.cspinspector.adapter.report.json.JsonReportSchema.VERDICT
 import dev.cspinspector.adapter.report.json.JsonReportSchema.VERSION
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.application.scan.IdeBuildRange
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
@@ -91,8 +95,11 @@ internal object CspPreviousReportReader {
                 "ja" -> DiagnosticLanguage.JAPANESE
                 else -> throw InvalidPreviousReport()
             }
+            val ideBuildRange = tool.get(IDE_BUILD_RANGE)?.objectValue()?.let {
+                IdeBuildRange(it.text(SINCE_BUILD), it.text(UNTIL_BUILD))
+            }
             return ScanResult(scope, extensions, tool.text(VERSION), language,
-                Instant.parse(report.text(STARTED)), files, exclusions)
+                Instant.parse(report.text(STARTED)), files, exclusions, ideBuildRange)
         } catch (_: JsonParseException) {
             throw InvalidPreviousReport()
         } catch (_: ArithmeticException) {

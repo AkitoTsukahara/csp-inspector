@@ -6,6 +6,8 @@ plugins {
 }
 group = "dev.cspinspector"
 version = "0.1.6-SNAPSHOT"
+val sinceIdeBuild = "261"
+val untilIdeBuild = "263.*"
 
 repositories {
     mavenCentral()
@@ -30,8 +32,8 @@ kotlin { jvmToolchain(21) }
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "261"
-            untilBuild = "263.*"
+            sinceBuild = sinceIdeBuild
+            untilBuild = untilIdeBuild
         }
     }
 }
@@ -40,11 +42,22 @@ tasks.test {
     systemProperty("csp.fixture.blade", bladeFixturePlugins.isPresent)
 }
 
-val reportPluginVersion = project.version.toString()
+val pluginMetadata = mapOf(
+    "version" to project.version.toString(),
+    "sinceBuild" to sinceIdeBuild,
+    "untilBuild" to untilIdeBuild
+)
 tasks.processResources {
-    inputs.property("reportPluginVersion", reportPluginVersion)
-    filesMatching("dev/cspinspector/version.txt") {
-        expand("pluginVersion" to reportPluginVersion)
+    inputs.properties(pluginMetadata)
+    filesMatching("dev/cspinspector/build.properties") {
+        expand(pluginMetadata)
+    }
+}
+
+tasks.register("printPluginMetadata") {
+    inputs.properties(pluginMetadata)
+    doLast {
+        pluginMetadata.forEach { (key, value) -> println("$key=$value") }
     }
 }
 

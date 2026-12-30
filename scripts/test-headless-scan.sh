@@ -3,6 +3,7 @@ set -euo pipefail
 
 launcher=$1
 archive=$2
+expected_metadata=${3:-}
 scan_script="$(dirname "$0")/run-headless-scan.sh"
 work=$(mktemp -d "${TMPDIR:-/tmp}/csp-scan-test.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -33,6 +34,8 @@ printf '%s\n' '<!doctype html>' '<button onclick="sampleAction()">Example</butto
 cp "$project/page space.html" "$project/nested/allowed.html"
 cp "$project/page space.html" "$project/vendor/excluded.html"
 report="$work/result.sarif"
+listing="$work/updatePlugins.xml"
+python3 "$(dirname "$0")/generate-plugin-repository.py" "$archive" https://updates.example.test/plugins/ > "$listing"
 
 status=0
 "$scan_script" "$launcher" "$archive" "$project" "$report" --fail-on-blocked || status=$?
@@ -41,10 +44,11 @@ if [[ $status != 1 ]]; then
     exit 1
 fi
 
-python3 - "$report" "$project" <<'PY'
+python3 - "$report" "$project" "$listing" "$expected_metadata" <<'PY'
 import json
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 report = Path(sys.argv[1]).read_text()
 assert "sampleAction" not in report
@@ -52,6 +56,22 @@ assert sys.argv[2] not in report
 data = json.loads(report)
 assert data["version"] == "2.1.0"
 run, = data["runs"]
+driver = run["tool"]["driver"]
+plugin, = ElementTree.parse(sys.argv[3]).getroot()
+bounds = plugin.find("idea-version")
+metadata = {
+    "version": plugin.get("version"),
+    "sinceBuild": bounds.get("since-build"),
+    "untilBuild": bounds.get("until-build"),
+}
+assert driver["version"] == metadata["version"]
+assert driver["properties"]["ideBuildRange"] == {
+    "sinceBuild": metadata["sinceBuild"],
+    "untilBuild": metadata["untilBuild"],
+}
+if sys.argv[4]:
+    gradle_metadata = dict(line.split("=", 1) for line in sys.argv[4].splitlines())
+    assert metadata == gradle_metadata, (metadata, gradle_metadata)
 assert run["invocations"][0]["executionSuccessful"]
 summary = run["properties"]["scanSummary"]
 assert (summary["inspected"], summary["excluded"], summary["findings"], summary["failed"]) == (2, 1, 1, 0)

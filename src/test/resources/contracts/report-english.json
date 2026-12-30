@@ -2,7 +2,11 @@
   "schemaVersion": 1,
   "tool": {
     "name": "CSP Inspector",
-    "version": "0.1.6-SNAPSHOT"
+    "version": "0.1.6-SNAPSHOT",
+    "ideBuildRange": {
+      "sinceBuild": "261",
+      "untilBuild": "263.*"
+    }
   },
   "language": "en",
   "started": "1970-01-01T00:00:00Z",

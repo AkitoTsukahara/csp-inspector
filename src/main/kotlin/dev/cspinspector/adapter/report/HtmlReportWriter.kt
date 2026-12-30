@@ -17,6 +17,10 @@ internal object HtmlReportWriter : ReportWriter {
         val title = escape(language.message("report.html.csp.inspector.report"))
         val completion = if (result.failed == 0) escape(language.message("report.html.completed"))
             else escape(language.message("report.html.completed.with.inspection.errors"))
+        val compatibility = result.ideBuildRange?.let {
+            val label = escape(language.message("report.html.ide.build.range"))
+            "\n<dt>$label</dt><dd>${escape(it.sinceBuild)} – ${escape(it.untilBuild)}</dd>"
+        }.orEmpty()
         writer.write("""
             <!doctype html>
             <html lang="$locale">
@@ -41,7 +45,7 @@ internal object HtmlReportWriter : ReportWriter {
             <p>$completion · ${escape(result.summary())}</p>
             <dl>
             <dt>${escape(language.message("report.html.started.utc"))}</dt><dd>${escape(result.started.toString())}</dd>
-            <dt>${escape(language.message("report.html.plugin.version"))}</dt><dd>${escape(result.version)}</dd>
+            <dt>${escape(language.message("report.html.plugin.version"))}</dt><dd>${escape(result.version)}</dd>$compatibility
             <dt>${escape(language.message("report.html.scope"))}</dt><dd><code>${escape(result.scope)}</code></dd>
             <dt>${escape(language.message("report.html.extensions"))}</dt><dd>${escape(result.extensions.sorted().joinToString(", "))}</dd>
             </dl>

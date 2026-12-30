@@ -1,8 +1,6 @@
 <idea-plugin>
     <id>dev.cspinspector</id>
     <name>CSP Inspector</name>
-    <version>0.1.6-SNAPSHOT</version>
-    <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[
         <p>Make Content Security Policy (CSP) adoption easier. Find code that needs attention, then rescan to see which findings your changes resolved.</p>

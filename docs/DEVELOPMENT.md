@@ -66,6 +66,12 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 公開範囲の合意後に、リポジトリの **Settings → Pages → Build and deployment** で **GitHub Actions** を選ぶ。既定ブランチから **Publish CSP Inspector site** を手動実行すると、`site/` だけが配布される。実行結果のURLで日英両ページと切り替えを確認する。 [GitHub Pagesの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
+## プラグイン版と対応IDE
+
+プラグイン版と対応ビルド範囲は `build.gradle.kts` で管理する。JetBrains Gradleプラグインの `patchPluginXml` が配布用の記述子を生成する。レポート用の設定も同じGradle値から生成し、更新一覧は配布ZIPの記述子から作る。 [JetBrainsのpatchPluginXml仕様](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html#patchPluginXml)
+
+SDKと依存関係を取得済みの作業ディレクトリでは、`./gradlew --offline test buildPlugin` でネットワークを使わずにビルドできる。`./gradlew --offline -q printPluginMetadata` で定義値を表示する。CIのヘッドレススキャンでは、Gradle・配布ZIPから生成した更新一覧・SARIFの値を照合する。
+
 ## 配布版の更新リポジトリ
 
 限定配布にはIDE標準のカスタムプラグインリポジトリ方式を使う。更新元は、対象利用者のIDEが `updatePlugins.xml` とZIPの両方を取得できるHTTPS配信先とする。Private GitHub Releaseの配布URLを使う場合も、ブラウザーのログインとは別に、IDEが必要なアクセス権を持つことを確認する。配信先とアクセス方法は配布承認時に決める。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)

@@ -14,6 +14,7 @@ import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.adapter.i18n.renderSourceDiagnostic
 import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.application.scan.IdeBuildRange
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
@@ -29,10 +30,11 @@ import dev.cspinspector.ide.extract.positionIn
 import dev.cspinspector.ide.extract.visitSubtree
 import java.nio.file.Path
 import java.time.Instant
+import java.util.Properties
 import java.util.concurrent.CancellationException
 
 internal class CspScanRunner(private val project: Project, private val root: VirtualFile, private val language: DiagnosticLanguage) {
-    fun run(options: ScanOptions, version: String, indicator: ProgressIndicator): ScanResult {
+    fun run(options: ScanOptions, indicator: ProgressIndicator): ScanResult {
         val started = Instant.now()
         indicator.isIndeterminate = true
         indicator.text = language.message("scan.progress.collecting.files")
@@ -53,7 +55,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
         indicator.checkCanceled()
         indicator.fraction = 1.0
         val scope = relativePath(options.target)?.ifEmpty { "." } ?: "."
-        return ScanResult(scope, options.extensions, version, language, started, files, options.exclusions)
+        return ScanResult(scope, options.extensions, pluginVersion, language, started, files, options.exclusions, ideBuildRange)
     }
 
     private fun collect(options: ScanOptions): List<Pair<VirtualFile, String>> {
@@ -83,6 +85,19 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
         .inSmartMode(project).expireWith(project).executeSynchronously()
 
     companion object {
+        private val buildProperties by lazy {
+            Properties().apply {
+                CspScanRunner::class.java.getResourceAsStream("/dev/cspinspector/build.properties")
+                    ?.bufferedReader(Charsets.UTF_8)?.use { load(it) }
+            }
+        }
+        private val pluginVersion get() = buildProperties.getProperty("version", "—")
+        private val ideBuildRange: IdeBuildRange? by lazy {
+            val since = buildProperties.getProperty("sinceBuild")
+            val until = buildProperties.getProperty("untilBuild")
+            if (since.isNullOrBlank() || until.isNullOrBlank()) null else IdeBuildRange(since, until)
+        }
+
         fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
             fun failed(reason: String, configuration: String? = null) =
                 ScanFile(path, ScanFileStatus.FAILED, configuration, error = language.message(reason))
