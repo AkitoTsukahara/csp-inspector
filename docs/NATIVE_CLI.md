@@ -2,6 +2,19 @@
 
 CI上でJetBrains IDEを導入せずにCSPの静的検査を行う。Rustコアが、エディタとCLIから渡される観測値を共通のルールで判定する。既存の `cspScan` はJetBrainsのプロジェクト設定とPSIが必要なスキャンで引き続き利用できる。 [CLI #99](https://github.com/AkitoTsukahara/csp-inspector/issues/99) [Rustコア #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96) [既存CI手順](SCAN_REPORT.md#ciでsarifを生成する)
 
+## HTMLスキャンの試用
+
+```sh
+cargo fetch --locked
+cargo run --locked --offline -p csp-cli --   /path/to/project /path/to/result.sarif --scope src --fail-on-blocked
+```
+
+`--scope` を省略するとプロジェクトルート全体を対象にする。HTMLまたはディレクトリをプロジェクト相対パスで指定できる。繰り返し指定できる `--exclude` はプロジェクトルート基準。設定ファイル内の `exclude` はその設定ファイルのディレクトリ基準。SARIFの出力先は新しいファイル名を指定する。
+
+現段階のCLIはUTF-8の `.html` と `.htm` に対応する。HTMLの標準イベント属性、インラインscript・style、style属性、リンクやフォーム等の静的な `javascript:` URL、基本的な外部リソースを調べる。SHA系の照合に必要な実行時の本文が確定しない場合は判定不能とする。JavaScript／TypeScriptの文やBladeのテンプレート式は後続段階で扱う。
+
+設定の `policy`、`origin`、`reportUnknown`、`exclude`、ルートの `includeDefaultExcluded` を読める。globはリテラル、`*`、`**`、`?` をサポートする。非空の `acceptedFindings`、対応前のglob、対応外のorigin形式は検査失敗としてSARIFと終了コードに記録する。背景で通信を行うことはなく、最初のビルド依存の取得後はオフラインで実行できる。CLIのHTMLトークンと位置にはhtml5gum、厳密なトップレベルの設定JSONとSARIFにserde_jsonを使う。
+
 ## スキャン対象と設定
 
 - プロジェクトルートを必須とする。対象はルート全体、ルート内の1ディレクトリ、または1ファイル。ファイルシステムを走査する際はルート内で完結させ、ディレクトリのシンボリックリンクをたどらない。判定・除外・レポートには同じ正規化されたプロジェクト相対パスを使用する。
