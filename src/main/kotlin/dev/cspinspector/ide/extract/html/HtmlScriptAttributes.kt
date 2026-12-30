@@ -41,8 +41,32 @@ internal object HtmlScriptAttributes {
         return method != null || !owner.getAttributeValue("method").equals("dialog", true)
     }
 
-    fun isJavaScriptUrl(value: String): Boolean =
-        value.trimStart { it <= ' ' }.startsWith("javascript:", ignoreCase = true)
+    fun isJavaScriptUrl(attribute: XmlAttribute): Boolean {
+        val raw = attribute.value ?: return false
+        val display = attribute.displayValue ?: return false
+        // XML PSI leaves these HTML named references unchanged. Match them in the raw value
+        // so an ampersand produced by another reference is never decoded a second time.
+        val references = urlReferences.findAll(raw).iterator()
+        val value = if (!references.hasNext()) display else buildString {
+            var written = 0
+            for (reference in references) {
+                val start = attribute.physicalToDisplay(reference.range.first)
+                val end = attribute.physicalToDisplay(reference.range.last + 1)
+                if (start !in written..display.length || end !in start..display.length) continue
+                append(display, written, start)
+                append(urlReferenceCharacters.getValue(reference.value))
+                written = end
+            }
+            append(display, written, display.length)
+        }
+        // The URL parser trims leading C0 controls and spaces and removes all ASCII tabs and newlines.
+        val scheme = value.trimStart { it <= ' ' }.substringBefore(':', missingDelimiterValue = "")
+            .filterNot { it == '\t' || it == '\n' || it == '\r' }
+        return scheme.all { it <= '\u007f' } && scheme.equals("javascript", ignoreCase = true)
+    }
+
+    private val urlReferenceCharacters = mapOf("&Tab;" to '\t', "&NewLine;" to '\n', "&colon;" to ':')
+    private val urlReferences = Regex(urlReferenceCharacters.keys.joinToString("|"))
 
     private val nonSubmitButtonTypes = setOf("button", "reset")
     private val submitInputTypes = setOf("submit", "image")

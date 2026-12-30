@@ -27,7 +27,7 @@ jobs:
       matrix:
         runner: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         env:
@@ -50,9 +50,25 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: cargo fetch --locked
-      - name: Run JNI probe on Linux or macOS
-        if: runner.os != 'Windows'
+      - name: Run JNI probe on Linux
+        if: runner.os == 'Linux'
         run: bash experiments/jvm-bridge/run.sh
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        if: runner.os == 'macOS'
+      - name: Verify both macOS libraries in one validation ZIP
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          mkdir -p build/jni-validation
+          bash experiments/jvm-bridge/run.sh --emit-macos-variants build/jni-validation
+          ./gradlew buildPlugin -PcspNativeValidationDirectory=build/jni-validation
+          archives=(build/distributions/*.zip)
+          test "${#archives[@]}" -eq 1
+          for arch in x64 arm64; do
+            member="native/macos/$arch/libcsp_probe.dylib"
+            unzip -p "${archives[0]}" "csp-inspector/$member" | cmp "build/jni-validation/${member#native/}" -
+          done
       - name: Run JNI probe on Windows
         if: runner.os == 'Windows'
         shell: pwsh
