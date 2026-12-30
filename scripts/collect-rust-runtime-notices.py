@@ -15,6 +15,8 @@ def main():
 
     sysroot = Path(subprocess.check_output([args.rustc, "--print", "sysroot"], text=True).strip())
     version = subprocess.check_output([args.rustc, "--version", "--verbose"], text=True)
+    version_fields = dict(line.split(": ", 1) for line in version.splitlines() if ": " in line)
+    provenance = f"release: {version_fields['release']}\ncommit-hash: {version_fields['commit-hash']}\n"
     docs = sysroot / "share" / "doc" / "rust"
     copyright_notice = docs / "COPYRIGHT-library.html"
     licenses = sorted((docs / "licenses").glob("*.txt"))
@@ -26,7 +28,7 @@ def main():
     shutil.copyfile(copyright_notice, args.destination / copyright_notice.name)
     for license_file in licenses:
         shutil.copyfile(license_file, args.destination / "licenses" / license_file.name)
-    (args.destination / "rustc-version.txt").write_text(version, encoding="utf-8")
+    (args.destination / "rustc-version.txt").write_text(provenance, encoding="utf-8")
 
 
 if __name__ == "__main__":
