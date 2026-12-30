@@ -84,7 +84,7 @@ Enable **Update Plugins Automatically** in the Plugins gear menu to have the IDE
 
 Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE display language by default, with English as the fallback for unsupported languages. You can explicitly select English or Japanese. Enable "Emphasize adoption candidates" to highlight adoption candidates as warnings rather than weak warnings; these are not configured-policy violations. Unknown verdicts remain weak warnings. Preferences are local to the IDE, not stored with the project CSP.
 
-Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select supported file extensions and optional exclusion globs, then browse findings, jump to source, or save an HTML, JSON, or SARIF report locally. The IDE offers HTML extensions and adds JavaScript and TypeScript extensions when the bundled language plugin is enabled. [Scan and report](docs/SCAN_REPORT.md)
+Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select supported file extensions and optional exclusion globs, then browse findings, jump to source, or save an HTML, JSON, or SARIF report locally. Suggested filenames include the scan start time in UTC and receive a number when the name is already in use. The IDE offers HTML extensions and adds JavaScript and TypeScript extensions when the bundled language plugin is enabled. [Scan and report](docs/SCAN_REPORT.md)
 
 To compare two scans, save the first as JSON and choose **Compare with JSON** from the next scan's results. The comparison shows new, resolved, continued and unconfirmed findings, with totals by file and rule and a separate view for differences in scan conditions. [Comparison behavior](docs/SCAN_REPORT.md#差分比較)
 

@@ -42,6 +42,32 @@ class CspScanReportTest {
         assertFalse(html.contains("https://"))
     }
 
+    @Test fun suggestsAvailableTimestampedNamesForEachFormat() {
+        val directory = folder.root.toPath()
+        val started = Instant.parse("2026-12-30T02:35:49.123Z")
+        val stem = "csp-inspector-report-20261230-023549Z"
+        for (format in ScanReportFormat.entries) {
+            fun suggest() = CspScanReport.suggestedFileName(directory, started, format)
+            val first = "$stem.${format.extension}"
+            val second = "$stem-2.${format.extension}"
+            assertEquals(first, suggest())
+            CspScanReport.save(directory.resolve(first), result, format)
+            assertEquals(second, suggest())
+            CspScanReport.save(directory.resolve(second), result, format)
+            assertEquals("$stem-3.${format.extension}", suggest())
+        }
+    }
+
+    @Test fun skipsPendingWritesAndOtherExistingDirectoryEntries() {
+        val directory = folder.root.toPath()
+        val nested = folder.newFolder("other").toPath()
+        val stem = "csp-inspector-report-19700101-000000Z"
+        Files.createDirectory(directory.resolve("$stem.html"))
+        val pending = setOf(directory.resolve("$stem-2.html"))
+        assertEquals("$stem-3.html", CspScanReport.suggestedFileName(directory, result.started, ScanReportFormat.HTML, pending))
+        assertEquals("$stem.html", CspScanReport.suggestedFileName(nested, result.started, ScanReportFormat.HTML, pending))
+    }
+
     @Test fun preservesAnExistingReport() {
         val path = folder.newFile("report.html").toPath()
         Files.writeString(path, "previous report")

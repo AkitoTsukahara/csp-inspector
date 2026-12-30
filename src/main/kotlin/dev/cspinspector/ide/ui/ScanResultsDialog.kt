@@ -24,6 +24,8 @@ import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.event.ActionEvent
 import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
+import java.nio.file.Path
 import javax.swing.Action
 import javax.swing.JComponent
 import javax.swing.JPanel
@@ -33,6 +35,8 @@ internal class ScanResultsDialog(
     private val root: VirtualFile,
     private val result: ScanResult
 ) : DialogWrapper(project, true, IdeModalityType.MODELESS) {
+    private var lastReportDirectory: Path? = null
+    private val pendingReportWrites = mutableSetOf<Path>()
     private val language = result.language
     private val model = ScanResultsModel(result)
     private val verdictFilter = ComboBox((listOf(language.message("scan.results.all.verdicts.and.statuses")) +
@@ -118,8 +122,15 @@ internal class ScanResultsDialog(
         val title = language.message("scan.results.save.csp.inspector.report")
         val descriptor = FileSaverDescriptor(title,
             language.message("scan.results.choose.a.0.file", format.name), format.extension)
+        val directory = lastReportDirectory?.takeIf { Files.isDirectory(it) } ?: root.toNioPath()
+        val suggestedName = CspScanReport.suggestedFileName(directory, result.started, format, pendingReportWrites)
         val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
-            .save(root, "csp-inspector-report.${format.extension}")?.file?.toPath() ?: return
+            .save(directory, suggestedName)?.file?.toPath()?.toAbsolutePath()?.normalize() ?: return
+        if (!pendingReportWrites.add(output)) {
+            showNameConflict()
+            return
+        }
+        lastReportDirectory = output.parent
         object : Task.Backgroundable(project, title, false) {
             override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result, format)
 
@@ -130,11 +141,18 @@ internal class ScanResultsDialog(
 
             override fun onThrowable(error: Throwable) {
                 if (project.isDisposed) return
-                val message = if (error is FileAlreadyExistsException)
-                    language.message("scan.results.that.file.already.exists.choose.a")
-                else language.message("scan.results.the.0.report.could.not.be", format.name)
-                Messages.showErrorDialog(project, message, "CSP Inspector")
+                if (error is FileAlreadyExistsException) showNameConflict()
+                else Messages.showErrorDialog(project,
+                    language.message("scan.results.the.0.report.could.not.be", format.name), "CSP Inspector")
+            }
+
+            override fun onFinished() {
+                pendingReportWrites.remove(output)
             }
         }.queue()
+    }
+
+    private fun showNameConflict() {
+        Messages.showErrorDialog(project, language.message("scan.results.that.file.already.exists.choose.a"), "CSP Inspector")
     }
 }
