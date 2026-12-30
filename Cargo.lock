@@ -9,3 +9,10 @@ version = "0.1.6-SNAPSHOT"
 [[package]]
 name = "csp-core"
 version = "0.1.6-SNAPSHOT"
+
+[[package]]
+name = "csp-jni"
+version = "0.1.6-SNAPSHOT"
+dependencies = [
+ "csp-core",
+]

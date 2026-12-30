@@ -1,0 +1,25 @@
+[package]
+name = "csp-jni"
+version.workspace = true
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[features]
+probe = []
+
+[dependencies]
+csp-core = { path = "../csp-core" }
+
+[[bin]]
+name = "csp-jni-probe-worker"
+path = "../../experiments/jvm-bridge/worker.rs"
+required-features = ["probe"]
+
+[[example]]
+name = "csp_wasm_probe"
+path = "../../experiments/jvm-bridge/wasm_probe.rs"
+crate-type = ["cdylib"]
+required-features = ["probe"]

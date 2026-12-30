@@ -4,7 +4,7 @@ import {performance} from 'node:perf_hooks';
 const bytes = await readFile(process.argv[2]);
 const start = performance.now();
 const {instance} = await WebAssembly.instantiate(bytes);
-const evaluate = instance.exports.csp_bridge_probe;
+const evaluate = instance.exports.csp_wasm_probe;
 if (evaluate(0) !== 1 || evaluate(1) !== 2) throw new Error('Unexpected Wasm result');
 console.log(`Wasm instantiate and first requests (Node): ${(performance.now() - start).toFixed(3)} ms`);
 
