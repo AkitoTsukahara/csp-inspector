@@ -27,6 +27,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.Action
+import javax.swing.Icon
 import javax.swing.JComponent
 import javax.swing.JPanel
 
@@ -124,7 +125,7 @@ internal class ScanResultsDialog(
             language.message("scan.results.choose.a.0.file", format.name), format.extension)
         val directory = lastReportDirectory?.takeIf { Files.isDirectory(it) } ?: root.toNioPath()
         val suggestedName = CspScanReport.suggestedFileName(directory, result.started, format, pendingReportWrites)
-        val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
+        val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, contentPane)
             .save(directory, suggestedName)?.file?.toPath()?.toAbsolutePath()?.normalize() ?: return
         if (!pendingReportWrites.add(output)) {
             showNameConflict()
@@ -135,15 +136,12 @@ internal class ScanResultsDialog(
             override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result, format)
 
             override fun onSuccess() {
-                if (!project.isDisposed) Messages.showInfoMessage(project,
-                    language.message("scan.results.0.report.saved", format.name), "CSP Inspector")
+                showSaveMessage(language.message("scan.results.0.report.saved", format.name), Messages.getInformationIcon())
             }
 
             override fun onThrowable(error: Throwable) {
-                if (project.isDisposed) return
                 if (error is FileAlreadyExistsException) showNameConflict()
-                else Messages.showErrorDialog(project,
-                    language.message("scan.results.the.0.report.could.not.be", format.name), "CSP Inspector")
+                else showSaveMessage(language.message("scan.results.the.0.report.could.not.be", format.name), Messages.getErrorIcon())
             }
 
             override fun onFinished() {
@@ -153,6 +151,13 @@ internal class ScanResultsDialog(
     }
 
     private fun showNameConflict() {
-        Messages.showErrorDialog(project, language.message("scan.results.that.file.already.exists.choose.a"), "CSP Inspector")
+        showSaveMessage(language.message("scan.results.that.file.already.exists.choose.a"), Messages.getErrorIcon())
+    }
+
+    private fun showSaveMessage(message: String, icon: Icon) {
+        if (project.isDisposed) return
+        val parent = window
+        if (parent?.isShowing == true) Messages.showMessageDialog(parent, message, "CSP Inspector", icon)
+        else Messages.showMessageDialog(project, message, "CSP Inspector", icon)
     }
 }
