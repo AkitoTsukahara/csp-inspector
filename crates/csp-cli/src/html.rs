@@ -296,8 +296,14 @@ fn is_event(element: &str, name: &str) -> bool {
 fn javascript_url(value: &str) -> bool {
     value
         .trim_start_matches(|ch| ch <= ' ')
-        .get(..11)
-        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("javascript:"))
+        .split_once(':')
+        .is_some_and(|(scheme, _)| {
+            scheme
+                .bytes()
+                .filter(|byte| !matches!(byte, b'\t' | b'\n' | b'\r'))
+                .map(|byte| byte.to_ascii_lowercase())
+                .eq(b"javascript".iter().copied())
+        })
 }
 
 const TEMPLATE_MARKERS: [&str; 6] = ["{{", "{%", "<%", "<?", "${", "@php"];
