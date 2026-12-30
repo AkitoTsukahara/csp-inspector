@@ -44,10 +44,13 @@ PROPERTIES
         jvm_flags="$jvm_flags -Dcsp.inspector.validateNative=true"
     fi
     if [[ "$mode" == invalid-library ]]; then
-        for library in "$profile"/plugins/*/native/libcsp_probe.*; do
-            test -f "$library"
+        found=false
+        while IFS= read -r -d '' library; do
             printf 'test fixture: invalid native binary\n' > "$library"
-        done
+            found=true
+        done < <(find "$profile/plugins" -type f -path '*/native/*' \
+            \( -name 'libcsp_probe.*' -o -name 'csp_probe.dll' \) -print0)
+        "$found"
     fi
     status=0
     env "$properties=$profile/ide.properties" JAVA_TOOL_OPTIONS="$jvm_flags" \
