@@ -9,6 +9,7 @@ public class BridgeProbe {
     private static native int nativeProbe(int dynamic);
     public static native int nativeEvaluate(byte[] policy, int dynamic);
     public static native int nativeInline(byte[] request, int flags);
+    public static native int nativeExternal(byte[] request, int flags);
 
     public static void main(String[] args) throws Exception {
         long start = System.nanoTime();
@@ -21,6 +22,11 @@ public class BridgeProbe {
         verifyCorpus(Path.of(args[2]));
         if (nativeInline("script-src-attr 'none'\0".getBytes(StandardCharsets.UTF_8), 1) != 0x04010d) {
             throw new IllegalStateException("Unexpected inline JNI result");
+        }
+        String external = String.join("\0", "img-src https:", "https://example.test/logo",
+                "", "-", "+", "https", "example.test", "", "/logo", "1", "-");
+        if (nativeExternal(external.getBytes(StandardCharsets.UTF_8), 2) != 0x08001a) {
+            throw new IllegalStateException("Unexpected external JNI result");
         }
         byte[] policy = "script-src 'self'".getBytes(StandardCharsets.UTF_8);
         measure("JNI with policy transfer and parse", 25_000, dynamic -> {
