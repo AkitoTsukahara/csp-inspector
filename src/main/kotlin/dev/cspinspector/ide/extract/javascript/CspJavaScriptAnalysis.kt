@@ -1,6 +1,5 @@
 package dev.cspinspector.ide.extract.javascript
 
-import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.lang.javascript.psi.JSBinaryExpression
@@ -15,7 +14,7 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptParameter
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptVariable
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
 import com.intellij.lang.javascript.psi.types.primitives.JSStringType
-import com.intellij.openapi.extensions.PluginId
+import com.intellij.openapi.application.PluginPathManager
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiElement
@@ -37,7 +36,7 @@ internal class CspJavaScriptAnalysis : CspSourceAnalyzer {
     private val globalQualifiers = setOf("window", "self", "globalThis")
     private val browserLibraryNames = setOf("lib.dom.d.ts", "lib.webworker.d.ts")
     private val bundledServiceLibraries by lazy {
-        PluginManagerCore.getPlugin(PluginId.getId("JavaScript"))?.pluginPath?.resolve("jsLanguageServicesImpl/external")
+        PluginPathManager.getPluginResource(JSResolveUtil::class.java, "jsLanguageServicesImpl/external")?.toPath()
     }
 
     override fun sourceFile(file: PsiFile): PsiFile? = file.takeIf {

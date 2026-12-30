@@ -26,7 +26,9 @@ XML
 cat > "$project/csp-inspector.json" <<'JSON'
 {"policy":"default-src 'none'; script-src 'none'","reportUnknown":true}
 JSON
-printf '%s\n' 'eval("1 + 1");' 'new Function("return 1");' 'setTimeout("work()", 1000);' > "$project/source.ts"
+printf '%s\n' 'eval("1 + 1");' 'new Function("return 1");' 'setTimeout("work()", 1000);' \
+    'window.fetch("https://example.test/api");' > "$project/source.ts"
+printf '%s\n' 'window.fetch("https://example.test/api");' > "$project/classic.js"
 printf '%s\n' '<button onclick="sample()">Example</button><img src="https://example.test/logo.svg">' > "$project/page.html"
 
 for mode in jvm native invalid-library; do
@@ -81,6 +83,12 @@ for run in runs[1:]:
     assert runs[0]["properties"]["scanSummary"] == run["properties"]["scanSummary"]
 ids = {result["ruleId"] for result in runs[0]["results"]}
 assert {"CSP002", "CSP004", "CSP005", "CSP006", "CSP011"}.issubset(ids), ids
+blocked_fetches = set()
+for result in runs[0]["results"]:
+    if result["ruleId"] == "CSP014" and result["properties"]["verdict"] == "blocked":
+        location = result["locations"][0]["physicalLocation"]
+        blocked_fetches.add((location["artifactLocation"]["uri"], location["region"]["startLine"]))
+assert blocked_fetches == {("classic.js", 1), ("source.ts", 4)}, blocked_fetches
 print(f"Native, Kotlin, and native load failure runs produced identical SARIF findings {sorted(ids)}.")
 PY
 
