@@ -13,13 +13,15 @@
 
 ## メディア
 
-合成サンプルの同じHTMLを使い、実IDEで以下の3画面を収録する。解像度は掲載ガイドの推奨を確認し、診断IDと状態が読める幅を確保する。
+PhpStorm 2026.3.2（PS-263.9005.83）で、合成サンプルの同じHTMLを使用した。最初に `onclick` が `script-src-attr 'none'` で拒否されることを確認し、JSONを保存した。イベント登録を既存の外部スクリプトの `addEventListener` に移してから、同じ条件で再スキャンし、解消1件を確認した。
 
 | 画面 | キャプション |
 | --- | --- |
-| エディタに表示した `CSP002` と適用ディレクティブ | Find the code that needs attention. |
-| 一括スキャンの対象ファイルと結果一覧 | Scan the scope you choose and save the findings locally. |
-| 修正前のJSONとの比較で `CSP002` が「解消」 | Rescan and see which findings were resolved. |
+| [エディタの `CSP002` と適用ディレクティブ](marketplace/editor.jpg) | Find the code that needs attention. |
+| [一括スキャンで対象ファイルの判定と適用ディレクティブを確認](marketplace/scan.jpg) | Scan the scope you choose and save the findings locally. |
+| [修正前のJSONとの比較で `CSP002` が解消](marketplace/comparison.jpg) | Rescan and see which findings were resolved. |
+
+収録時のJPEGを保存している。比較画面にはスキャン時刻、エディタ画面には合成サンプルの一時ディレクトリ名が表示される。掲載時はギャラリーのプレビューで診断IDと判定の読みやすさを確認する。
 
 ## 公開前の確認
 
