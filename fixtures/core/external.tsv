@@ -1,0 +1,28 @@
+case	policy	kind	origin	literal	raw	resolved	flags	nonce	directive	verdict	reason
+unrestricted	style-src 'none'	IMAGE	-	broken url	-	-	-	-	-	ALLOWED	NO_DIRECTIVE
+self-relative	img-src 'self'	IMAGE	https|example.test|-|/|a	logo.svg	-|-|-|logo.svg|-	https|example.test|-|/logo.svg|a	-	-	img-src	ALLOWED	URL_ALLOWED
+missing-origin	img-src 'self'	IMAGE	-	logo.svg	-|-|-|logo.svg|-	-	-	-	img-src	UNKNOWN	MISSING_ORIGIN
+self-absolute-missing-origin	img-src 'self'	IMAGE	-	https://example.test/logo.svg	https|example.test|-|/logo.svg|a	-	-	-	img-src	UNKNOWN	MISSING_ORIGIN
+mixed-unknown	img-src 'self' 'future-keyword'	IMAGE	-	https://example.test/logo.svg	https|example.test|-|/logo.svg|a	-	-	-	img-src	UNKNOWN	SOURCE_EXPRESSION
+document-base	img-src 'self'	IMAGE	https|example.test|-|/|a	logo.svg	-|-|-|logo.svg|-	https|example.test|-|/logo.svg|a	base	-	img-src	UNKNOWN	DOCUMENT_BASE
+host-path-prefix	style-src https://*.example.test/css/	STYLE	https|example.test|-|/|a	https://cdn.example.test/css/main.css	https|cdn.example.test|-|/css/main.css|a	-	-	-	style-src	ALLOWED	URL_ALLOWED
+host-path-prefix-separator	style-src https://cdn.example.test/css/	STYLE	https|example.test|-|/|a	https://cdn.example.test/css	https|cdn.example.test|-|/css|a	-	-	-	style-src	BLOCKED	URL_BLOCKED
+host-path-exact	style-src https://cdn.example.test/css/main.css	STYLE	https|example.test|-|/|a	https://cdn.example.test/css/main.css/more	https|cdn.example.test|-|/css/main.css/more|a	-	-	-	style-src	BLOCKED	URL_BLOCKED
+host-percent-literal-plus	style-src https://cdn.example.test/a+b	STYLE	https|example.test|-|/|a	https://cdn.example.test/a%2Bb	https|cdn.example.test|-|/a%2Bb|a	-	-	-	style-src	ALLOWED	URL_ALLOWED
+encoded-separator	style-src https://cdn.example.test/css/	STYLE	https|example.test|-|/|a	https://cdn.example.test/css/%2fmain.css	https|cdn.example.test|-|/css/%2fmain.css|a	-	-	-	style-src	UNKNOWN	SOURCE_EXPRESSION
+dot-segment	style-src https://cdn.example.test/css/	STYLE	https|example.test|-|/|a	https://cdn.example.test/css/../main.css	https|cdn.example.test|-|/css/../main.css|a	-	-	-	style-src	UNKNOWN	SOURCE_EXPRESSION
+scheme-upgrade	img-src http:	IMAGE	https|example.test|-|/|a	https://example.test/a	https|example.test|-|/a|a	-	-	-	img-src	ALLOWED	URL_ALLOWED
+host-upgrade	img-src http://example.test	IMAGE	https|example.test|-|/|a	https://example.test/a	https|example.test|-|/a|a	-	-	-	img-src	UNKNOWN	SOURCE_EXPRESSION
+port-block	img-src https://example.test:8443	IMAGE	https|example.test|-|/|a	https://example.test/a	https|example.test|-|/a|a	-	-	-	img-src	BLOCKED	URL_BLOCKED
+fallback-directive	child-src https:; default-src 'none'	FRAME	https|example.test|-|/|a	https://example.test/a	https|example.test|-|/a|a	-	-	-	child-src	ALLOWED	URL_ALLOWED
+fetch-relative	connect-src 'self'	CONNECT	https|example.test|-|/|a	api	-|-|-|api|-	https|example.test|-|/api|a	-	-	connect-src	UNKNOWN	FETCH_URL
+fetch-credentials	connect-src https:	CONNECT	https|example.test|-|/|a	https://user@example.test/api	https|example.test|-|/api|au	-	-	-	connect-src	UNKNOWN	FETCH_URL
+fetch-dynamic	connect-src https:	CONNECT	https|example.test|-|/|a	-	-	-	dynamic	-	connect-src	UNKNOWN	FETCH_URL
+fetch-upgrade	connect-src https:; upgrade-insecure-requests	CONNECT	https|example.test|-|/|a	http://example.test/api	http|example.test|-|/api|a	-	-	-	connect-src	UNKNOWN	FETCH_URL
+fetch-allowed	connect-src 'self'	CONNECT	https|example.test|-|/|a	https://example.test:443/api	https|example.test|443|/api|a	-	-	-	connect-src	ALLOWED	URL_ALLOWED
+strict-parser	script-src 'strict-dynamic' https:	SCRIPT	-	app.js	-|-|-|app.js|-	-	parser	-	script-src	BLOCKED	PARSER_INSERTED_SCRIPT_BLOCKED
+strict-non-parser	script-src 'strict-dynamic'	SCRIPT	-	app.js	-|-|-|app.js|-	-	-	-	script-src	UNKNOWN	STRICT_DYNAMIC
+strict-nonce	script-src 'strict-dynamic' 'nonce-YWJjZA=='	SCRIPT	-	app.js	-|-|-|app.js|-	-	parser,nonce	YWJjZA==	script-src	ALLOWED	SCRIPT_NONCE
+strict-invalid	script-src 'strict-dynamic'	SCRIPT	-	///example.test/app.js	-|-|-|/example.test/app.js|-	-	parser	-	script-src	UNKNOWN	BROWSER_URL
+integrity	script-src 'sha256-YWJjZA=='	SCRIPT	-	app.js	-|-|-|app.js|-	-	integrity	-	script-src	UNKNOWN	INTEGRITY
+object-url	img-src *	IMAGE	https|example.test|-|/|a	blob:https://example.test/a	blob|-|-||-	-	-	-	img-src	UNKNOWN	OBJECT_URL

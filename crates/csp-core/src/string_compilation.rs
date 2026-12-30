@@ -35,6 +35,19 @@ pub enum Reason {
     StrictDynamic,
     NoInlineSource,
     InlineBlocked,
+    MissingOrigin,
+    DocumentBase,
+    DynamicUrl,
+    Integrity,
+    BrowserUrl,
+    FetchUrl,
+    JavaScriptUrl,
+    ObjectUrl,
+    SourceExpression,
+    ScriptNonce,
+    ParserInsertedScriptBlocked,
+    UrlAllowed,
+    UrlBlocked,
 }
 
 impl Reason {
@@ -54,6 +67,19 @@ impl Reason {
             Self::StrictDynamic => "STRICT_DYNAMIC",
             Self::NoInlineSource => "NO_INLINE_SOURCE",
             Self::InlineBlocked => "INLINE_BLOCKED",
+            Self::MissingOrigin => "MISSING_ORIGIN",
+            Self::DocumentBase => "DOCUMENT_BASE",
+            Self::DynamicUrl => "DYNAMIC_URL",
+            Self::Integrity => "INTEGRITY",
+            Self::BrowserUrl => "BROWSER_URL",
+            Self::FetchUrl => "FETCH_URL",
+            Self::JavaScriptUrl => "JAVASCRIPT_URL",
+            Self::ObjectUrl => "OBJECT_URL",
+            Self::SourceExpression => "SOURCE_EXPRESSION",
+            Self::ScriptNonce => "SCRIPT_NONCE",
+            Self::ParserInsertedScriptBlocked => "PARSER_INSERTED_SCRIPT_BLOCKED",
+            Self::UrlAllowed => "URL_ALLOWED",
+            Self::UrlBlocked => "URL_BLOCKED",
         }
     }
 }
