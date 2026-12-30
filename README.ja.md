@@ -87,8 +87,8 @@ CSP014は、IDEがブラウザー標準に解決した `fetch`（`window.fetch` 
 | 対象 | 期待される結果（examples の設定使用時） |
 |---|---|
 | インラインscript | CSP001 |
-| onclick | CSP002 |
-| javascript: URL | CSP003 |
+| HTMLイベント属性（`onclick`、`onbeforetoggle` など） | CSP002 |
+| リンク・フレーム・フォームの `javascript:` 遷移 | CSP003 |
 | インラインstyleブロック | CSP007 |
 | style属性 | CSP008 |
 | 許可されていない外部script | CSP009 |

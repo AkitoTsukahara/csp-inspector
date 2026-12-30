@@ -17,8 +17,8 @@ Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 26
 | Rule | Target | Directive / fallback |
 | --- | --- | --- |
 | CSP001 | Inline classic/module script | script-src-elem → script-src → default-src |
-| CSP002 | Common HTML event-handler attributes | script-src-attr → script-src → default-src |
-| CSP003 | javascript: URL in a/area href | script-src-elem → script-src → default-src |
+| CSP002 | HTML event-handler attributes, including window handlers on `body` and `frameset` | script-src-attr → script-src → default-src |
+| CSP003 | `javascript:` navigation in links, frames, and form submissions | script-src-elem → script-src → default-src |
 | CSP004 | String argument to the built-in `eval` | script-src → default-src |
 | CSP005 | Direct built-in `Function` call or construction | script-src → default-src |
 | CSP006 | String argument to the built-in `setTimeout` or `setInterval` | script-src → default-src |
