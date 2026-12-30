@@ -19,7 +19,15 @@ class ExternalPolicyParityTest {
             val fields = row.split('\t')
             assertEquals("Fixture columns", 12, fields.size)
             val (name, policy, kind, origin, literal) = fields
-            val (flags, nonce, directive, verdict, reason) = fields.drop(7)
+            val (rawFacts, resolvedFacts, flags, nonce, directive) = fields.drop(5)
+            val (verdict, reason) = fields.takeLast(2)
+            val projectOrigin = origin(origin)
+            if ("dynamic" !in flags.split(',')) {
+                val parsed = runCatching { URI(literal) }.getOrNull()
+                assertEquals("$name raw URL", rawFacts, facts(parsed))
+                val resolved = parsed?.takeUnless(URI::isAbsolute)?.let { projectOrigin?.resolve(it) }
+                assertEquals("$name resolved URL", resolvedFacts, facts(resolved))
+            }
             val resource = ExternalResource(
                 kind = when (kind) {
                     "SCRIPT" -> ResourceKind.SCRIPT_ELEMENT
@@ -34,7 +42,7 @@ class ExternalPolicyParityTest {
                 dynamic = "dynamic" in flags.split(','),
                 parserInsertedClassic = "parser" in flags.split(',')
             )
-            val result = PolicyEvaluator(Policy.parse(policy), origin(origin)).evaluateExternal(resource)
+            val result = PolicyEvaluator(Policy.parse(policy), projectOrigin).evaluateExternal(resource)
             assertEquals(name, directive, result.directive ?: "-")
             assertEquals(name, verdict, result.verdict.name)
             assertEquals(name, reason, when (val actual = result.reason) {
@@ -42,6 +50,18 @@ class ExternalPolicyParityTest {
                 is UnknownReason -> actual.name
             })
         }
+    }
+
+    private fun facts(url: URI?): String {
+        if (url == null) return "-"
+        val flags = buildString {
+            if (url.rawAuthority != null) append('a')
+            if (url.rawUserInfo != null) append('u')
+        }
+        return listOf(
+            url.scheme ?: "-", url.host ?: "-", url.port.takeIf { it >= 0 } ?: "-",
+            url.rawPath.orEmpty(), flags.ifEmpty { "-" }
+        ).joinToString("|")
     }
 
     private fun origin(facts: String): URI? {
