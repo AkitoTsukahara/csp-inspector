@@ -56,3 +56,53 @@ JNIEXPORT jint JNICALL Java_BridgeProbe_nativeExternal(
     (void)type;
     return evaluate_buffer(env, request, flags, csp_bridge_external);
 }
+
+extern int32_t csp_bridge_review(
+        const uint8_t *data, size_t length, uint8_t *output, size_t output_capacity);
+
+JNIEXPORT jbyteArray JNICALL Java_BridgeProbe_nativeReview(
+        JNIEnv *env, jclass type, jbyteArray request) {
+    (void)type;
+    if (request == NULL) {
+        return NULL;
+    }
+    jsize size = (*env)->GetArrayLength(env, request);
+    if (size <= 0 || size > 64 * 1024) {
+        return NULL;
+    }
+    jbyte *input = malloc((size_t)size);
+    if (input == NULL) {
+        return NULL;
+    }
+    (*env)->GetByteArrayRegion(env, request, 0, size, input);
+    if ((*env)->ExceptionCheck(env)) {
+        free(input);
+        return NULL;
+    }
+    int32_t output_size = csp_bridge_review((const uint8_t *)input, (size_t)size, NULL, 0);
+    if (output_size < 0 || output_size > 1024 * 1024) {
+        free(input);
+        return NULL;
+    }
+    if (output_size == 0) {
+        free(input);
+        return (*env)->NewByteArray(env, 0);
+    }
+    jbyte *output = malloc((size_t)output_size);
+    if (output == NULL) {
+        free(input);
+        return NULL;
+    }
+    int32_t length = csp_bridge_review((const uint8_t *)input, (size_t)size,
+                                      (uint8_t *)output, (size_t)output_size);
+    free(input);
+    jbyteArray result = NULL;
+    if (length == output_size) {
+        result = (*env)->NewByteArray(env, length);
+        if (result != NULL) {
+            (*env)->SetByteArrayRegion(env, result, 0, length, output);
+        }
+    }
+    free(output);
+    return result;
+}

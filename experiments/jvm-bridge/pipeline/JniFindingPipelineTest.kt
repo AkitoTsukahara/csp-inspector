@@ -109,6 +109,24 @@ class JniFindingPipelineTest {
         }
     }
 
+    @Test fun nativePolicyReviewsKeepRulesAndUtf16Ranges() {
+        loadNativeLibrary()
+        val fixture = Files.readAllLines(Path.of("fixtures/core/policy-review.tsv")).drop(1)
+        val policies = fixture.map { it.split('\t')[1] } +
+            "default-src 😀; script-src 'unsafe-eval'; script-src *"
+        for (policy in policies) {
+            val expected = dev.cspinspector.domain.review.PolicyDiagnostics.inspect(Policy.parse(policy))
+                .map { finding ->
+                    val range = finding.range
+                    listOf(finding.rule.id, finding.kind.name, finding.directive,
+                        range?.first ?: -1, range?.last?.plus(1) ?: -1).joinToString("\t")
+                }
+            val response = BridgeProbe.nativeReview(policy.toByteArray(Charsets.UTF_8))
+            val actual = response.toString(Charsets.UTF_8).lineSequence().filter { it.isNotEmpty() }.toList()
+            assertEquals(expected, actual)
+        }
+    }
+
     private fun packetFields(value: String): List<String> {
         if (value == "-") return listOf("-")
         val (scheme, host, port, path, flags) = value.split('|')
