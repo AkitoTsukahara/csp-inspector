@@ -24,7 +24,10 @@ import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.event.ActionEvent
 import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
+import java.nio.file.Path
 import javax.swing.Action
+import javax.swing.Icon
 import javax.swing.JComponent
 import javax.swing.JPanel
 
@@ -33,12 +36,15 @@ internal class ScanResultsDialog(
     private val root: VirtualFile,
     private val result: ScanResult
 ) : DialogWrapper(project, true, IdeModalityType.MODELESS) {
+    private var lastReportDirectory: Path? = null
+    private val pendingReportWrites = mutableSetOf<Path>()
     private val language = result.language
     private val model = ScanResultsModel(result)
     private val verdictFilter = ComboBox((listOf(language.message("scan.results.all.verdicts.and.statuses")) +
         model.verdicts).toTypedArray())
     private val ruleFilter = ComboBox((listOf(language.message("scan.results.all.rules")) + result.byRule.keys).toTypedArray())
     private val table = ScanResultsTable(model, language, ::openSource)
+    private val saveStatus = JBLabel().apply { isVisible = false }
 
     init {
         title = language.message("scan.results.csp.inspector.results")
@@ -80,7 +86,10 @@ internal class ScanResultsDialog(
         return JPanel(BorderLayout(0, 8)).apply {
             add(summary, BorderLayout.NORTH)
             add(JBScrollPane(table).apply { preferredSize = Dimension(900, 360) }, BorderLayout.CENTER)
-            add(JBScrollPane(selectedDiagnostic), BorderLayout.SOUTH)
+            add(JPanel(BorderLayout(0, 4)).apply {
+                add(JBScrollPane(selectedDiagnostic), BorderLayout.CENTER)
+                add(saveStatus, BorderLayout.SOUTH)
+            }, BorderLayout.SOUTH)
         }
     }
 
@@ -118,23 +127,46 @@ internal class ScanResultsDialog(
         val title = language.message("scan.results.save.csp.inspector.report")
         val descriptor = FileSaverDescriptor(title,
             language.message("scan.results.choose.a.0.file", format.name), format.extension)
-        val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
-            .save(root, "csp-inspector-report.${format.extension}")?.file?.toPath() ?: return
+        val directory = lastReportDirectory?.takeIf { Files.isDirectory(it) } ?: root.toNioPath()
+        val suggestedName = CspScanReport.suggestedFileName(directory, result.started, format, pendingReportWrites)
+        val output = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, contentPane)
+            .save(directory, suggestedName)?.file?.toPath()?.toAbsolutePath()?.normalize() ?: return
+        if (!pendingReportWrites.add(output)) {
+            showNameConflict()
+            return
+        }
+        lastReportDirectory = output.parent
+        saveStatus.isVisible = false
         object : Task.Backgroundable(project, title, false) {
             override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result, format)
 
             override fun onSuccess() {
-                if (!project.isDisposed) Messages.showInfoMessage(project,
-                    language.message("scan.results.0.report.saved", format.name), "CSP Inspector")
+                showSaveMessage(language.message("scan.results.0.report.saved", format.name), Messages.getInformationIcon())
             }
 
             override fun onThrowable(error: Throwable) {
-                if (project.isDisposed) return
-                val message = if (error is FileAlreadyExistsException)
-                    language.message("scan.results.that.file.already.exists.choose.a")
-                else language.message("scan.results.the.0.report.could.not.be", format.name)
-                Messages.showErrorDialog(project, message, "CSP Inspector")
+                if (error is FileAlreadyExistsException) showNameConflict()
+                else showSaveMessage(language.message("scan.results.the.0.report.could.not.be", format.name), Messages.getErrorIcon())
+            }
+
+            override fun onFinished() {
+                pendingReportWrites.remove(output)
             }
         }.queue()
+    }
+
+    private fun showNameConflict() {
+        showSaveMessage(language.message("scan.results.that.file.already.exists.choose.a"), Messages.getErrorIcon())
+    }
+
+    private fun showSaveMessage(message: String, icon: Icon) {
+        if (project.isDisposed) return
+        if (window?.isShowing == true) {
+            saveStatus.text = message
+            saveStatus.icon = icon
+            saveStatus.isVisible = true
+        } else {
+            Messages.showMessageDialog(project, message, "CSP Inspector", icon)
+        }
     }
 }
