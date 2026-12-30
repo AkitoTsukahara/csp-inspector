@@ -48,6 +48,7 @@ CSPP002 [Configuration issue] img-src — 'none' has no effect alongside other s
 CSPP005 [Review] base-uri — This policy leaves the document base URL unrestricted. Review whether to restrict base-uri to 'none' or 'self'.
 CSPP006 [Review] frame-ancestors — This policy leaves framing by other documents unrestricted. Review which origins need to embed the page and set frame-ancestors accordingly.
 policy is required
+includeDefaultExcluded belongs in csp-inspector.json at the project root
 policy must be a non-empty single CSP header value
 origin must be an HTTP(S) origin without a path
 exclude must be an array of glob strings
@@ -56,7 +57,7 @@ reportUnknown must be boolean
 exclude contains an invalid glob pattern
 Expected a single JSON object
 Expected a single valid JSON object
-Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown
+Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown, includeDefaultExcluded
 Duplicate configuration field: policy
 policy must be a string
 Expected a file no larger than 128 KiB

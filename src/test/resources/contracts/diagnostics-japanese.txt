@@ -48,6 +48,7 @@ CSPP002 [設定上の問題] img-src — 'none' は他のソース式と併記�
 CSPP005 [要確認] base-uri — このポリシーは文書のベースURLを制限しません。base-uri を 'none' または 'self' に制限できるか確認してください。
 CSPP006 [要確認] frame-ancestors — このポリシーは他の文書からの埋め込みを制限しません。埋め込みに必要なオリジンを確認し、frame-ancestors の指定を検討してください。
 policy は必須です
+includeDefaultExcluded はプロジェクトルートの csp-inspector.json に指定してください
 policy には空でない単一のCSPヘッダー値を指定してください
 origin にはパスのないHTTP(S)オリジンを指定してください
 exclude にはglob文字列の配列を指定してください
@@ -56,7 +57,7 @@ reportUnknown は真偽値である必要があります
 exclude に無効なglobパターンが含まれています
 単一のJSONオブジェクトを指定してください
 有効な単一のJSONオブジェクトを指定してください
-不明な設定項目です。指定可能な項目: policy, origin, exclude, reportUnknown
+不明な設定項目です。指定可能な項目: policy, origin, exclude, reportUnknown, includeDefaultExcluded
 設定項目が重複しています: policy
 policy は文字列である必要があります
 128 KiB以下の設定ファイルを指定してください

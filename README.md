@@ -105,7 +105,8 @@ Add `csp-inspector.json` at the project root or in a directory containing the fi
 
 - `policy` is a single CSP header **value**, not the full header line.
 - `origin` is optional; it is the protected document's HTTP(S) origin, without a path, credentials, query or fragment.
-- `exclude` contains glob patterns relative to the selected configuration’s directory. The default vendor, node_modules and dist exclusions apply across the project.
+- `exclude` contains glob patterns relative to the selected configuration’s directory.
+- CSP Inspector excludes `vendor`, `node_modules`, and `dist` by default. To scan files your project maintains in these directories, add `"includeDefaultExcluded": ["dist/maintained/**"]` to the project-root `csp-inspector.json`. These globs are project-relative and apply to the editor and batch scan. Explicit exclusions and the IDE's project content boundaries still apply.
 - `reportUnknown` optionally shows weak warnings for cases that cannot be determined statically. Defaults to false.
 - For each file, the closest ancestor directory containing `csp-inspector.json` wins, searching up to and including the project root. Parent and child configurations are not merged. Configurations from sibling directories or ancestors above the project root are not searched.
 - With no config, inline code and supported string evaluation are checked as strict-CSP adoption candidates, shown as weak warnings by default. No external allowlist is assumed.

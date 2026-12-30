@@ -19,7 +19,7 @@ abstract class CspSourceInspection : LocalInspectionTool() {
         if (!file.language.isKindOf(languageId)) return PsiElementVisitor.EMPTY_VISITOR
         val preferences = CspPreferences.read()
         val language = preferences.diagnosticLanguage()
-        return when (val check = file.project.service<CspConfigRepository>().prepare(file)) {
+        return when (val check = file.project.service<CspConfigRepository>().prepare(file.virtualFile)) {
             is CspFileCheck.Excluded -> PsiElementVisitor.EMPTY_VISITOR
             is CspFileCheck.Invalid -> {
                 holder.registerProblem(file, check.message(language), ProblemHighlightType.WEAK_WARNING)

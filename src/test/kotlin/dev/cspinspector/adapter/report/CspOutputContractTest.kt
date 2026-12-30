@@ -2,6 +2,7 @@ package dev.cspinspector.adapter.report
 
 import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.application.config.INCLUDE_DEFAULT_EXCLUDED
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
@@ -48,7 +49,14 @@ class CspOutputContractTest {
                     appendLine("${finding.emphasis} ${finding.message}")
                 }
                 for (finding in review) appendLine(finding.message(language))
-                for (problem in ConfigProblem.entries) appendLine(problem.message(language, "policy"))
+                for (problem in ConfigProblem.entries) {
+                    val field = when (problem) {
+                        ConfigProblem.PROJECT_ROOT_ONLY -> INCLUDE_DEFAULT_EXCLUDED
+                        ConfigProblem.EXCLUDE_ARRAY, ConfigProblem.EXCLUDE_STRING, ConfigProblem.INVALID_GLOB -> "exclude"
+                        else -> "policy"
+                    }
+                    appendLine(problem.message(language, field))
+                }
             }
             assertSnapshot("diagnostics-${language.name.lowercase()}.txt", text)
         }

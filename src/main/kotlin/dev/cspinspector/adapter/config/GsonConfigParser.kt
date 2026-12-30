@@ -6,13 +6,16 @@ import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.config.CONFIG_FIELDS
 import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.application.config.INCLUDE_DEFAULT_EXCLUDED
 import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.port.ConfigParser
 import dev.cspinspector.domain.policy.Policy
 import java.io.StringReader
 import java.net.URI
+import java.nio.file.PathMatcher
 
 class ConfigValidationException(
     val problem: ConfigProblem,
@@ -22,10 +25,10 @@ class ConfigValidationException(
 ) : IllegalArgumentException(problem.message(DiagnosticLanguage.ENGLISH, field))
 
 internal object GsonConfigParser : ConfigParser {
-    private val supportedFields = setOf("policy", "origin", "exclude", "reportUnknown")
-
-    override fun parse(json: String): InspectorConfig {
+    override fun parse(json: String, isProjectRoot: Boolean): InspectorConfig {
         val obj = parseObject(json)
+        if (!isProjectRoot && obj.has(INCLUDE_DEFAULT_EXCLUDED))
+            invalid(ConfigProblem.PROJECT_ROOT_ONLY, INCLUDE_DEFAULT_EXCLUDED)
         val policyText = obj.string("policy") ?: invalid(ConfigProblem.POLICY_REQUIRED)
         val policy = try {
             Policy.parse(policyText)
@@ -45,27 +48,27 @@ internal object GsonConfigParser : ConfigParser {
                 ConfigProblem.INVALID_ORIGIN, "origin")
             uri
         }
-        val excludes = obj.get("exclude")?.let { array ->
-            checkField(array.isJsonArray, ConfigProblem.EXCLUDE_ARRAY, "exclude")
-            array.asJsonArray.mapIndexed { index, it ->
-                if (!it.isJsonPrimitive || !it.asJsonPrimitive.isString) {
-                    throw ConfigValidationException(ConfigProblem.EXCLUDE_STRING, "exclude", itemIndex = index)
-                }
-                it.asString
-            }
-        }.orEmpty()
         val reportUnknown = obj.get("reportUnknown")?.let {
             checkField(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean, ConfigProblem.UNKNOWN_BOOLEAN, "reportUnknown")
             it.asBoolean
         } ?: false
-        val matchers = InspectorConfig.defaultMatchers + excludes.mapIndexed { index, pattern ->
+        return InspectorConfig(policy, origin, obj.globMatchers("exclude"), reportUnknown,
+            includeDefaultExcluded = obj.globMatchers(INCLUDE_DEFAULT_EXCLUDED))
+    }
+
+    private fun JsonObject.globMatchers(field: String): List<PathMatcher> {
+        val array = get(field) ?: return emptyList()
+        checkField(array.isJsonArray, ConfigProblem.EXCLUDE_ARRAY, field)
+        return array.asJsonArray.mapIndexed { index, item ->
+            if (!item.isJsonPrimitive || !item.asJsonPrimitive.isString) {
+                throw ConfigValidationException(ConfigProblem.EXCLUDE_STRING, field, itemIndex = index)
+            }
             try {
-                InspectorConfig.matcher(pattern)
+                InspectorConfig.matcher(item.asString)
             } catch (_: IllegalArgumentException) {
-                throw ConfigValidationException(ConfigProblem.INVALID_GLOB, "exclude", itemIndex = index)
+                throw ConfigValidationException(ConfigProblem.INVALID_GLOB, field, itemIndex = index)
             }
         }
-        return InspectorConfig(policy, origin, matchers, reportUnknown)
     }
 
     // Gson's JsonObject otherwise overwrites duplicate top-level keys. A mistyped
@@ -78,7 +81,7 @@ internal object GsonConfigParser : ConfigParser {
             reader.beginObject()
             while (reader.hasNext()) {
                 val name = reader.nextName()
-                if (name !in supportedFields) {
+                if (name !in CONFIG_FIELDS) {
                     throw ConfigValidationException(ConfigProblem.UNKNOWN_FIELD, propertyIndex = obj.size())
                 }
                 if (obj.has(name)) {

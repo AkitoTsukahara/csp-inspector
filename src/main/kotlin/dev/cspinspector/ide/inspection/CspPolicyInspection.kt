@@ -9,6 +9,7 @@ import com.intellij.json.psi.JsonObject
 import com.intellij.json.psi.JsonStringLiteral
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiErrorElement
@@ -45,7 +46,10 @@ class CspPolicyInspection : LocalInspectionTool() {
             if (text.toByteArray(virtualFile?.charset ?: Charsets.UTF_8).size > MAX_CONFIG_BYTES) {
                 throw ConfigValidationException(ConfigProblem.TOO_LARGE)
             }
-            GsonConfigParser.parse(text)
+            val root = file.project.basePath
+            val directory = virtualFile?.takeIf { it.isInLocalFileSystem }?.parent
+            val isProjectRoot = root == null || directory == null || FileUtil.pathsEqual(directory.path, root)
+            GsonConfigParser.parse(text, isProjectRoot)
         } catch (error: ConfigValidationException) {
             val message = "CSP Inspector: " + error.problem.message(language, error.field)
             holder.registerProblem(validationTarget(file, error), message, ProblemHighlightType.GENERIC_ERROR_OR_WARNING)

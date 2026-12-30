@@ -85,6 +85,8 @@ class CspPolicyInspectionTest : BasePlatformTestCase() {
                 "123", "文字列", "123")
             assertConfigWarning("""{"policy":"default-src 'none'","exclude":["public/**","[private"]}""",
                 "\"[private\"", "glob", "private")
+            assertConfigWarning("""{"policy":"default-src 'none'","includeDefaultExcluded":["[private"]}""",
+                "\"[private\"", "includeDefaultExcluded に無効なglob", "private")
         }
 
     fun testMissingPolicyWarningClearsWhenFixedInTheEditor() = withLanguage(DiagnosticLanguagePreference.ENGLISH) {
