@@ -11,3 +11,4 @@ wasm permission does not allow string compilation	script-src 'wasm-unsafe-eval'	
 runtime argument	default-src 'none'	true	default-src	UNKNOWN	STRING_EVALUATION
 trusted types may authorize string compilation	script-src 'trusted-types-eval'; require-trusted-types-for 'script'	false	script-src	UNKNOWN	TRUSTED_TYPES
 trusted types directive without enforcement	script-src 'trusted-types-eval'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED
+non-ascii-keyword	script-src 'unſafe-eval'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED

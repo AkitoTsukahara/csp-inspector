@@ -8,7 +8,7 @@ class Directive internal constructor(val name: String, internal val entries: Lis
     internal val hashes = entries.mapNotNull { it.expression as? SourceExpression.Hash }
 
     internal fun has(keyword: SourceKeyword): Boolean =
-        entries.any { it.text.equals("'${keyword.text}'", ignoreCase = true) }
+        entries.any { (it.expression as? SourceExpression.Keyword)?.value == keyword }
 }
 
 internal data class DirectiveLocation(val name: String, val nameRange: IntRange, val sourceRanges: List<IntRange>)

@@ -47,9 +47,9 @@ internal sealed interface SourcePort {
 }
 
 internal object SourceExpressionParser {
-    private val nonce = Regex("^'nonce-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
-    private val hash = Regex("^'(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})'$", RegexOption.IGNORE_CASE)
-    private val authorizationPrefix = Regex("^'(?:nonce|sha256|sha384|sha512)-.*", RegexOption.IGNORE_CASE)
+    private val nonce = Regex("^'(?i:nonce)-([A-Za-z0-9+/_-]+={0,2})'$")
+    private val hash = Regex("^'((?i:sha256|sha384|sha512))-([A-Za-z0-9+/_-]+={0,2})'$")
+    private val authorizationPrefix = Regex("^'(?i:nonce|sha256|sha384|sha512)-.*")
     private val scheme = Regex("^[A-Za-z][A-Za-z0-9+.-]*:$")
     private val host = Regex(
         "(?i:(https?://))?(\\*|(?:\\*\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.?)" +
@@ -58,7 +58,7 @@ internal object SourceExpressionParser {
     private val keywords = SourceKeyword.entries.associateBy(SourceKeyword::text)
 
     fun parse(text: String): SourceEntry {
-        val normalized = text.lowercase(Locale.ROOT)
+        val normalized = if (text.all { it <= '\u007f' }) text.lowercase(Locale.ROOT) else text
         val possiblyUnquoted = if (text.startsWith('\'') || text.endsWith('\'')) {
             false
         } else {

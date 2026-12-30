@@ -16,3 +16,6 @@ js-url-directive	script-src-attr 'unsafe-inline'; script-src-elem 'none'	JAVASCR
 strict-dynamic	script-src 'unsafe-inline' 'strict-dynamic'	SCRIPT_ELEMENT	run()	-	false	false	script-src	UNKNOWN	STRICT_DYNAMIC
 rendered-markup	default-src 'none'	STYLE_ATTRIBUTE	-	-	false	true	default-src	UNKNOWN	RENDERED_MARKUP
 report-sample	style-src 'report-sample'	STYLE_ELEMENT	-	-	false	false	style-src	BLOCKED	NO_INLINE_SOURCE
+non-ascii-unsafe-inline	script-src 'unsafe-ınline'	SCRIPT_ELEMENT	run()	-	false	false	script-src	BLOCKED	INLINE_BLOCKED
+non-ascii-nonce	script-src 'nonce-Abcſ'	SCRIPT_ELEMENT	run()	Abcſ	true	false	script-src	BLOCKED	INLINE_BLOCKED
+ascii-uppercase-nonce	script-src 'NONCE-QWJjZA=='	SCRIPT_ELEMENT	run()	QWJjZA==	true	false	script-src	ALLOWED	INLINE_NONCE
