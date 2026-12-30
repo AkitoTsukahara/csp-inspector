@@ -40,6 +40,6 @@ class CspScanTest : BasePlatformTestCase() {
         assertEquals(ScanFileStatus.FAILED, scan.status)
         assertTrue(scan.findings.isEmpty())
         assertEquals(0, scan.hiddenUnknown)
-        assertEquals("このファイルを検査できませんでした。", scan.error)
+        assertEquals("IDEが認識したファイル形式にはCSP検査が対応していません。ファイル形式の関連付けと言語プラグインを確認してください。", scan.error)
     }
 }
