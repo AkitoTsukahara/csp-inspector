@@ -7,6 +7,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/csp-core/**"
+      - "crates/csp-jni/**"
       - "experiments/jvm-bridge/**"
       - "fixtures/core/string-compilation.tsv"
   workflow_dispatch:

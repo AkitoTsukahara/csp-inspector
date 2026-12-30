@@ -1,5 +1,3 @@
-mod probe;
-
 use std::io::{self, Read, Write};
 
 fn main() -> io::Result<()> {
@@ -9,7 +7,7 @@ fn main() -> io::Result<()> {
         if request > 1 {
             std::process::exit(2);
         }
-        output.write_all(&[probe::csp_bridge_probe(request.into()) as u8])?;
+        output.write_all(&[csp_jni::probe(request.into()) as u8])?;
         output.flush()?;
     }
     Ok(())
