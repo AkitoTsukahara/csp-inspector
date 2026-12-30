@@ -36,3 +36,9 @@ if [[ "${1-}" == --ide-fixture ]]; then
       test --tests '*JniFindingPipelineTest' "$@"
   )
 fi
+
+if [[ "${1-}" == --emit-library ]]; then
+  [[ $# -eq 2 && -d "$2" ]] || { echo 'Choose an existing destination directory.' >&2; exit 2; }
+  destination="$2/libcsp_probe.$jni_suffix"
+  (set -o noclobber; cat "$build_dir/libcsp_probe.$jni_suffix" > "$destination")
+fi

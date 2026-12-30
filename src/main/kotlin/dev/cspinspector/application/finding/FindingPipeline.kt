@@ -22,15 +22,18 @@ internal data class Finding<Location>(
     val accepted: Boolean = false
 )
 
-internal class FindingPipeline(private val config: InspectorConfig) {
+internal class FindingPipeline(
+    private val config: InspectorConfig,
+    private val nativeDecision: ((CspResource) -> Decision?)? = null
+) {
     private val evaluator = PolicyEvaluator(config.policy, config.origin)
 
     fun <Location> inspect(observation: Observation<Location>): Finding<Location>? {
         val decision = when (val resource = observation.resource) {
-            is InlineResource -> evaluator.evaluateInline(resource)
+            is InlineResource -> nativeDecision?.invoke(resource) ?: evaluator.evaluateInline(resource)
             is ExternalResource -> {
                 if (config.adoption) return null
-                evaluator.evaluateExternal(resource)
+                nativeDecision?.invoke(resource) ?: evaluator.evaluateExternal(resource)
             }
         }
         return classifyFinding(observation.rule, observation.location, decision, config.adoption, config.reportUnknown)
