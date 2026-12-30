@@ -44,6 +44,7 @@ internal class ScanResultsDialog(
         model.verdicts).toTypedArray())
     private val ruleFilter = ComboBox((listOf(language.message("scan.results.all.rules")) + result.byRule.keys).toTypedArray())
     private val table = ScanResultsTable(model, language, ::openSource)
+    private val saveStatus = JBLabel().apply { isVisible = false }
 
     init {
         title = language.message("scan.results.csp.inspector.results")
@@ -85,7 +86,10 @@ internal class ScanResultsDialog(
         return JPanel(BorderLayout(0, 8)).apply {
             add(summary, BorderLayout.NORTH)
             add(JBScrollPane(table).apply { preferredSize = Dimension(900, 360) }, BorderLayout.CENTER)
-            add(JBScrollPane(selectedDiagnostic), BorderLayout.SOUTH)
+            add(JPanel(BorderLayout(0, 4)).apply {
+                add(JBScrollPane(selectedDiagnostic), BorderLayout.CENTER)
+                add(saveStatus, BorderLayout.SOUTH)
+            }, BorderLayout.SOUTH)
         }
     }
 
@@ -132,6 +136,7 @@ internal class ScanResultsDialog(
             return
         }
         lastReportDirectory = output.parent
+        saveStatus.isVisible = false
         object : Task.Backgroundable(project, title, false) {
             override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result, format)
 
@@ -156,8 +161,12 @@ internal class ScanResultsDialog(
 
     private fun showSaveMessage(message: String, icon: Icon) {
         if (project.isDisposed) return
-        val parent = window
-        if (parent?.isShowing == true) Messages.showMessageDialog(parent, message, "CSP Inspector", icon)
-        else Messages.showMessageDialog(project, message, "CSP Inspector", icon)
+        if (window?.isShowing == true) {
+            saveStatus.text = message
+            saveStatus.icon = icon
+            saveStatus.isVisible = true
+        } else {
+            Messages.showMessageDialog(project, message, "CSP Inspector", icon)
+        }
     }
 }
