@@ -78,7 +78,7 @@ internal object HtmlReportWriter : ReportWriter {
                     "<th>${escape(language.message("report.html.message"))}</th></tr></thead><tbody>")
                 for (finding in file.findings) {
                     writer.write("<tr><td>${escape(finding.rule)}</td><td>${finding.line}:${finding.column}</td>" +
-                        "<td>${escape(finding.kind.label(language))}</td><td>${escape(finding.directive.orEmpty())}</td>" +
+                        "<td>${escape(finding.label(language))}</td><td>${escape(finding.directive.orEmpty())}</td>" +
                         "<td>${escape(finding.message)}</td></tr>")
                 }
                 writer.write("</tbody></table>")

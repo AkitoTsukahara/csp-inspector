@@ -19,13 +19,14 @@ import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
 import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
-import dev.cspinspector.application.finding.FindingPipeline
 import dev.cspinspector.application.scan.ScanResult
 import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.ide.config.CspConfigRepository
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.extract.CspSourceFindings
+import dev.cspinspector.ide.extract.positionIn
 import dev.cspinspector.ide.extract.visitSubtree
 import java.nio.file.Path
 import java.time.Instant
@@ -99,7 +100,7 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                         val findings = mutableListOf<ScanFinding>()
                         var hiddenUnknown = 0
                         val hiddenUnknownReasons = mutableMapOf<UnknownReason, Int>()
-                        val pipeline = FindingPipeline(check.config)
+                        val pipeline = CspSourceFindings(check, document)
                         val visitor = analyzer.visitor(psi) { observation ->
                             val finding = pipeline.inspect(observation) ?: return@visitor
                             if (finding.hidden) {
@@ -107,11 +108,9 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                                 finding.decision.unknownReason?.let { hiddenUnknownReasons.merge(it, 1, Int::plus) }
                                 return@visitor
                             }
-                            val (element, range) = finding.location
-                            val offset = element.textRange.startOffset + (range?.startOffset ?: 0)
-                            val line = document.getLineNumber(offset)
-                            findings.add(ScanFinding(finding.rule.id, line + 1, offset - document.getLineStartOffset(line) + 1,
-                                finding.kind, finding.decision.directive, renderSourceDiagnostic(finding, language)))
+                            val (line, column) = finding.location.positionIn(document)
+                            findings.add(ScanFinding(finding.rule.id, line, column, finding.kind,
+                                finding.decision.directive, renderSourceDiagnostic(finding, language), finding.accepted))
                         }
                         psi.visitSubtree(visitor)
                         val status = if (check.config.adoption) ScanFileStatus.ADOPTION else ScanFileStatus.POLICY

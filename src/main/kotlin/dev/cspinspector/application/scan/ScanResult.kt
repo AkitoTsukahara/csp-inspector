@@ -17,7 +17,8 @@ internal data class ScanFinding(
     val column: Int,
     val kind: FindingKind,
     val directive: String?,
-    val message: String
+    val message: String,
+    val accepted: Boolean = false
 )
 
 internal data class ScanFile(
@@ -47,6 +48,8 @@ internal data class ScanResult(
     val excluded = files.count { it.status == ScanFileStatus.EXCLUDED }
     val failed = files.count { it.status == ScanFileStatus.INVALID_CONFIG || it.status == ScanFileStatus.FAILED }
     val findings = files.sumOf { it.findings.size }
+    val accepted = files.sumOf { file -> file.findings.count { it.accepted } }
+    val unacceptedBlocked = files.sumOf { file -> file.findings.count { it.kind == FindingKind.BLOCKED && !it.accepted } }
     val hiddenUnknown = files.sumOf { it.hiddenUnknown }
     val unknown = hiddenUnknown + files.sumOf { it.findings.count { finding -> finding.kind == FindingKind.UNKNOWN } }
     val hiddenUnknownReasons: Map<UnknownReason, Int> = buildMap {

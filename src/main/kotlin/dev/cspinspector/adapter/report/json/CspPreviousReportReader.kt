@@ -8,6 +8,7 @@ import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import dev.cspinspector.adapter.report.REPORT_TOOL_NAME
+import dev.cspinspector.adapter.report.json.JsonReportSchema.ACCEPTED
 import dev.cspinspector.adapter.report.json.JsonReportSchema.COLUMN
 import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION
 import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION_MODIFIED_AT
@@ -135,7 +136,12 @@ internal object CspPreviousReportReader {
         val column = finding.integer(COLUMN).also { validate(it > 0) }
         val verdict = finding.text(VERDICT)
         val kind = FindingKind.entries.firstOrNull { it.name.equals(verdict, true) } ?: throw InvalidPreviousReport()
-        return ScanFinding(rule, line, column, kind, finding.get(DIRECTIVE)?.stringValue(), finding.text(MESSAGE))
+        val accepted = finding.get(ACCEPTED)?.let {
+            validate(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean)
+            it.asBoolean
+        } ?: false
+        validate(!accepted || kind == FindingKind.BLOCKED)
+        return ScanFinding(rule, line, column, kind, finding.get(DIRECTIVE)?.stringValue(), finding.text(MESSAGE), accepted)
     }
 
     private fun JsonElement.objectValue() = if (isJsonObject) asJsonObject else throw InvalidPreviousReport()

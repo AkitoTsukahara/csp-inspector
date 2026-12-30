@@ -55,9 +55,10 @@ exclude must be an array of glob strings
 exclude must contain strings
 reportUnknown must be boolean
 exclude contains an invalid glob pattern
+Each acceptedFindings entry needs a relative path, a supported rule, a positive line and column, a lowercase SHA-256 digest, and a reason. Repeated locations are invalid.
 Expected a single JSON object
 Expected a single valid JSON object
-Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown, includeDefaultExcluded
+Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown, includeDefaultExcluded, acceptedFindings
 Duplicate configuration field: policy
 policy must be a string
 Expected a file no larger than 128 KiB

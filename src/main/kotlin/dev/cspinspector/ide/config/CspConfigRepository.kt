@@ -10,6 +10,7 @@ import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.CONFIG_FILENAME
 import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.application.config.ConfigScope
+import dev.cspinspector.application.config.FindingAcceptance
 import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.application.config.MAX_CONFIG_BYTES
 import dev.cspinspector.application.i18n.DiagnosticLanguage
@@ -23,7 +24,12 @@ internal sealed interface CspFileCheck {
             language.message("config.file.csp.inspector.invalid.0", CONFIG_FILENAME) +
                 problem.message(language, field)
     }
-    data class Ready(val config: InspectorConfig, val path: String?, val modifiedAt: Long? = null) : CspFileCheck
+    data class Ready(
+        val config: InspectorConfig,
+        val path: String?,
+        val modifiedAt: Long? = null,
+        val acceptances: List<FindingAcceptance> = emptyList()
+    ) : CspFileCheck
 }
 
 @Service(Service.Level.PROJECT)
@@ -76,8 +82,9 @@ internal class CspConfigRepository(private val project: Project) {
         val path = scope.projectRoot.relativize(located.directory.resolve(CONFIG_FILENAME)).joinToString("/")
         return try {
             val parsed = loadConfig(config, isProjectRoot = located.directory == scope.projectRoot)
-            if (parsed.isExcluded(scope.relativeToConfiguration(located.directory))) CspFileCheck.Excluded(path)
-            else CspFileCheck.Ready(parsed, path, config.timeStamp)
+            val relative = scope.relativeToConfiguration(located.directory)
+            if (parsed.isExcluded(relative)) CspFileCheck.Excluded(path)
+            else CspFileCheck.Ready(parsed, path, config.timeStamp, parsed.acceptedFindings[relative].orEmpty())
         } catch (ex: ProcessCanceledException) {
             throw ex
         } catch (ex: ConfigValidationException) {

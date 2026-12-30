@@ -11,7 +11,6 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import dev.cspinspector.adapter.report.CspScanReport
 import dev.cspinspector.adapter.report.ScanReportFormat
-import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import java.nio.file.FileAlreadyExistsException
@@ -74,9 +73,9 @@ internal class CspScanCommand : ApplicationStarter {
                 CspScanRunner(project, root, DiagnosticLanguage.ENGLISH).run(options, scanPluginVersion(), indicator)
             }, indicator)
             CspScanReport.save(output, result, ScanReportFormat.SARIF)
-            val blocked = result.files.sumOf { it.findings.count { finding -> finding.kind == FindingKind.BLOCKED } }
+            val blocked = result.unacceptedBlocked
             println("CSP Inspector: ${result.inspected} examined, $blocked blocked, ${result.unknown} unknown, " +
-                "${result.excluded} excluded, ${result.failed} failed.")
+                "${result.excluded} excluded, ${result.failed} failed, ${result.accepted} accepted.")
             return when {
                 result.failed > 0 -> 2
                 failOnBlocked && blocked > 0 -> 1

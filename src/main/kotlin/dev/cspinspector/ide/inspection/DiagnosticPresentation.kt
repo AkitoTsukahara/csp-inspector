@@ -16,7 +16,7 @@ internal fun presentDiagnostic(
 ): DiagnosticPresentation? {
     if (finding.hidden) return null
     val message = renderSourceDiagnostic(finding, language)
-    val emphasis = if (finding.kind == FindingKind.UNKNOWN || (finding.kind == FindingKind.ADOPTION && !emphasizeAdoption))
+    val emphasis = if (finding.accepted || finding.kind == FindingKind.UNKNOWN || (finding.kind == FindingKind.ADOPTION && !emphasizeAdoption))
         DiagnosticEmphasis.WEAK_WARNING else DiagnosticEmphasis.WARNING
     return DiagnosticPresentation(message, emphasis)
 }

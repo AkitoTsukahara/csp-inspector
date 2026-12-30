@@ -88,6 +88,8 @@ Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, o
 
 For CI, run the same scan with a headless IntelliJ IDEA instance and write SARIF locally. [Headless SARIF setup](docs/SCAN_REPORT.md#ciでsarifを生成する)
 
+Record reviewed findings in `acceptedFindings` in the nearest `csp-inspector.json`. Accepted findings remain visible in the editor and reports. Editing the source invalidates the acceptance, and the CI gate counts only unaccepted blocks. [Accepted findings](docs/SCAN_REPORT.md#受容済みの指摘を記録する)
+
 To compare two scans, save the first as JSON and choose **Compare with JSON** from the next scan's results. The comparison shows new, resolved, continued and unconfirmed findings, with totals by file and rule and a separate view for differences in scan conditions. [Comparison behavior](docs/SCAN_REPORT.md#差分比較)
 
 To try a focused example, [fix your first CSP finding](docs/SCAN_REPORT.md#最初の指摘を修正する). For a read-only review, use the [coding agent prompt](site/csp-review.md).

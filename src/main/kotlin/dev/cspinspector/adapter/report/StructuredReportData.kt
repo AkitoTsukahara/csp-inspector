@@ -29,6 +29,7 @@ internal fun summary(result: ScanResult) = mapOf(
     "files" to result.files.size,
     "inspected" to result.inspected,
     "findings" to result.findings,
+    "accepted" to result.accepted.takeIf { it > 0 },
     "unknown" to result.unknown,
     "hiddenUnknown" to result.hiddenUnknown,
     "hiddenUnknownByReason" to unknownBreakdown(result.hiddenUnknownReasons, result.language),
