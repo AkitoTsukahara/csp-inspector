@@ -76,7 +76,7 @@ Linuxの検証用ZIPを作るCIでは、`readelf --wide --version-info` で実�
 
 `Native release package` CIはLinux・macOSのx64／ARM64とWindows x64の配布用ライブラリを生成する。ZIPには5種類のライブラリが必要で、配布対象のJVMでは通常起動時に対応するバイナリを読み込む。対象外のCPUや、ロード／JNI呼び出しに失敗した環境はKotlinで検査する。観測をJNIで扱えないときも、その判定はKotlinで行う。CIは一時証明書でZIPを署名し、署名とバイナリの一致、通常起動・Kotlin・ロード失敗時のSARIFを確認する。
 
-ローカルの配布候補は、検証した同一CI実行のネイティブ成果物を取得して署名する。
+ローカルの配布候補は、検証した同一CI実行のネイティブ成果物を取得して署名する。CIは各バイナリーをビルドしたツールチェーンからRust標準ライブラリの著作権・ライセンス文書とコンパイラの版を取得する。`signReleasePlugin` はそれらをZIPの `licenses/rust/` に収録する。
 
 ```sh
 gh run download <CI実行ID> --pattern 'csp-native-*' --dir build/native-artifacts

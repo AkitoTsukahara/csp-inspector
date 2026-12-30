@@ -94,6 +94,8 @@ val releaseNativeFiles = listOf(
     "linux/arm64/libcsp_probe.so",
     "windows/x64/csp_probe.dll"
 )
+val releaseRustPlatforms = listOf("macos", "linux/x64", "linux/arm64", "windows/x64")
+val requiredRustNotices = listOf("COPYRIGHT-library.html", "rustc-version.txt", "licenses/Apache-2.0.txt", "licenses/MIT.txt")
 tasks.buildPlugin {
     require(listOf(nativeReleaseDirectory, nativeValidationLibrary, nativeValidationDirectory).count { it.isPresent } <= 1) {
         "Choose one native release directory, validation library, or validation directory."
@@ -109,6 +111,21 @@ tasks.buildPlugin {
         from(directory) {
             include(releaseNativeFiles)
             into("native")
+        }
+        val rustNotices = directory.resolve("rust-notices")
+        require(releaseRustPlatforms.all { platform ->
+            requiredRustNotices.all { relative ->
+                val notice = rustNotices.resolve(platform).resolve(relative)
+                notice.isFile && notice.length() > 0
+            }
+        }) {
+            "The native release directory must contain the Rust Standard Library notices for every platform."
+        }
+        from(rustNotices) {
+            for (platform in releaseRustPlatforms) {
+                include("$platform/COPYRIGHT-library.html", "$platform/rustc-version.txt", "$platform/licenses/*.txt")
+            }
+            into("licenses/rust")
         }
     }
     nativeValidationDirectory.orNull?.let { path ->

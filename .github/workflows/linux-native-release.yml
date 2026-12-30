@@ -113,10 +113,16 @@ jobs:
               mkdir -p "$HOME"
               timeout 300s bash /scripts/test-native-plugin.sh /ide/bin/idea.sh /plugin.zip
             '
+      - name: Collect Rust Standard Library notices
+        if: inputs.collect-libraries
+        shell: bash
+        run: |
+          python3 scripts/collect-rust-runtime-notices.py "$(rustup which --toolchain "$RUST_VERSION" rustc)" \
+            "build/jni-runtime/linux/$CSP_LINUX_ARCH/rust-notices"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: inputs.collect-libraries
         with:
           name: csp-native-linux-${{ matrix.arch }}
-          path: build/jni-runtime/linux/${{ matrix.arch }}/libcsp_probe.so
+          path: build/jni-runtime/linux/${{ matrix.arch }}/
           if-no-files-found: error
           retention-days: 3
