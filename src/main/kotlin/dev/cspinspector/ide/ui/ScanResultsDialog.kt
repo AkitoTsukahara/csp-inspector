@@ -19,6 +19,7 @@ import dev.cspinspector.adapter.i18n.summary
 import dev.cspinspector.adapter.report.CspScanReport
 import dev.cspinspector.adapter.report.ScanReportFormat
 import dev.cspinspector.application.scan.ScanResult
+import dev.cspinspector.ide.scan.isScanTarget
 import java.awt.BorderLayout
 import java.awt.Dimension
 import java.awt.FlowLayout
@@ -34,7 +35,9 @@ import javax.swing.JPanel
 internal class ScanResultsDialog(
     private val project: Project,
     private val root: VirtualFile,
-    private val result: ScanResult
+    private val result: ScanResult,
+    private val historical: Boolean,
+    private val rerun: () -> Unit
 ) : DialogWrapper(project, true, IdeModalityType.MODELESS) {
     private var lastReportDirectory: Path? = null
     private val pendingReportWrites = mutableSetOf<Path>()
@@ -44,7 +47,7 @@ internal class ScanResultsDialog(
         model.verdicts).toTypedArray())
     private val ruleFilter = ComboBox((listOf(language.message("scan.results.all.rules")) + result.byRule.keys).toTypedArray())
     private val table = ScanResultsTable(model, language, ::openSource)
-    private val saveStatus = JBLabel().apply { isVisible = false }
+    private val status = JBLabel().apply { isVisible = false }
 
     init {
         title = language.message("scan.results.csp.inspector.results")
@@ -64,6 +67,7 @@ internal class ScanResultsDialog(
             add(ruleFilter)
         }
         val summary = FormBuilder.createFormBuilder().addComponent(JBLabel(result.summary())).apply {
+            if (historical) addComponent(JBLabel(language.message("scan.results.past.result.0", result.started)))
             if (rules.isNotEmpty()) addComponent(JBLabel(rules))
             if (result.hiddenUnknown > 0) {
                 val count = result.hiddenUnknown
@@ -88,7 +92,7 @@ internal class ScanResultsDialog(
             add(JBScrollPane(table).apply { preferredSize = Dimension(900, 360) }, BorderLayout.CENTER)
             add(JPanel(BorderLayout(0, 4)).apply {
                 add(JBScrollPane(selectedDiagnostic), BorderLayout.CENTER)
-                add(saveStatus, BorderLayout.SOUTH)
+                add(status, BorderLayout.SOUTH)
             }, BorderLayout.SOUTH)
         }
     }
@@ -106,8 +110,11 @@ internal class ScanResultsDialog(
         val compare = object : DialogWrapperAction(language.message("scan.results.compare.with.json")) {
             override fun doAction(event: java.awt.event.ActionEvent?) = choosePreviousReport(project, root, result)
         }
+        val repeat = object : DialogWrapperAction(language.message("scan.results.rescan")) {
+            override fun doAction(event: ActionEvent?) = rerun()
+        }
         setCancelButtonText(language.message("scan.results.close"))
-        return (listOf(open, compare) + saveActions + cancelAction).toTypedArray()
+        return (listOf(open, compare, repeat) + saveActions + cancelAction).toTypedArray()
     }
 
     private fun updateFilters() {
@@ -119,7 +126,11 @@ internal class ScanResultsDialog(
 
     private fun openSource(row: ScanResultsModel.Row) {
         if (project.isDisposed) return
-        val file = root.findFileByRelativePath(row.file.path) ?: return
+        val file = root.findFileByRelativePath(row.file.path)
+        if (file == null || !project.isScanTarget(root, file)) {
+            showStatus(language.message("scan.results.source.unavailable"), Messages.getErrorIcon())
+            return
+        }
         OpenFileDescriptor(project, file, (row.finding?.line ?: 1) - 1, (row.finding?.column ?: 1) - 1).navigate(true)
     }
 
@@ -136,17 +147,17 @@ internal class ScanResultsDialog(
             return
         }
         lastReportDirectory = output.parent
-        saveStatus.isVisible = false
+        status.isVisible = false
         object : Task.Backgroundable(project, title, false) {
             override fun run(indicator: ProgressIndicator) = CspScanReport.save(output, result, format)
 
             override fun onSuccess() {
-                showSaveMessage(language.message("scan.results.0.report.saved", format.name), Messages.getInformationIcon())
+                showStatus(language.message("scan.results.0.report.saved", format.name), Messages.getInformationIcon())
             }
 
             override fun onThrowable(error: Throwable) {
                 if (error is FileAlreadyExistsException) showNameConflict()
-                else showSaveMessage(language.message("scan.results.the.0.report.could.not.be", format.name), Messages.getErrorIcon())
+                else showStatus(language.message("scan.results.the.0.report.could.not.be", format.name), Messages.getErrorIcon())
             }
 
             override fun onFinished() {
@@ -156,15 +167,15 @@ internal class ScanResultsDialog(
     }
 
     private fun showNameConflict() {
-        showSaveMessage(language.message("scan.results.that.file.already.exists.choose.a"), Messages.getErrorIcon())
+        showStatus(language.message("scan.results.that.file.already.exists.choose.a"), Messages.getErrorIcon())
     }
 
-    private fun showSaveMessage(message: String, icon: Icon) {
+    private fun showStatus(message: String, icon: Icon) {
         if (project.isDisposed) return
         if (window?.isShowing == true) {
-            saveStatus.text = message
-            saveStatus.icon = icon
-            saveStatus.isVisible = true
+            status.text = message
+            status.icon = icon
+            status.isVisible = true
         } else {
             Messages.showMessageDialog(project, message, "CSP Inspector", icon)
         }

@@ -3,7 +3,6 @@ package dev.cspinspector.ide.ui
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
@@ -18,6 +17,7 @@ import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.scan.ScanOptions
+import dev.cspinspector.ide.scan.isScanTarget
 import java.awt.Dimension
 import java.nio.file.Path
 import java.util.Locale
@@ -27,12 +27,14 @@ internal class ScanOptionsDialog(
     private val project: Project,
     private val root: VirtualFile,
     selection: VirtualFile?,
-    private val language: DiagnosticLanguage
+    private val language: DiagnosticLanguage,
+    rememberedExtensions: Set<String>?,
+    rememberedExclusions: List<String>
 ) : DialogWrapper(project) {
     private val target = TextFieldWithBrowseButton()
     private val supportedExtensions = CspSourceAnalysis.scanExtensions()
-    private val extensions = JBTextField(supportedExtensions.joinToString(", "))
-    private val excludes = JBTextField()
+    private val extensions = JBTextField()
+    private val excludes = JBTextField(rememberedExclusions.joinToString("; "))
     var options: ScanOptions? = null
         private set
 
@@ -40,11 +42,15 @@ internal class ScanOptionsDialog(
         title = language.message("scan.options.csp.inspector.scan")
         setOKButtonText(language.message("scan.options.scan"))
         target.text = selection?.let { VfsUtilCore.getRelativePath(it, root) }.orEmpty()
+        val remembered = rememberedExtensions.orEmpty().intersect(supportedExtensions)
+        val initial = remembered.ifEmpty { supportedExtensions }
+        val required = selection?.takeUnless { it.isDirectory }?.let { scanExtension(it.name) }
+        extensions.text = (initial + listOfNotNull(required).filter { it in supportedExtensions }).sorted().joinToString(", ")
         target.addActionListener {
             val descriptor = FileChooserDescriptorFactory.createSingleFileOrFolderDescriptor()
             FileChooser.chooseFile(descriptor, project, root)?.let {
                 val relative = VfsUtilCore.getRelativePath(it, root)
-                if (relative != null) target.text = relative
+                if (relative != null && project.isScanTarget(root, it)) target.text = relative
                 else Messages.showErrorDialog(project,
                     language.message("scan.options.select.a.file.or.folder.inside"),
                     "CSP Inspector")
@@ -70,7 +76,7 @@ internal class ScanOptionsDialog(
         }
         if (relative.isAbsolute || relative.startsWith("..")) return ValidationInfo(invalidScope, target)
         val file = if (relative.toString().isEmpty()) root else root.findFileByRelativePath(relative.joinToString("/"))
-        if (file == null || (file != root && !ProjectFileIndex.getInstance(project).isInContent(file)))
+        if (file == null || !project.isScanTarget(root, file))
             return ValidationInfo(invalidScope, target)
 
         val selectedTypes = extensions.text.split(',').map { it.trim().trimStart('.').lowercase(Locale.ROOT) }.toSet()

@@ -1,55 +1,66 @@
 package dev.cspinspector.ide.scan
 
+import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.progress.ProgressIndicator
-import com.intellij.openapi.progress.Task
-import com.intellij.openapi.ui.Messages
-import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.components.service
+import com.intellij.openapi.vfs.VirtualFile
 import dev.cspinspector.adapter.i18n.message
-import dev.cspinspector.application.scan.ScanResult
+import dev.cspinspector.application.scan.scanExtension
+import dev.cspinspector.ide.extract.CspSourceAnalysis
 import dev.cspinspector.ide.settings.CspPreferences
 import dev.cspinspector.ide.ui.ScanOptionsDialog
-import dev.cspinspector.ide.ui.ScanResultsDialog
 
 class CspScanAction : AnAction() {
     override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(event: AnActionEvent) {
-        event.presentation.isEnabled = event.project?.basePath != null
+        val root = event.project?.scanRoot()
+        if (event.place == ActionPlaces.PROJECT_VIEW_POPUP)
+            event.presentation.isEnabledAndVisible = root != null && selectedTarget(event, root) != null
+        else {
+            event.presentation.isVisible = true
+            event.presentation.isEnabled = root != null
+        }
         event.presentation.text = CspPreferences.read().diagnosticLanguage().message("scan.action.csp.inspector.scan.and.report")
     }
 
     override fun actionPerformed(event: AnActionEvent) {
         val project = event.project ?: return
-        val root = project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) } ?: return
+        val root = project.scanRoot() ?: return
+        val selection = if (event.place == ActionPlaces.PROJECT_VIEW_POPUP) selectedTarget(event, root) ?: return
+            else event.getData(CommonDataKeys.VIRTUAL_FILE)?.takeIf { project.isScanTarget(root, it) }
         val language = CspPreferences.read().diagnosticLanguage()
-        val dialog = ScanOptionsDialog(project, root, event.getData(CommonDataKeys.VIRTUAL_FILE), language)
+        val session = project.service<CspScanSession>()
+        val dialog = ScanOptionsDialog(project, root, selection, language, session.selectedExtensions, session.excludeGlobs)
         if (!dialog.showAndGet()) return
-        val options = dialog.options ?: return
-        val title = language.message("scan.action.scanning.for.csp.issues")
-        object : Task.Backgroundable(project, title, true) {
-            private lateinit var result: ScanResult
+        session.scan(root, dialog.options ?: return, language)
+    }
 
-            override fun run(indicator: ProgressIndicator) {
-                result = CspScanRunner(project, root, language).run(options, indicator)
-            }
+    private fun selectedTarget(event: AnActionEvent, root: VirtualFile): VirtualFile? {
+        val project = event.project ?: return null
+        val file = event.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)?.singleOrNull() ?: return null
+        return file.takeIf {
+            project.isScanTarget(root, it) && (it.isDirectory || scanExtension(it.name) in CspSourceAnalysis.scanExtensions())
+        }
+    }
+}
 
-            override fun onSuccess() {
-                if (!project.isDisposed) ScanResultsDialog(project, root, result).show()
-            }
+class CspLastScanAction : AnAction() {
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
-            override fun onCancel() {
-                if (!project.isDisposed) Messages.showInfoMessage(project,
-                    language.message("scan.action.the.scan.was.canceled"), "CSP Inspector")
-            }
+    override fun update(event: AnActionEvent) {
+        val project = event.project
+        val root = project?.scanRoot()
+        event.presentation.isEnabled = root != null && project.service<CspScanSession>().hasLastResult(root)
+        event.presentation.text = CspPreferences.read().diagnosticLanguage().message("scan.action.last.result")
+    }
 
-            override fun onThrowable(error: Throwable) {
-                if (!project.isDisposed) Messages.showErrorDialog(project,
-                    language.message("scan.action.the.scan.could.not.be.completed"), "CSP Inspector")
-            }
-        }.queue()
+    override fun actionPerformed(event: AnActionEvent) {
+        val project = event.project ?: return
+        val root = project.scanRoot() ?: return
+        project.service<CspScanSession>().showLastResult(root)
     }
 }
