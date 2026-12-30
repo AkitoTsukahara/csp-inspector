@@ -4,6 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 
@@ -17,10 +18,8 @@ class PluginRegistrationContractTest {
         assertEquals("dev.cspinspector.ScanAndReport", plugin.elements("action").single().getAttribute("id"))
         assertEquals("dev.cspinspector.preferences", plugin.elements("applicationConfigurable").single().getAttribute("id"))
         assertEquals("sourceAnalyzer", plugin.elements("extensionPoint").single().getAttribute("name"))
-        assertEquals(
-            mapOf("261" to "263.*"),
-            plugin.elements("idea-version").associate { it.getAttribute("since-build") to it.getAttribute("until-build") }
-        )
+        assertTrue(plugin.elements("version").isEmpty())
+        assertTrue(plugin.elements("idea-version").isEmpty())
     }
 
     @Test fun inspectionAndLanguageRegistrationsStayCompatible() {

@@ -8,6 +8,12 @@
           "name": "CSP Inspector",
           "version": "0.1.6-SNAPSHOT",
           "language": "ja",
+          "properties": {
+            "ideBuildRange": {
+              "sinceBuild": "261",
+              "untilBuild": "263.*"
+            }
+          },
           "rules": [
             {
               "id": "CSP001",

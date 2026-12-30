@@ -12,6 +12,7 @@ import dev.cspinspector.adapter.report.json.JsonReportSchema.FILES
 import dev.cspinspector.adapter.report.json.JsonReportSchema.FINDINGS
 import dev.cspinspector.adapter.report.json.JsonReportSchema.FINGERPRINT
 import dev.cspinspector.adapter.report.json.JsonReportSchema.JSON_SCHEMA_VERSION
+import dev.cspinspector.adapter.report.json.JsonReportSchema.IDE_BUILD_RANGE
 import dev.cspinspector.adapter.report.json.JsonReportSchema.LANGUAGE
 import dev.cspinspector.adapter.report.json.JsonReportSchema.LINE
 import dev.cspinspector.adapter.report.json.JsonReportSchema.MESSAGE
@@ -27,6 +28,7 @@ import dev.cspinspector.adapter.report.json.JsonReportSchema.STARTED
 import dev.cspinspector.adapter.report.json.JsonReportSchema.TOOL
 import dev.cspinspector.adapter.report.json.JsonReportSchema.VERDICT
 import dev.cspinspector.adapter.report.json.JsonReportSchema.VERSION
+import dev.cspinspector.adapter.report.ideBuildRangeFields
 import dev.cspinspector.adapter.report.languageTag
 import dev.cspinspector.adapter.report.summary
 import dev.cspinspector.adapter.report.verdict
@@ -39,7 +41,8 @@ internal object JsonReportWriter : ReportWriter {
     override fun write(writer: Writer, result: ScanResult) {
         writeStructuredReport(writer, mapOf(
             SCHEMA_VERSION to JSON_SCHEMA_VERSION,
-            TOOL to mapOf(NAME to REPORT_TOOL_NAME, VERSION to result.version),
+            TOOL to mapOf(NAME to REPORT_TOOL_NAME, VERSION to result.version,
+                IDE_BUILD_RANGE to result.ideBuildRangeFields()),
             LANGUAGE to languageTag(result.language),
             STARTED to result.started.toString(),
             SCOPE to result.scope,

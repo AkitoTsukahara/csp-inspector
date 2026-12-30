@@ -5,7 +5,9 @@ import dev.cspinspector.adapter.i18n.guidance
 import dev.cspinspector.adapter.i18n.label
 import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION
 import dev.cspinspector.adapter.report.json.JsonReportSchema.HIDDEN_UNKNOWN
+import dev.cspinspector.adapter.report.json.JsonReportSchema.SINCE_BUILD
 import dev.cspinspector.adapter.report.json.JsonReportSchema.STATUS
+import dev.cspinspector.adapter.report.json.JsonReportSchema.UNTIL_BUILD
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFinding
@@ -47,6 +49,10 @@ private fun unknownBreakdown(reasons: Map<UnknownReason, Int>, language: Diagnos
             "guidance" to reason.guidance(language)
         )
     }
+
+internal fun ScanResult.ideBuildRangeFields() = ideBuildRange?.let {
+    mapOf(SINCE_BUILD to it.sinceBuild, UNTIL_BUILD to it.untilBuild)
+}
 
 internal fun verdict(finding: ScanFinding) = finding.kind.name.lowercase(Locale.ROOT)
 internal fun languageTag(language: DiagnosticLanguage) = if (language == DiagnosticLanguage.JAPANESE) "ja" else "en"

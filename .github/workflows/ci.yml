@@ -38,5 +38,6 @@ jobs:
         shell: bash
         run: |
           ide_path="$(./gradlew -q printCspScanIdePath)"
-          timeout 240s scripts/test-headless-scan.sh "$ide_path/bin/idea.sh" build/distributions/*.zip
+          metadata="$(./gradlew -q printPluginMetadata)"
+          timeout 240s scripts/test-headless-scan.sh "$ide_path/bin/idea.sh" build/distributions/*.zip "$metadata"
       - run: python3 scripts/test-generate-plugin-repository.py

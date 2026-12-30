@@ -4,6 +4,7 @@ import dev.cspinspector.adapter.i18n.message
 import dev.cspinspector.application.config.ConfigProblem
 import dev.cspinspector.application.config.INCLUDE_DEFAULT_EXCLUDED
 import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.application.scan.IdeBuildRange
 import dev.cspinspector.application.scan.ScanExclusions
 import dev.cspinspector.application.scan.ScanFile
 import dev.cspinspector.application.scan.ScanFileConditions
@@ -74,7 +75,7 @@ class CspOutputContractTest {
                 ScanFile("onboarding.html", ScanFileStatus.ADOPTION),
                 ScanFile("excluded.html", ScanFileStatus.EXCLUDED),
                 ScanFile("failed.js", ScanFileStatus.FAILED)
-            ), ScanExclusions(0, "0123456789abcdef".repeat(4)))
+            ), ScanExclusions(0, "0123456789abcdef".repeat(4)), IdeBuildRange("261", "263.*"))
             for (format in ScanReportFormat.entries) {
                 val name = "report-${language.name.lowercase()}.${format.extension}"
                 val output = folder.root.toPath().resolve(name)

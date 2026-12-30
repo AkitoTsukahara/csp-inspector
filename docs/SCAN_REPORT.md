@@ -35,7 +35,7 @@ HTML・Bladeに埋め込まれた対象のJavaScriptも同じルールで検査�
 該当するファイルはスキャン結果と保存したレポートで検査済みとして扱います。ファイルごとのCSP設定は最寄りの設定を使います。`exclude` やスキャン時の除外で指定したファイルは除外のままです。IDEで除外したディレクトリを調べるには、先にIDEのプロジェクト設定でコンテンツに含めてください。
 
 ## レポート
-- 実行日時、プラグイン版、対象範囲、対象形式、設定状態
+- 実行日時、プラグイン版、配布上の対応IDEビルド範囲、対象範囲、対象形式、設定状態
 - 解析済み・除外・判定不能・検査エラーの件数。キャンセルすると結果の保存画面は表示せず、キャンセルを通知する。
 - 各指摘: ルールID、相対ファイルパス、行・列、判定種別、適用した設定の相対パス（設定なしの場合はその旨）、適用ディレクティブ、説明
 - 設定なしの「導入候補」と設定済みの拒否を明確に区別する
@@ -80,6 +80,8 @@ python3 -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.
 ### JSONとSARIFをローカルで利用する
 
 JSONの `schemaVersion` は1。ファイルごとの `status` で設定済み（`policy`）、未設定（`baseline`）、除外（`excluded`）、設定不正（`invalid_config`）、検査失敗（`failed`）を区別する。ルールと判定は `findings` の `ruleId` と `verdict` を参照する。パスはプロジェクト相対、行と列は1始まり（列はUTF-16コード単位）。診断文は選択した言語に従うため、絞り込みには安定したIDと判定値を使う。
+
+対応IDEビルド範囲は、JSONでは `tool.ideBuildRange`、SARIFでは `runs[].tool.driver.properties.ideBuildRange` に記録する。範囲は配布ZIPの対応条件を表す。`sinceBuild` と `untilBuild` に、それぞれ下限と上限が入る。
 
 非表示の判定不能がある場合、JSONとSARIFの集計とファイル情報には `hiddenUnknownByReason` が入り、理由ID、件数、理由、確認手順を記録する。従来のレポートも差分比較に使える。
 

@@ -34,6 +34,7 @@ internal data class ScanFile(
 
 internal data class ScanFileConditions(val modifiedAt: Long?, val reportUnknown: Boolean)
 internal data class ScanExclusions(val count: Int, val fingerprint: String)
+internal data class IdeBuildRange(val sinceBuild: String, val untilBuild: String)
 
 internal data class ScanResult(
     val scope: String,
@@ -42,7 +43,8 @@ internal data class ScanResult(
     val language: DiagnosticLanguage,
     val started: Instant,
     val files: List<ScanFile>,
-    val exclusions: ScanExclusions? = null
+    val exclusions: ScanExclusions? = null,
+    val ideBuildRange: IdeBuildRange? = null
 ) {
     val inspected = files.count { it.status == ScanFileStatus.POLICY || it.status == ScanFileStatus.ADOPTION }
     val excluded = files.count { it.status == ScanFileStatus.EXCLUDED }

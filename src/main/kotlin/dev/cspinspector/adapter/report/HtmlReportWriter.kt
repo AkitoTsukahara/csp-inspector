@@ -42,6 +42,12 @@ internal object HtmlReportWriter : ReportWriter {
             <dl>
             <dt>${escape(language.message("report.html.started.utc"))}</dt><dd>${escape(result.started.toString())}</dd>
             <dt>${escape(language.message("report.html.plugin.version"))}</dt><dd>${escape(result.version)}</dd>
+        """.trimIndent())
+        result.ideBuildRange?.let {
+            val label = escape(language.message("report.html.ide.build.range"))
+            writer.write("\n<dt>$label</dt><dd>${escape(it.sinceBuild)} – ${escape(it.untilBuild)}</dd>")
+        }
+        writer.write("\n" + """
             <dt>${escape(language.message("report.html.scope"))}</dt><dd><code>${escape(result.scope)}</code></dd>
             <dt>${escape(language.message("report.html.extensions"))}</dt><dd>${escape(result.extensions.sorted().joinToString(", "))}</dd>
             </dl>
