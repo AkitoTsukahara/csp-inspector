@@ -1,5 +1,6 @@
 package dev.cspinspector.ide
 
+import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.HeavyPlatformTestCase
@@ -43,6 +44,7 @@ class CspStrictDynamicTest : HeavyPlatformTestCase() {
             for (language in DiagnosticLanguage.entries) {
                 val preference = DiagnosticLanguagePreference.valueOf(language.name)
                 CspPreferences.write(CspPreferences(preference))
+                DaemonCodeAnalyzer.getInstance(project).restart("CSP Inspector test preference changed")
                 val scanned = CspScanRunner.scanFile(project, html, html.name, language)
                 val findings = scanned.findings
                 val blocked = findings.filter { it.kind == FindingKind.BLOCKED }
