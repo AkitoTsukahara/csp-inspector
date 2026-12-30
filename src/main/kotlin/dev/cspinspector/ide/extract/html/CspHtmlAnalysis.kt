@@ -48,7 +48,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                 val attrs = tag.attributes.associateBy { it.name.lowercase(Locale.ROOT) }
                 val navigationAttribute = HtmlScriptAttributes.navigationAttribute(tag, attrs)
                 val navigation = navigationAttribute?.let(attrs::get)
-                val isJavaScriptNavigation = navigation?.displayValue?.let(HtmlScriptAttributes::isJavaScriptUrl) == true
+                val isJavaScriptNavigation = navigation?.let(HtmlScriptAttributes::isJavaScriptUrl) == true
                 val dynamicOpeningTag = syntax.hasGeneratedAttributes(tag)
 
                 fun dynamicValue(attr: XmlAttribute?): Boolean =

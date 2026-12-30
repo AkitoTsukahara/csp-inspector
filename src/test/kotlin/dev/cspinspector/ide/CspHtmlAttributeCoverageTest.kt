@@ -64,12 +64,15 @@ class CspHtmlAttributeCoverageTest : HeavyPlatformTestCase() {
             Triple("CSP003", 21, "formaction"),
             Triple("CSP003", 29, "href"),
             Triple("CSP003", 31, "href"),
-            Triple("CSP003", 32, "href")
+            Triple("CSP003", 32, "href"),
+            Triple("CSP003", 36, "href"),
+            Triple("CSP003", 37, "href")
         ).map { (rule, line, name) ->
             Triple(rule, line, source.lineSequence().elementAt(line - 1).indexOf("$name=") + 1)
         }
         assertEquals(positions, findings.map { Triple(it.rule, it.line, it.column) })
-        assertEquals(List(13) { FindingKind.BLOCKED } + FindingKind.UNKNOWN + List(2) { FindingKind.BLOCKED }, findings.map { it.kind })
+        assertEquals(positions.map { (_, line, _) -> if (line == 29) FindingKind.UNKNOWN else FindingKind.BLOCKED },
+            findings.map { it.kind })
         assertTrue(findings.all { it.directive == if (it.rule == "CSP002") "script-src-attr" else "script-src-elem" })
 
         val fixture = IdeaTestFixtureFactory.getFixtureFactory().createCodeInsightFixtureForExistingProject(project)

@@ -508,5 +508,5 @@ fn html_cli_detects_javascript_navigation_with_character_references() {
             (line >= 31).then(|| (line, region["startColumn"].as_u64().unwrap()))
         })
         .collect();
-    assert_eq!(locations, [(31, 4), (32, 4)]);
+    assert_eq!(locations, [(31, 4), (32, 4), (36, 4), (37, 4)]);
 }
