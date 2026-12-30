@@ -2,25 +2,30 @@
 
 CI上でJetBrains IDEを導入せずにCSPの静的検査を行う。Rustコアが、エディタとCLIから渡される観測値を共通のルールで判定する。既存の `cspScan` はJetBrainsのプロジェクト設定とPSIが必要なスキャンで引き続き利用できる。 [CLI #99](https://github.com/AkitoTsukahara/csp-inspector/issues/99) [Rustコア #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96) [既存CI手順](SCAN_REPORT.md#ciでsarifを生成する)
 
-## HTMLスキャンの試用
+## CLIを試す
+
+Rust 1.100以降でビルドできます。初回に依存を取得した後は、ビルドもスキャンもオフラインで実行できます。
 
 ```sh
 cargo fetch --locked
-cargo run --locked --offline -p csp-cli --   /path/to/project /path/to/result.sarif --scope src --fail-on-blocked
+cargo run --locked --offline -p csp-cli -- /path/to/project /path/to/result.sarif --scope src --fail-on-blocked
 ```
 
-`--scope` を省略するとプロジェクトルート全体を対象にする。HTMLまたはディレクトリをプロジェクト相対パスで指定できる。繰り返し指定できる `--exclude` はプロジェクトルート基準。設定ファイル内の `exclude` はその設定ファイルのディレクトリ基準。SARIFの出力先は新しいファイル名を指定する。
+`--scope` を省略するとプロジェクトルート全体を対象にする。対応するファイルまたはディレクトリをプロジェクト相対パスで指定できる。繰り返し指定できる `--exclude` はプロジェクトルート基準。設定ファイル内の `exclude` はその設定ファイルのディレクトリ基準。SARIFの出力先は新しいファイル名を指定する。
 
-現段階のCLIはUTF-8の `.html` と `.htm` に対応する。HTMLの標準イベント属性、インラインscript・style、style属性、リンクやフォーム等の静的な `javascript:` URL、基本的な外部リソースを調べる。SHA系の照合に必要な実行時の本文が確定しない場合は判定不能とする。JavaScript／TypeScriptの文やBladeのテンプレート式は後続段階で扱う。
+- UTF-8の `.html` と `.htm` を検査する。標準イベント属性、インラインscript・style、style属性、静的な `javascript:` URL、基本的な外部リソースを対象とする。実行時の本文が確定せず、ポリシーのハッシュを照合できない場合は判定不能とする。
+- `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` では、`eval`、`Function`、文字列タイマー、静的な `fetch` を調べる。HTML内の静的なスクリプトと、ソースの位置を保てるイベント属性でも同じルールを適用する。CLIはファイル内のスコープを解析する。プロジェクト全体のTypeScript型解決、Blade、文字参照でJavaScriptの位置が変わるイベント属性は追跡対象とする。
+- 設定の `policy`、`origin`、`reportUnknown`、`exclude`、`acceptedFindings` と、ルートの `includeDefaultExcluded` を読める。受容済みは、最寄り設定からの相対パス・ルールID・行・UTF-16列・正規化したソースのSHA-256がすべて一致したときに適用する。SARIFに受容状態を記録し、ソースのハッシュと受容理由は出力しない。
+- globはリテラル、`*`、`**`、`?` をサポートする。無効な受容設定、未対応のglobやorigin、解析できない単独のJavaScript／TypeScriptは検査失敗としてSARIFと終了コードに記録する。
 
-設定の `policy`、`origin`、`reportUnknown`、`exclude`、ルートの `includeDefaultExcluded` を読める。globはリテラル、`*`、`**`、`?` をサポートする。非空の `acceptedFindings`、対応前のglob、対応外のorigin形式は検査失敗としてSARIFと終了コードに記録する。背景で通信を行うことはなく、最初のビルド依存の取得後はオフラインで実行できる。CLIのHTMLトークンと位置にはhtml5gum、厳密なトップレベルの設定JSONとSARIFにserde_jsonを使う。
+CLIの構文解析にはhtml5gumとOxc、設定JSONとSARIFにはserde_json、受容済みの照合にはsha2を使う。 [Oxc](https://docs.rs/oxc/latest/oxc/) [sha2](https://docs.rs/sha2/latest/sha2/)
 
 ## スキャン対象と設定
 
 - プロジェクトルートを必須とする。対象はルート全体、ルート内の1ディレクトリ、または1ファイル。ファイルシステムを走査する際はルート内で完結させ、ディレクトリのシンボリックリンクをたどらない。判定・除外・レポートには同じ正規化されたプロジェクト相対パスを使用する。
 - 拡張子でスキャン対象の候補を選び、対応するパーサーで構文を読む。既定の除外と `includeDefaultExcluded` および設定相対の `exclude` を、現在の設定契約に合わせる。明示的なスキャン時除外はプロジェクトルート基準とする。複数モジュールのIDEモデル相当が必要なリポジトリでは、ルートと除外をCI側で指定する。
 - 有効なファイルごとに最寄りの `csp-inspector.json` を探索する。設定探索を選択範囲の外側まで続け、プロジェクトルートで止める。最寄りの設定を読めない、または構文が不正な場合は検査失敗として扱う。設定を探し直す時間は、スキャン1回の間だけ解決済みのディレクトリと設定をキャッシュして抑える。
-- 受容済みの指摘は、設定の正確な範囲・ルールID・照合情報が一致した場合に限り適用する。受容設定を評価できるようになるまで、それを利用するプロジェクトでのCLI切り替えは保留する。 [設定仕様](SPEC.md) [受容済み指摘](SCAN_REPORT.md#受容済みの指摘を記録する)
+- 受容済みの指摘は、設定の正確な範囲・ルールID・照合情報が一致した場合に限り適用する。受容済みの拒否はSARIFの抑制情報に残り、`--fail-on-blocked` の終了コードには影響しない。 [設定仕様](SPEC.md) [受容済み指摘](SCAN_REPORT.md#受容済みの指摘を記録する)
 
 ## 言語アダプターと位置
 
@@ -34,7 +39,11 @@ cargo run --locked --offline -p csp-cli --   /path/to/project /path/to/result.sa
 - コミット間の比較互換性は既存のJSON差分に合わせて評価する。SARIFにはソース本文、nonce、設定値、診断対象URL、絶対パス、ソース由来の指紋を含めない。出力はローカルファイルに保存し、送信する場合は導入側がCIで明示する。 [差分比較 #64](https://github.com/AkitoTsukahara/csp-inspector/issues/64)
 - 終了コードは現在の `cspScan` と同じ意味にする。`0` は保存成功、`1` は `--fail-on-blocked` 指定時に受容済みでない拒否あり、`2` は引数・検査・保存の失敗。部分的な検査失敗はSARIFにも記録する。
 
-## 合流時に必要な検証
+## IDE版との照合
+
+`python3 scripts/test-native-cli-parity.py <IDEのランチャー> <プラグインZIP> <CLI実行ファイル>` は、同じ合成プロジェクトを両方でスキャンし、ルールID、判定、相対URI、UTF-16の行・列、適用ディレクティブ、SARIFの受容状態と件数を比較する。CLIとIDEはそれぞれのツール名と表示文を記録する。
+
+### 照合対象
 
 - 最寄り設定、設定相対の除外、プロジェクト相対の除外、既定除外の解除、ルート外へのリンク、ファイル指定を合成プロジェクトで比較する。
 - 同じ内容のHTML、JavaScript／TypeScript、テンプレート内スクリプトについて、対応ルールのID・状態・ディレクティブ・行・列をエディタ、一括スキャン、CLIで照合する。無効な設定、解析できないファイル、実行時に決まる観測をそれぞれ試す。

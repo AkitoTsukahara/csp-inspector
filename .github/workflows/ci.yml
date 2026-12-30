@@ -47,6 +47,14 @@ jobs:
           ide_path="$(./gradlew -q printCspScanIdePath)"
           metadata="$(./gradlew -q printPluginMetadata)"
           timeout 240s scripts/test-headless-scan.sh "$ide_path/bin/idea.sh" build/distributions/*.zip "$metadata"
+      - name: Compare native CLI and IDE SARIF
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 fetch --locked
+          cargo +1.100.0 build --locked --offline -p csp-cli
+          ide_path="$(./gradlew -q printCspScanIdePath)"
+          python3 scripts/test-native-cli-parity.py "$ide_path/bin/idea.sh" build/distributions/*.zip target/debug/csp-cli
       - run: python3 scripts/test-generate-plugin-repository.py
 
   installer:
@@ -87,5 +95,6 @@ jobs:
           if [ -n "$EXPECTED_PR_HEAD" ]; then
             test "$(git rev-parse HEAD^2)" = "$EXPECTED_PR_HEAD"
           fi
-      - run: cargo fetch --locked
-      - run: cargo test --workspace --locked --offline
+      - run: rustup toolchain install 1.100.0 --profile minimal
+      - run: cargo +1.100.0 fetch --locked
+      - run: cargo +1.100.0 test --workspace --all-features --locked --offline

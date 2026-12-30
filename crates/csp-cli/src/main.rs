@@ -1,4 +1,4 @@
-use csp_cli::{scan_html, Options};
+use csp_cli::{scan, Options};
 use std::{ffi::OsString, path::Path, process::ExitCode};
 
 const USAGE: &str = "Usage: csp-cli <project-root> <output.sarif> [--scope <project-relative-path>] [--exclude <glob>] [--fail-on-blocked]";
@@ -14,15 +14,16 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     let fail_on_blocked = options.fail_on_blocked;
-    match scan_html(options) {
+    match scan(options) {
         Ok(summary) => {
             println!(
-                "CSP Inspector: {} examined, {} blocked, {} unknown, {} excluded, {} failed.",
+                "CSP Inspector: {} examined, {} blocked, {} unknown, {} excluded, {} failed, {} accepted.",
                 summary.examined,
                 summary.blocked,
                 summary.unknown,
                 summary.excluded,
-                summary.failed
+                summary.failed,
+                summary.accepted
             );
             ExitCode::from(summary.exit_code(fail_on_blocked))
         }
