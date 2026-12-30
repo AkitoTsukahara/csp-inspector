@@ -42,9 +42,21 @@ if [[ "${1-}" == --emit-linux-runtime ]]; then
   exit
 fi
 
-"${compile[@]}" --features probe
-link_library "$build_dir/release/libcsp_jni.a" "$library"
-"$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$library" "$build_dir/release/csp-jni-probe-worker" "$fixture"
+macos_release=false
+if [[ "${1-}" == --emit-macos-runtime ]]; then
+  [[ $# -eq 2 && -d "$2" && "$jni_platform" == darwin ]] || {
+    echo 'Choose an existing destination directory on a macOS host.' >&2
+    exit 2
+  }
+  macos_release=true
+  "${compile[@]}" --lib
+  link_library "$build_dir/release/libcsp_jni.a" "$library" -DCSP_BRIDGE_RUNTIME_ONLY
+  "$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$library" "$fixture"
+else
+  "${compile[@]}" --features probe
+  link_library "$build_dir/release/libcsp_jni.a" "$library"
+  "$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$library" "$build_dir/release/csp-jni-probe-worker" "$fixture"
+fi
 
 if [[ "${1-}" == --wasm ]]; then
   wasm_target=wasm32-unknown-unknown
@@ -68,7 +80,7 @@ if [[ "${1-}" == --emit-library ]]; then
   (set -o noclobber; cat "$build_dir/libcsp_probe.$jni_suffix" > "$destination")
 fi
 
-if [[ "${1-}" == --emit-macos-variants ]]; then
+if [[ "${1-}" == --emit-macos-variants || "$macos_release" == true ]]; then
   [[ $# -eq 2 && -d "$2" && "$jni_platform" == darwin ]] || {
     echo 'Choose an existing destination directory on a macOS host.' >&2
     exit 2
@@ -84,11 +96,22 @@ if [[ "${1-}" == --emit-macos-variants ]]; then
       exit 2
     fi
   done
-  "$cargo_command" build --manifest-path "$repo_dir/Cargo.toml" --release --offline --locked \
-    --target-dir "$build_dir" --target "$other_target" -p csp-jni --features probe --lib
   clang_arch=$other_arch
   if [[ "$other_arch" == x64 ]]; then clang_arch=x86_64; fi
-  link_library "$build_dir/$other_target/release/libcsp_jni.a" "$build_dir/cross.dylib" -arch "$clang_arch"
+  if [[ "$macos_release" == true ]]; then
+    "${compile[@]}" --target "$other_target" --lib
+    link_library "$build_dir/$other_target/release/libcsp_jni.a" "$build_dir/cross.dylib" -arch "$clang_arch" -DCSP_BRIDGE_RUNTIME_ONLY
+    for dylib in "$library" "$build_dir/cross.dylib"; do
+      symbols=$(nm -gU "$dylib")
+      if grep -Eq 'Java_BridgeProbe_|csp_bridge_probe' <<< "$symbols"; then
+        echo 'The distribution library contains experimental probe entry points.' >&2
+        exit 1
+      fi
+    done
+  else
+    "${compile[@]}" --target "$other_target" --features probe --lib
+    link_library "$build_dir/$other_target/release/libcsp_jni.a" "$build_dir/cross.dylib" -arch "$clang_arch"
+  fi
   if [[ "$(lipo -archs "$build_dir/libcsp_probe.dylib")" != "$(uname -m)" ||
         "$(lipo -archs "$build_dir/cross.dylib")" != "$clang_arch" ]]; then
     echo 'The built libraries do not match their expected macOS architectures.' >&2

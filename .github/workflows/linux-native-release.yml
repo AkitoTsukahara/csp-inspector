@@ -17,6 +17,11 @@ on:
       - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
       - "src/main/kotlin/dev/cspinspector/application/finding/FindingPipeline.kt"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      collect-libraries:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -108,3 +113,10 @@ jobs:
               mkdir -p "$HOME"
               timeout 300s bash /scripts/test-native-plugin.sh /ide/bin/idea.sh /plugin.zip
             '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.collect-libraries
+        with:
+          name: csp-native-linux-${{ matrix.arch }}
+          path: build/jni-runtime/linux/${{ matrix.arch }}/libcsp_probe.so
+          if-no-files-found: error
+          retention-days: 3

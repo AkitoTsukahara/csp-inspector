@@ -40,8 +40,11 @@ idea.plugins.path=$profile/plugins
 idea.log.path=$profile/log
 PROPERTIES
     jvm_flags=-Djava.awt.headless=true
-    if [[ "$mode" != jvm ]]; then
-        jvm_flags="$jvm_flags -Dcsp.inspector.validateNative=true"
+    if [[ "$mode" == jvm ]]; then
+        jvm_flags="$jvm_flags -Dcsp.inspector.native.enabled=false"
+    fi
+    if [[ "$properties" == PHPSTORM_PROPERTIES && -n "${CSP_TEST_PHPSTORM_LICENSE_FILE:-}" ]]; then
+        install -m 600 "$CSP_TEST_PHPSTORM_LICENSE_FILE" "$profile/config/phpstorm.key"
     fi
     if [[ "$mode" == invalid-library ]]; then
         found=false
@@ -57,12 +60,14 @@ PROPERTIES
         "$ide" csp-scan "$project" "$work/$mode.sarif" --fail-on-blocked >"$work/$mode.log" 2>&1 || status=$?
     if [[ "$status" != 1 ]]; then tail -20 "$work/$mode.log"; exit 1; fi
 done
-grep -q 'CSP Inspector evaluated an observation for string compilation through the Rust validation bridge' "$work/native/log/idea.log"
-! grep -q 'CSP Inspector evaluated an observation for string compilation through the Rust validation bridge' "$work/jvm/log/idea.log"
-grep -q 'CSP Inspector evaluated an observation for inline through the Rust validation bridge' "$work/native/log/idea.log"
-grep -q 'CSP Inspector evaluated an observation for external through the Rust validation bridge' "$work/native/log/idea.log"
-grep -q 'CSP Inspector native validation library could not be loaded' "$work/invalid-library/log/idea.log"
-! grep -q 'through the Rust validation bridge' "$work/invalid-library/log/idea.log"
+grep -q 'CSP Inspector loaded the bundled Rust core' "$work/native/log/idea.log"
+grep -q 'CSP Inspector evaluated an observation for string compilation through the Rust core' "$work/native/log/idea.log"
+! grep -q 'CSP Inspector loaded the bundled Rust core' "$work/jvm/log/idea.log"
+! grep -q 'through the Rust core' "$work/jvm/log/idea.log"
+grep -q 'CSP Inspector evaluated an observation for inline through the Rust core' "$work/native/log/idea.log"
+grep -q 'CSP Inspector evaluated an observation for external through the Rust core' "$work/native/log/idea.log"
+grep -q 'CSP Inspector Rust core could not be loaded. Using Kotlin' "$work/invalid-library/log/idea.log"
+! grep -q 'through the Rust core' "$work/invalid-library/log/idea.log"
 python3 - "$work" <<'PY'
 import json
 import sys
@@ -76,3 +81,7 @@ ids = {result["ruleId"] for result in runs[0]["results"]}
 assert {"CSP002", "CSP004", "CSP005", "CSP006", "CSP011"}.issubset(ids), ids
 print(f"Native, Kotlin, and native load failure runs produced identical SARIF findings {sorted(ids)}.")
 PY
+
+if [[ -n "${CSP_TEST_SARIF_FILE:-}" ]]; then
+    (set -o noclobber; cat "$work/native.sarif" > "$CSP_TEST_SARIF_FILE")
+fi
