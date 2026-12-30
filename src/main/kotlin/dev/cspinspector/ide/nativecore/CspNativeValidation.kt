@@ -13,6 +13,9 @@ import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.policy.Policy
+import dev.cspinspector.domain.review.PolicyFinding
+import dev.cspinspector.domain.review.PolicyFindingKind
+import dev.cspinspector.domain.review.PolicyRule
 import java.net.URI
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,6 +27,7 @@ internal object CspNativeValidation {
     private val usedEval = AtomicBoolean()
     private val usedInline = AtomicBoolean()
     private val usedExternal = AtomicBoolean()
+    private val usedReview = AtomicBoolean()
     private val nativeReady by lazy {
         if (!validationEnabled) return@lazy false
         val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.cspinspector")) ?: return@lazy false
@@ -60,6 +64,35 @@ internal object CspNativeValidation {
                 external(policyText, origin, resource)
             } else null
         }
+    }
+
+    fun review(policy: String): List<PolicyFinding>? {
+        if (!nativeReady) return null
+        val output = try {
+            RustBindings.review(policy.toByteArray(Charsets.UTF_8)) ?: return null
+        } catch (_: LinkageError) {
+            return null
+        }
+        val findings = mutableListOf<PolicyFinding>()
+        for (line in output.toString(Charsets.UTF_8).lineSequence().filter { it.isNotEmpty() }) {
+            val fields = line.split('\t')
+            if (fields.size != 5) return null
+            val (ruleId, kindId, directive, startText, endText) = fields
+            val rule = PolicyRule.entries.firstOrNull { it.id == ruleId } ?: return null
+            val kind = PolicyFindingKind.entries.firstOrNull { it.name == kindId } ?: return null
+            val start = startText.toIntOrNull() ?: return null
+            val end = endText.toIntOrNull() ?: return null
+            val range = when {
+                start == -1 && end == -1 -> null
+                start in 0 until end && end <= policy.length -> start until end
+                else -> return null
+            }
+            findings.add(PolicyFinding(rule, directive, range, kind))
+        }
+        if (usedReview.compareAndSet(false, true)) {
+            log.info("CSP Inspector reviewed a policy through the Rust validation bridge.")
+        }
+        return findings
     }
 
     private fun inline(policy: String, resource: InlineResource): Decision? {
