@@ -7,6 +7,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/csp-core/**"
+      - "crates/csp-jni/**"
       - "experiments/jvm-bridge/**"
       - "fixtures/core/string-compilation.tsv"
   workflow_dispatch:
@@ -19,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, macos-latest]
+        runner: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 8
     steps:
@@ -30,6 +31,7 @@ jobs:
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
       - name: Verify checked-out commit
+        shell: bash
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -42,4 +44,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: bash experiments/jvm-bridge/run.sh
+      - run: cargo fetch --locked
+      - name: Run JNI probe on Linux or macOS
+        if: runner.os != 'Windows'
+        run: bash experiments/jvm-bridge/run.sh
+      - name: Run JNI probe on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $locator = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $install = & $locator -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$install) { throw 'Microsoft C/C++ tools are unavailable' }
+          $tools = Join-Path $install 'VC/Auxiliary/Build/vcvars64.bat'
+          cmd.exe /d /c ('call "{0}" && call experiments\jvm-bridge\run-windows.cmd' -f $tools)
+          exit $LASTEXITCODE

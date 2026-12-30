@@ -87,4 +87,5 @@ jobs:
           if [ -n "$EXPECTED_PR_HEAD" ]; then
             test "$(git rev-parse HEAD^2)" = "$EXPECTED_PR_HEAD"
           fi
+      - run: cargo fetch --locked
       - run: cargo test --workspace --locked --offline

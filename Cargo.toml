@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/csp-core", "crates/csp-cli"]
+members = ["crates/csp-core", "crates/csp-cli", "crates/csp-jni"]
 resolver = "2"
 
 [workspace.package]
