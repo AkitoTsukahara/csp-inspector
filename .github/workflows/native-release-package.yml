@@ -12,6 +12,7 @@ on:
       - "build.gradle.kts"
       - "src/main/java/dev/cspinspector/adapter/nativecore/**"
       - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
+      - "scripts/collect-rust-runtime-notices.py"
       - "scripts/test-native-plugin.sh"
       - "scripts/stage-native-release.sh"
   workflow_dispatch:
@@ -51,6 +52,7 @@ jobs:
           cargo fetch --locked
           mkdir -p build/native
           bash experiments/jvm-bridge/run.sh --emit-macos-runtime build/native
+          python3 scripts/collect-rust-runtime-notices.py "$(rustup which rustc)" build/native/macos/rust-notices
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: csp-native-macos
@@ -86,11 +88,13 @@ jobs:
           if (!$install) { throw 'Microsoft C/C++ tools are unavailable' }
           $tools = Join-Path $install 'VC/Auxiliary/Build/vcvars64.bat'
           cmd.exe /d /c ('call "{0}" && call experiments\jvm-bridge\run-windows.cmd --emit-runtime build\native' -f $tools)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/collect-rust-runtime-notices.py (rustup which rustc) build/native/rust-notices
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: csp-native-windows-x64
-          path: build/native/csp_probe.dll
+          path: build/native/
           if-no-files-found: error
           retention-days: 3
 
@@ -132,8 +136,13 @@ jobs:
           ./gradlew --no-daemon signReleasePlugin -PcspNativeReleaseDirectory=build/native-release
           archives=(build/distributions/*-signed.zip)
           test "${#archives[@]}" -eq 1
-          while IFS= read -r binary; do
-            unzip -p "${archives[0]}" "csp-inspector/native/${binary#build/native-release/}" | cmp "$binary" -
+          while IFS= read -r file; do
+            relative="${file#build/native-release/}"
+            case "$relative" in
+              rust-notices/*) entry="licenses/rust/${relative#rust-notices/}" ;;
+              *) entry="native/$relative" ;;
+            esac
+            unzip -p "${archives[0]}" "csp-inspector/$entry" | cmp "$file" -
           done < <(find build/native-release -type f)
           launcher="$(./gradlew -q printCspScanIdePath)/bin/idea.sh"
           timeout 240s bash scripts/test-native-plugin.sh "$launcher" "${archives[0]}"
