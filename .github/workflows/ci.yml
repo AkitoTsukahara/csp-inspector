@@ -34,4 +34,9 @@ jobs:
           for file in licenses/*; do
             unzip -p "${archives[0]}" "csp-inspector/$file" | cmp "$file" -
           done
+      - name: Verify headless scan and SARIF
+        shell: bash
+        run: |
+          ide_path="$(./gradlew -q printCspScanIdePath)"
+          timeout 240s scripts/test-headless-scan.sh "$ide_path/bin/idea.sh" build/distributions/*.zip
       - run: python3 scripts/test-generate-plugin-repository.py

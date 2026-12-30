@@ -29,8 +29,7 @@ class CspScanAction : AnAction() {
         val dialog = ScanOptionsDialog(project, root, event.getData(CommonDataKeys.VIRTUAL_FILE), language)
         if (!dialog.showAndGet()) return
         val options = dialog.options ?: return
-        val version = CspScanAction::class.java.getResourceAsStream("/dev/cspinspector/version.txt")
-            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: "—"
+        val version = scanPluginVersion()
         val title = language.message("scan.action.scanning.for.csp.issues")
         object : Task.Backgroundable(project, title, true) {
             private lateinit var result: ScanResult
@@ -55,3 +54,6 @@ class CspScanAction : AnAction() {
         }.queue()
     }
 }
+
+internal fun scanPluginVersion(): String = CspScanAction::class.java.getResourceAsStream("/dev/cspinspector/version.txt")
+    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: "—"

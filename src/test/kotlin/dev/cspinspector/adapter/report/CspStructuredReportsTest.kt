@@ -7,6 +7,7 @@ import dev.cspinspector.application.scan.ScanFileStatus
 import dev.cspinspector.application.scan.ScanFinding
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.scan.ScanResult
+import dev.cspinspector.domain.rule.CspRule
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.time.Instant
@@ -62,6 +63,12 @@ class CspStructuredReportsTest {
         assertEquals("utf16CodeUnits", run["columnKind"].asString)
         assertFalse(run.getAsJsonArray("invocations")[0].asJsonObject["executionSuccessful"].asBoolean)
         assertFalse(run.has("originalUriBaseIds"))
+        val rules = run.getAsJsonObject("tool").getAsJsonObject("driver").getAsJsonArray("rules")
+            .map { it.asJsonObject["id"].asString }
+        assertEquals(CspRule.entries.map(CspRule::id).sorted(), rules)
+        for (result in run.getAsJsonArray("results").map { it.asJsonObject }) {
+            assertEquals(result["ruleId"].asString, rules[result["ruleIndex"].asInt])
+        }
         val files = run.getAsJsonArray("artifacts")
         assertEquals("invalid_config", files[3].asJsonObject.getAsJsonObject("properties")["status"].asString)
         val results = run.getAsJsonArray("results").map { it.asJsonObject }
@@ -77,8 +84,6 @@ class CspStructuredReportsTest {
         assertEquals(0, artifact["index"].asInt)
         assertEquals(2, location.getAsJsonObject("region")["startLine"].asInt)
         assertEquals(9, location.getAsJsonObject("region")["startColumn"].asInt)
-        val rules = run.getAsJsonObject("tool").getAsJsonObject("driver").getAsJsonArray("rules")
-        assertEquals(listOf("CSP001", "CSP002", "CSP009"), rules.map { it.asJsonObject["id"].asString })
     }
 
     @Test fun structuredExportsNeverOverwriteExistingReports() {

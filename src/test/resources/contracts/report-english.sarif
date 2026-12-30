@@ -10,9 +10,81 @@
           "language": "en",
           "rules": [
             {
+              "id": "CSP001",
+              "shortDescription": {
+                "text": "Inline script"
+              }
+            },
+            {
+              "id": "CSP002",
+              "shortDescription": {
+                "text": "Inline event handler"
+              }
+            },
+            {
+              "id": "CSP003",
+              "shortDescription": {
+                "text": "javascript: URL"
+              }
+            },
+            {
+              "id": "CSP004",
+              "shortDescription": {
+                "text": "eval string compilation"
+              }
+            },
+            {
+              "id": "CSP005",
+              "shortDescription": {
+                "text": "Function constructor"
+              }
+            },
+            {
+              "id": "CSP006",
+              "shortDescription": {
+                "text": "String-based timer"
+              }
+            },
+            {
+              "id": "CSP007",
+              "shortDescription": {
+                "text": "Inline style block"
+              }
+            },
+            {
+              "id": "CSP008",
+              "shortDescription": {
+                "text": "Inline style attribute"
+              }
+            },
+            {
               "id": "CSP009",
               "shortDescription": {
                 "text": "External script"
+              }
+            },
+            {
+              "id": "CSP010",
+              "shortDescription": {
+                "text": "External stylesheet"
+              }
+            },
+            {
+              "id": "CSP011",
+              "shortDescription": {
+                "text": "Image URL"
+              }
+            },
+            {
+              "id": "CSP013",
+              "shortDescription": {
+                "text": "Frame URL"
+              }
+            },
+            {
+              "id": "CSP014",
+              "shortDescription": {
+                "text": "Browser fetch destination"
               }
             }
           ]
@@ -80,6 +152,7 @@
       "results": [
         {
           "ruleId": "CSP009",
+          "ruleIndex": 8,
           "kind": "open",
           "level": "none",
           "message": {

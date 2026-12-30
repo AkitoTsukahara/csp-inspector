@@ -21,13 +21,14 @@ internal object SarifReportWriter : ReportWriter {
 
     override fun write(writer: Writer, result: ScanResult) {
         val artifacts = result.files.map { artifactLocation(it.path) }
-        val rules = CspRule.entries.associateBy { it.id }
+        val rules = CspRule.entries.sortedBy(CspRule::id)
+        val ruleIndexes = rules.withIndex().associate { (index, rule) -> rule.id to index }
         val driver = mapOf(
             "name" to REPORT_TOOL_NAME,
             "version" to result.version,
             "language" to languageTag(result.language),
-            "rules" to result.byRule.keys.map { id ->
-                mapOf("id" to id, "shortDescription" to message(rules[id]?.label(result.language) ?: id))
+            "rules" to rules.map { rule ->
+                mapOf("id" to rule.id, "shortDescription" to message(rule.label(result.language)))
             }
         )
         val run = mapOf(
@@ -42,7 +43,9 @@ internal object SarifReportWriter : ReportWriter {
                 mapOf("location" to artifacts[index], "properties" to fileStatus(file, result.language))
             },
             "results" to result.files.flatMapIndexed { index, file ->
-                file.findings.map { finding -> sarifResult(finding, artifacts[index] + ("index" to index)) }
+                file.findings.map { finding ->
+                    sarifResult(finding, artifacts[index] + ("index" to index), ruleIndexes.getValue(finding.rule))
+                }
             },
             "properties" to mapOf(
                 "scanScope" to result.scope,
@@ -53,7 +56,7 @@ internal object SarifReportWriter : ReportWriter {
         writeStructuredReport(writer, mapOf("\$schema" to sarifSchema, "version" to "2.1.0", "runs" to listOf(run)))
     }
 
-    private fun sarifResult(finding: ScanFinding, artifact: Map<String, Any>): Map<String, Any> {
+    private fun sarifResult(finding: ScanFinding, artifact: Map<String, Any>, ruleIndex: Int): Map<String, Any> {
         val (kind, level) = when (finding.kind) {
             FindingKind.BLOCKED -> "fail" to "warning"
             FindingKind.ADOPTION -> "review" to "none"
@@ -61,6 +64,7 @@ internal object SarifReportWriter : ReportWriter {
         }
         return mapOf(
             "ruleId" to finding.rule,
+            "ruleIndex" to ruleIndex,
             "kind" to kind,
             "level" to level,
             "message" to message(finding.message),

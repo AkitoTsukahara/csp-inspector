@@ -59,6 +59,33 @@ SARIFの `results` では拒否を `fail`（警告）、導入候補を `review`
 
 既定名は `csp-inspector-report-20261230-023549Z.html` の形式です。同じフォルダに同名のファイルがあると `-2`、`-3` のように拡張子の前に連番を付けます。同じスキャン結果から続けて保存すると、前回選んだフォルダを初期表示します。既存のファイル名を指定した場合は保存を中止し、別名を求めます。どの形式もローカルで保存でき、レポートには相対ファイル名・相対設定パスと診断メッセージが含まれる。CIや別ツールではその範囲のデータを読み込む。外部サービスへの転送は利用者の環境で別途管理する。
 
+## CIでSARIFを生成する
+
+開発版では、IntelliJ IDEAのヘッドレス実行から専用スキャンを呼び出せます。IDEで開けるディレクトリー形式のプロジェクトと、そのプロジェクトのコンテンツルートを定義した `.idea` が必要です。CIでは信頼できるチェックアウトとIDE設定を使ってください。プロジェクト設定はIDEが管理するため、普段の作業場所とは別のチェックアウトで実行できます。
+
+```sh
+./scripts/run-headless-scan.sh \
+  /opt/idea/bin/idea.sh ./csp-inspector-0.1.6-SNAPSHOT.zip \
+  "$PWD" "$RUNNER_TEMP/csp-results.sarif" --fail-on-blocked
+```
+
+macOSでは `.app/Contents/MacOS/idea` を指定します。起動スクリプトは毎回一時プロファイルにZIPを展開し、専用のIDEプロセスで実行します。起動にライセンスが必要な製品では、その環境に有効なライセンスが必要です。利用できる言語は、実行するIDEの言語プラグインで決まります。標準出力の集計は英語です。
+
+| 終了コード | 意味 |
+| --- | --- |
+| `0` | スキャンとSARIF保存に成功。通常は指摘があってもこのコードを返す。 |
+| `1` | `--fail-on-blocked` を指定し、CSPで拒否された指摘がある。SARIFは保存済み。 |
+| `2` | 入力・出力先が不正、または検査・保存に失敗。ファイル単位の検査失敗がある場合は、その状態を含むSARIFを保存する。 |
+| その他 | IDEランチャーやCI自体が返したエラー。 |
+
+スキャンはIDEの一括スキャンと同じエンジンで、最寄りの設定と除外を適用します。SARIFの `ruleId` は安定したCSPルールIDで、`ruleIndex` は `tool.driver.rules` 内の定義を参照します。パスはプロジェクトルート相対なので、GitHub Code Scanningで使う場合はスキャンのルートとチェックアウトのルートを揃えてください。GitHubへの送信は、利用者がワークフローで明示的に設定します。レポートには相対パス・位置・診断が含まれます。 [SARIFをアップロードする手順](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/integrate-with-existing-tools/upload-sarif-file)
+
+同じ指摘をコミット間で照合する場合、GitHubの `upload-sarif` は、同じチェックアウトにソースがあれば照合用情報の追加を試みます。CSP Inspector自身はソース由来の指紋をSARIFに追加しません。ローカルの差分比較は引き続きJSONを使います。 [GitHubのSARIF照合仕様](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support#preventing-duplicate-alerts)
+
+### IDEなしで実行する範囲
+
+現在のヘッドレス実行は、JetBrainsのプロジェクトモデル、PSI、言語プラグインを使うため、エディタと解析処理を共有できます。IDEに依存しないCLIでは、Rustコア移行後にファイル探索、HTML・JavaScript／TypeScriptなどの構文抽出、設定探索、出力位置・終了コードを共通fixtureで検証します。判定コアの切り出しと、そのCLI用の入力処理の検証を段階的に進めます。 [Library Firstへの移行 #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96) [差分比較の改善 #64](https://github.com/AkitoTsukahara/csp-inspector/issues/64)
+
 ## AIエージェントへの引き継ぎ
 
 1. 修正前に一括スキャンを実行し、**JSONを保存** で `csp-inspector-before.json` を保存する。

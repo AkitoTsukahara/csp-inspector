@@ -61,3 +61,9 @@ tasks.register("printLocalPluginArchive") {
         println("CSP_INSPECTOR_ARCHIVE=${localPluginArchive.get().asFile.absolutePath}")
     }
 }
+
+tasks.register("printCspScanIdePath") {
+    doLast {
+        println(intellijPlatform.platformPath)
+    }
+}
