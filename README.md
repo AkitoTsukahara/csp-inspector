@@ -124,7 +124,7 @@ Add `csp-inspector.json` at the project root or in a directory containing the fi
 - The core can match a known literal nonce/hash. The PSI adapter does not claim hash mismatch for raw HTML blocks or attributes, since rendered bytes may differ. It does not verify nonce randomness or generation.
 - Under `'strict-dynamic'`, CSP009 can flag a static, parser-inserted classic script without nonce or integrity authorization. Module loading, integrity metadata, template output, an unknown document base and runtime values may yield UNKNOWN. Attribute hashes require unsafe-hashes. Nonces do not authorize event/style attributes.
 - Inline script types are limited to classic/module; import maps, speculation rules, data blocks, SVG, srcset, inline CSS URL loading, dynamic JavaScript, and other CSP directives are out of scope. The event handler list is representative, not exhaustive.
-- Configuration search uses normalized local paths within the project base directory; linked directories, symlinks and external content roots have not been validated.
+- Configuration search uses normalized local paths within the project directory. Batch scans cover IDE content roots inside that directory. Symlink behavior is pending verification.
 - The development build supports `.html` and `.htm` in the batch scan and adds `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, and `.tsx` when the IDE's JavaScript plugin is enabled. With JetBrains Blade support enabled, the editor and batch scan also check static HTML in `.blade.php` templates. IntelliJ IDEA requires Ultimate with the PHP and Blade plugins. See the [Blade scope](docs/SPEC.md#bladeテンプレート).
 - The project does not send code, URLs or policy data to a remote service. Initial development dependencies are downloaded by Gradle.
 
