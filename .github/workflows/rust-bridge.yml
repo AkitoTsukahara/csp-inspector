@@ -86,9 +86,9 @@ jobs:
         shell: bash
         run: |
           cargo fetch --locked
-          mkdir -p build/jni-validation
-          bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation
-          ./gradlew buildPlugin -PcspNativeValidationLibrary=build/jni-validation/libcsp_probe.so
+          mkdir -p build/jni-validation/linux/x64
+          bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation/linux/x64
+          ./gradlew buildPlugin -PcspNativeValidationDirectory=build/jni-validation
           launcher="$(./gradlew -q printCspScanIdePath)/bin/idea.sh"
           archives=(build/distributions/*.zip)
           test "${#archives[@]}" -eq 1
