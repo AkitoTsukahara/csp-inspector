@@ -40,6 +40,20 @@
 - ソースコードや設定内容を外部へ送信しない。
 - IDE標準Inspectionのため、プロジェクト全体の診断にも利用できることを検証する。
 
+## リポジトリの取得とCI
+
+Gitのオブジェクト形式はSHA-256。新しいディレクトリに取得する場合は、SHA-256に対応したGitを使う。 [git initの仕様](https://git-scm.com/docs/git-init#Documentation/git-init.txt---object-formatltformatgt)
+
+```sh
+git init --object-format=sha256 csp-inspector
+git -C csp-inspector remote add origin https://github.com/AkitoTsukahara/csp-inspector.git
+git -C csp-inspector fetch origin main
+git -C csp-inspector switch --track -c main origin/main
+git -C csp-inspector rev-parse --show-object-format
+```
+
+CIはPRの先端コミットと `main` へのpushを検証する。作業ブランチを単独で検証する場合は **Build and test** を手動実行してブランチを指定する。LinuxでGradleテスト、配布ZIP、ヘッドレススキャンを確認し、macOSでは実機インストールを伴わないインストーラーの自己テストを実行する。利用するActionsは配布元リポジトリの完全なコミットIDに固定し、更新時は差分とCIの結果を確認する。 [GitHub Actionsの固定方法](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions)
+
 ## Bladeのfixture
 
 通常の `./gradlew test` では、Blade未導入時の一括スキャンとHTMLの回帰を確認する。Bladeを有効にしたIDE fixtureでは、同じHTML Inspectionを使うエディタと一括スキャンの行・列・診断文、許可・拒否・判定不能、除外、HTML・JSON・SARIF出力を確認する。
