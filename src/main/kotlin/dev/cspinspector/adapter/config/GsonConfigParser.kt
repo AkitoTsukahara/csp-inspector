@@ -1,20 +1,26 @@
 package dev.cspinspector.adapter.config
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import dev.cspinspector.adapter.i18n.message
+import dev.cspinspector.application.config.ACCEPTED_FINDINGS
 import dev.cspinspector.application.config.CONFIG_FIELDS
 import dev.cspinspector.application.config.ConfigProblem
+import dev.cspinspector.application.config.FindingAcceptance
 import dev.cspinspector.application.config.INCLUDE_DEFAULT_EXCLUDED
 import dev.cspinspector.application.config.InspectorConfig
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.application.port.ConfigParser
 import dev.cspinspector.domain.policy.Policy
+import dev.cspinspector.domain.rule.CspRule
 import java.io.StringReader
 import java.net.URI
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
 import java.nio.file.PathMatcher
 
 class ConfigValidationException(
@@ -53,8 +59,72 @@ internal object GsonConfigParser : ConfigParser {
             it.asBoolean
         } ?: false
         return InspectorConfig(policy, origin, obj.globMatchers("exclude"), reportUnknown,
-            includeDefaultExcluded = obj.globMatchers(INCLUDE_DEFAULT_EXCLUDED))
+            includeDefaultExcluded = obj.globMatchers(INCLUDE_DEFAULT_EXCLUDED),
+            acceptedFindings = parseAcceptances(obj.getAsJsonArray(ACCEPTED_FINDINGS)))
     }
+
+    private val acceptanceFields = setOf("path", "rule", "line", "column", "sourceSha256", "reason")
+    private val sourceDigest = Regex("[0-9a-f]{64}")
+    private val rulesById = CspRule.entries.associateBy(CspRule::id)
+
+    private fun parseAcceptances(array: JsonArray?): Map<Path, List<FindingAcceptance>> {
+        if (array == null) return emptyMap()
+        val entries = mutableMapOf<Path, MutableList<FindingAcceptance>>()
+        for ((index, item) in array.withIndex()) {
+            val obj = item.asJsonObject
+            val path = obj.string("path") ?: invalidAcceptance(index)
+            if (path.any { it < ' ' || it == '\\' || it == ':' } ||
+                path.split('/').any { it.isEmpty() || it == "." || it == ".." }) invalidAcceptance(index)
+            val rule = rulesById[obj.string("rule")] ?: invalidAcceptance(index)
+            val line = obj.positiveInteger("line", index)
+            val column = obj.positiveInteger("column", index)
+            val digest = obj.string("sourceSha256")?.takeIf(sourceDigest::matches) ?: invalidAcceptance(index)
+            if (obj.string("reason").isNullOrBlank()) invalidAcceptance(index)
+            val file = try {
+                Path.of(path)
+            } catch (_: InvalidPathException) {
+                invalidAcceptance(index)
+            }
+            val matches = entries.getOrPut(file) { mutableListOf() }
+            if (matches.any { it.rule == rule && it.line == line && it.column == column }) invalidAcceptance(index)
+            matches.add(FindingAcceptance(rule, line, column, digest))
+        }
+        return entries
+    }
+
+    private fun JsonObject.positiveInteger(field: String, index: Int): Int {
+        val value = getAsJsonPrimitive(field)
+        if (!value.isNumber) invalidAcceptance(index)
+        return value.asString.toIntOrNull()?.takeIf { it > 0 } ?: invalidAcceptance(index)
+    }
+
+    // Preserve duplicate-key detection for decisions that accept a finding.
+    private fun readAcceptances(reader: JsonReader): JsonArray {
+        if (reader.peek() != JsonToken.BEGIN_ARRAY) invalidAcceptance()
+        val entries = JsonArray()
+        reader.beginArray()
+        while (reader.hasNext()) {
+            val index = entries.size()
+            if (reader.peek() != JsonToken.BEGIN_OBJECT) invalidAcceptance(index)
+            reader.beginObject()
+            val entry = JsonObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                if (name !in acceptanceFields || entry.has(name)) invalidAcceptance(index)
+                val expected = if (name == "line" || name == "column") JsonToken.NUMBER else JsonToken.STRING
+                if (reader.peek() != expected) invalidAcceptance(index)
+                entry.add(name, JsonParser.parseReader(reader))
+            }
+            reader.endObject()
+            if (entry.keySet() != acceptanceFields) invalidAcceptance(index)
+            entries.add(entry)
+        }
+        reader.endArray()
+        return entries
+    }
+
+    private fun invalidAcceptance(index: Int? = null): Nothing =
+        throw ConfigValidationException(ConfigProblem.INVALID_ACCEPTANCE, ACCEPTED_FINDINGS, itemIndex = index)
 
     private fun JsonObject.globMatchers(field: String): List<PathMatcher> {
         val array = get(field) ?: return emptyList()
@@ -87,7 +157,7 @@ internal object GsonConfigParser : ConfigParser {
                 if (obj.has(name)) {
                     throw ConfigValidationException(ConfigProblem.DUPLICATE_FIELD, name, propertyIndex = obj.size())
                 }
-                obj.add(name, JsonParser.parseReader(reader))
+                obj.add(name, if (name == ACCEPTED_FINDINGS) readAcceptances(reader) else JsonParser.parseReader(reader))
             }
             reader.endObject()
             checkField(reader.peek() == JsonToken.END_DOCUMENT, ConfigProblem.SINGLE_OBJECT)

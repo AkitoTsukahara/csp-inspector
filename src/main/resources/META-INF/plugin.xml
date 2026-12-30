@@ -29,6 +29,7 @@
         <sourceAnalyzer language="HTML" implementationClass="dev.cspinspector.ide.extract.html.CspHtmlAnalysis"/>
     </extensions>
     <extensions defaultExtensionNs="com.intellij">
+        <daemon.changeLocalityDetector implementation="dev.cspinspector.ide.inspection.CspAcceptanceChangeScope"/>
         <appStarter id="csp-scan" implementation="dev.cspinspector.ide.scan.CspScanCommand"/>
         <applicationConfigurable parentId="tools"
                                  instance="dev.cspinspector.ide.settings.CspPreferencesConfigurable"

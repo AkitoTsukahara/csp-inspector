@@ -91,6 +91,34 @@ class ConfigTest {
         assertEquals("exclude contains an invalid glob pattern", glob.message)
     }
 
+    @Test fun validatesAcceptanceEntriesAndKeepsReviewNotesOutOfDiagnostics() {
+        val entry = """{"path":"pages/sample.html","rule":"CSP002","line":2,"column":9,"sourceSha256":"${"a".repeat(64)}","reason":"private review"}"""
+        fun parse(value: String) = GsonConfigParser.parse("""{"policy":"script-src 'none'","acceptedFindings":$value}""")
+        val accepted = parse("[$entry]").acceptedFindings.getValue(Path.of("pages/sample.html")).single()
+        assertEquals("CSP002", accepted.rule.id)
+        assertEquals(2, accepted.line)
+        assertEquals(9, accepted.column)
+
+        for (value in listOf(
+            "null",
+            "[$entry,$entry]",
+            "[${entry.replace("pages/sample.html", "../sample.html")}]",
+            "[${entry.replace("pages/sample.html", "/sample.html")}]",
+            "[${entry.replace("CSP002", "CSP999")}]",
+            "[${entry.replace(""""line":2""", """"line":0""")}]",
+            "[${entry.replace(""""line":2""", """"line":2.5""")}]",
+            "[${entry.replace(""""column":9""", """"column":9,"column":10""")}]",
+            "[${entry.replace("a".repeat(64), "A".repeat(64))}]",
+            "[${entry.replace("private review", " ")}]",
+            "[${entry.substringBefore(",\"reason\"")}}]"
+        )) {
+            val error = assertThrows(ConfigValidationException::class.java) { parse(value) }
+            assertEquals(ConfigProblem.INVALID_ACCEPTANCE, error.problem)
+            assertEquals("acceptedFindings", error.field)
+            assertFalse(error.message.orEmpty().contains("private review"))
+        }
+    }
+
     @Test fun malformedJsonAndTrailingContentHaveSafeDiagnostics() {
         for (input in listOf(
             """{"policy":"script-src 'none'",}""",

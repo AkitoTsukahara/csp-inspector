@@ -56,7 +56,7 @@ internal object SarifReportWriter : ReportWriter {
         writeStructuredReport(writer, mapOf("\$schema" to sarifSchema, "version" to "2.1.0", "runs" to listOf(run)))
     }
 
-    private fun sarifResult(finding: ScanFinding, artifact: Map<String, Any>, ruleIndex: Int): Map<String, Any> {
+    private fun sarifResult(finding: ScanFinding, artifact: Map<String, Any>, ruleIndex: Int): Map<String, Any?> {
         val (kind, level) = when (finding.kind) {
             FindingKind.BLOCKED -> "fail" to "warning"
             FindingKind.ADOPTION -> "review" to "none"
@@ -72,6 +72,7 @@ internal object SarifReportWriter : ReportWriter {
                 "artifactLocation" to artifact,
                 "region" to mapOf("startLine" to finding.line, "startColumn" to finding.column)
             ))),
+            "suppressions" to if (finding.accepted) listOf(mapOf("kind" to "external", "status" to "accepted")) else null,
             "properties" to mapOf("verdict" to verdict(finding), "directive" to finding.directive)
         )
     }

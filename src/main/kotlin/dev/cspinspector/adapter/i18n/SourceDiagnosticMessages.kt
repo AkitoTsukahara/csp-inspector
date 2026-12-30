@@ -18,5 +18,6 @@ internal fun renderSourceDiagnostic(finding: Finding<*>, language: DiagnosticLan
             language.message("inspection.source.strict.dynamic.parser.inserted", decision.directive)
         else language.message("inspection.source.0.not.allowed.by.1", label, decision.directive)
     }
-    return "${finding.rule.id}: $reason"
+    val shown = if (finding.accepted) language.message("inspection.source.accepted.0", reason) else reason
+    return "${finding.rule.id}: $shown"
 }

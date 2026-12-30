@@ -20,6 +20,7 @@ internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
     data class Row(val file: ScanFile, val finding: ScanFinding?) {
         val priority: Int get() = when {
             file.status == ScanFileStatus.INVALID_CONFIG || file.status == ScanFileStatus.FAILED -> 0
+            finding?.accepted == true -> 4
             finding?.kind == FindingKind.BLOCKED -> 1
             finding?.kind == FindingKind.ADOPTION -> 2
             finding?.kind == FindingKind.UNKNOWN || file.hiddenUnknown > 0 -> 3
@@ -27,7 +28,7 @@ internal class ScanResultsModel(result: ScanResult) : AbstractTableModel() {
             else -> 4
         }
 
-        fun verdict(language: DiagnosticLanguage): String = finding?.kind?.label(language)
+        fun verdict(language: DiagnosticLanguage): String = finding?.label(language)
             ?: if (file.hiddenUnknown > 0) FindingKind.UNKNOWN.label(language) else file.status.label(language)
     }
 

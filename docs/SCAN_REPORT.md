@@ -43,6 +43,36 @@ HTML・Bladeに埋め込まれた対象のJavaScriptも同じルールで検査�
 
 すべての形式でソース本文、nonce、ポリシー値、診断対象の生URLを出力から除く。HTMLはファイル名と診断テキストをエスケープし、外部リソースなしで表示できる。エディタと一括スキャンは、判定不能の理由と確認手順を同じ言語設定で表示する。`reportUnknown` が無効な場合は個別の位置を省略し、理由別の件数を記録する。IDE標準のInspectionプロファイルや個別の抑制は、専用スキャンの対象設定には適用されない。検出ルール、CSP判定、ファイルごとの設定探索は共有する。
 
+### 受容済みの指摘を記録する
+
+既知の指摘をレビューして対応を見送る場合は、そのファイルに適用される `csp-inspector.json` の `acceptedFindings` に一件ずつ記録する。IDE標準の抑制はInspectionの表示を調整する用途で、専用スキャンには適用されない。比較用のJSONは指摘の増減を調べる資料として使う。チームでエディタ・スキャン・CIに同じ判断を反映するには、最寄りのCSP設定で受容を管理する。 [JetBrainsのInspection抑制](https://www.jetbrains.com/help/idea/disabling-and-enabling-inspections.html)
+
+```json
+{
+  "policy": "script-src-attr 'none'",
+  "acceptedFindings": [
+    {
+      "path": "pages/example.html",
+      "rule": "CSP002",
+      "line": 2,
+      "column": 9,
+      "sourceSha256": "REPLACE_WITH_THE_FILE_SHA256",
+      "reason": "既存画面。イベント処理の移行時に再確認する"
+    }
+  ]
+}
+```
+
+- `path` は設定ファイルのディレクトリからの相対パス。区切りは `/` とし、`.`、`..`、空の区間は使えない。ルールID、1始まりの行・列（列はUTF-16コード単位）はスキャン結果から確認する。理由は空欄にせず、同じパス・ルール・行・列を重複登録しない。
+- `sourceSha256` はファイル全体をIDEで読み込んだテキスト（BOMなし、改行LF）としてUTF-8で表したときの、小文字64桁のSHA-256。UTF-8のファイルなら、下記のコマンドでローカルに計算できる。
+- 記録後、まだ拒否されていて、パス・位置・ルール・ハッシュが一致する指摘にだけ適用する。ファイルの内容が変わると、残っている指摘は通常の警告に戻る。新しい内容を再レビューしてから記録を更新する。記録を削除して受容を取り消せる。
+
+```sh
+python3 -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig").encode("utf-8")).hexdigest())' pages/example.html
+```
+
+エディタでは弱い警告として表示し、スキャンでは判定の「受容済み」で絞り込める。HTMLには受容済みの件数と各指摘の状態が出る。全指摘数とルール別件数には受容済みを含める。JSONでは拒否の判定に `accepted: true` が付き、差分比較では元の指摘の継続として扱う。SARIFでは `kind: external` と `status: accepted` の抑制として記録する。受容済みの指摘では `--fail-on-blocked` が失敗しない。レビュー理由とソースのハッシュはレポートに含めない。 [SARIFのsuppression仕様](https://docs.oasis-open.org/sarif/sarif/v2.1.0/cs01/sarif-v2.1.0-cs01.html)
+
 ### JSONとSARIFをローカルで利用する
 
 JSONの `schemaVersion` は1。ファイルごとの `status` で設定済み（`policy`）、未設定（`baseline`）、除外（`excluded`）、設定不正（`invalid_config`）、検査失敗（`failed`）を区別する。ルールと判定は `findings` の `ruleId` と `verdict` を参照する。パスはプロジェクト相対、行と列は1始まり（列はUTF-16コード単位）。診断文は選択した言語に従うため、絞り込みには安定したIDと判定値を使う。
@@ -74,7 +104,7 @@ macOSでは `.app/Contents/MacOS/idea` を指定します。起動スクリプ�
 | 終了コード | 意味 |
 | --- | --- |
 | `0` | スキャンとSARIF保存に成功。通常は指摘があってもこのコードを返す。 |
-| `1` | `--fail-on-blocked` を指定し、CSPで拒否された指摘がある。SARIFは保存済み。 |
+| `1` | `--fail-on-blocked` を指定し、受容済みでないCSPの拒否がある。SARIFは保存済み。 |
 | `2` | 入力・出力先が不正、または検査・保存に失敗。ファイル単位の検査失敗がある場合は、その状態を含むSARIFを保存する。 |
 | その他 | IDEランチャーやCI自体が返したエラー。 |
 

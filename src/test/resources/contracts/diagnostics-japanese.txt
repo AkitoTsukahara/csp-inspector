@@ -55,9 +55,10 @@ exclude にはglob文字列の配列を指定してください
 exclude の各要素は文字列である必要があります
 reportUnknown は真偽値である必要があります
 exclude に無効なglobパターンが含まれています
+acceptedFindings の各項目に相対パス、対応ルール、正の行・列番号、小文字のSHA-256ハッシュ、理由を指定してください。同じ指摘の重複指定はできません。
 単一のJSONオブジェクトを指定してください
 有効な単一のJSONオブジェクトを指定してください
-不明な設定項目です。指定可能な項目: policy, origin, exclude, reportUnknown, includeDefaultExcluded
+不明な設定項目です。指定可能な項目: policy, origin, exclude, reportUnknown, includeDefaultExcluded, acceptedFindings
 設定項目が重複しています: policy
 policy は文字列である必要があります
 128 KiB以下の設定ファイルを指定してください

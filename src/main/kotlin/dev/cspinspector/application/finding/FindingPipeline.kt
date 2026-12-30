@@ -18,7 +18,8 @@ internal data class Finding<Location>(
     val decision: Decision,
     val kind: FindingKind,
     val location: Location,
-    val hidden: Boolean
+    val hidden: Boolean,
+    val accepted: Boolean = false
 )
 
 internal class FindingPipeline(private val config: InspectorConfig) {

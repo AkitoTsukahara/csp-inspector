@@ -3,6 +3,7 @@ package dev.cspinspector.adapter.report.json
 /** JSON v1 fields read by report comparison. */
 internal object JsonReportSchema {
     const val JSON_SCHEMA_VERSION = 1
+    const val ACCEPTED = "accepted"
     const val COLUMN = "column"
     const val CONFIGURATION = "configuration"
     const val CONFIGURATION_MODIFIED_AT = "configurationModifiedAt"

@@ -12,7 +12,8 @@ data class InspectorConfig(
     val excludes: List<PathMatcher>,
     val reportUnknown: Boolean,
     val adoption: Boolean = false,
-    val includeDefaultExcluded: List<PathMatcher> = emptyList()
+    val includeDefaultExcluded: List<PathMatcher> = emptyList(),
+    val acceptedFindings: Map<Path, List<FindingAcceptance>> = emptyMap()
 ) {
     fun isExcluded(path: Path): Boolean = excludes.any { it.matches(path) }
 

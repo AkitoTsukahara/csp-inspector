@@ -2,6 +2,7 @@ package dev.cspinspector.adapter.report.json
 
 import dev.cspinspector.adapter.report.REPORT_TOOL_NAME
 import dev.cspinspector.adapter.report.fileStatus
+import dev.cspinspector.adapter.report.json.JsonReportSchema.ACCEPTED
 import dev.cspinspector.adapter.report.json.JsonReportSchema.COLUMN
 import dev.cspinspector.adapter.report.json.JsonReportSchema.CONFIGURATION_MODIFIED_AT
 import dev.cspinspector.adapter.report.json.JsonReportSchema.COUNT
@@ -57,6 +58,7 @@ internal object JsonReportWriter : ReportWriter {
                             LINE to it.line,
                             COLUMN to it.column,
                             VERDICT to verdict(it),
+                            ACCEPTED to it.accepted.takeIf { accepted -> accepted },
                             DIRECTIVE to it.directive,
                             MESSAGE to it.message
                         )

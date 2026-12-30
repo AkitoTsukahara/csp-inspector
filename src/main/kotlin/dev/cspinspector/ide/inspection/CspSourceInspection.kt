@@ -4,11 +4,12 @@ import com.intellij.openapi.components.service
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElementVisitor
-import dev.cspinspector.application.finding.FindingPipeline
 import dev.cspinspector.ide.config.CspConfigRepository
 import dev.cspinspector.ide.config.CspFileCheck
 import dev.cspinspector.ide.extract.CspSourceAnalysis
+import dev.cspinspector.ide.extract.CspSourceFindings
 import dev.cspinspector.ide.settings.CspPreferences
 
 abstract class CspSourceInspection : LocalInspectionTool() {
@@ -19,14 +20,18 @@ abstract class CspSourceInspection : LocalInspectionTool() {
         if (!file.language.isKindOf(languageId)) return PsiElementVisitor.EMPTY_VISITOR
         val preferences = CspPreferences.read()
         val language = preferences.diagnosticLanguage()
-        return when (val check = file.project.service<CspConfigRepository>().prepare(file.virtualFile)) {
+        val check = file.project.service<CspConfigRepository>().prepare(file.virtualFile)
+        if (isOnTheFly) markFindingAcceptanceScope(file, check is CspFileCheck.Ready && check.acceptances.isNotEmpty())
+        return when (check) {
             is CspFileCheck.Excluded -> PsiElementVisitor.EMPTY_VISITOR
             is CspFileCheck.Invalid -> {
                 holder.registerProblem(file, check.message(language), ProblemHighlightType.WEAK_WARNING)
                 PsiElementVisitor.EMPTY_VISITOR
             }
             is CspFileCheck.Ready -> {
-                val pipeline = FindingPipeline(check.config)
+                val document = if (check.acceptances.isEmpty()) null
+                    else PsiDocumentManager.getInstance(file.project).getLastCommittedDocument(file)
+                val pipeline = CspSourceFindings(check, document)
                 analyzer.visitor(file) { observation ->
                     val finding = pipeline.inspect(observation) ?: return@visitor
                     val presentation = presentDiagnostic(finding, language, preferences.emphasizeAdoption) ?: return@visitor
