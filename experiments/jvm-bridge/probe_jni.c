@@ -56,3 +56,8 @@ JNIEXPORT jint JNICALL Java_BridgeProbe_nativeExternal(
     (void)type;
     return evaluate_buffer(env, request, flags, csp_bridge_external);
 }
+
+JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_evaluate(
+        JNIEnv *env, jclass type, jbyteArray request, jint dynamic) {
+    return Java_BridgeProbe_nativeEvaluate(env, type, request, dynamic);
+}

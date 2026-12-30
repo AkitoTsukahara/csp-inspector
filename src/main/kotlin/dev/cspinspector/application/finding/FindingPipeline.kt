@@ -6,6 +6,7 @@ import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource
 import dev.cspinspector.domain.evaluation.PolicyEvaluator
+import dev.cspinspector.domain.evaluation.ResourceKind
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.rule.CspRule
 
@@ -22,12 +23,18 @@ internal data class Finding<Location>(
     val accepted: Boolean = false
 )
 
-internal class FindingPipeline(private val config: InspectorConfig) {
+internal class FindingPipeline(
+    private val config: InspectorConfig,
+    private val stringCompilation: ((Boolean) -> Decision?)? = null
+) {
     private val evaluator = PolicyEvaluator(config.policy, config.origin)
 
     fun <Location> inspect(observation: Observation<Location>): Finding<Location>? {
         val decision = when (val resource = observation.resource) {
-            is InlineResource -> evaluator.evaluateInline(resource)
+            is InlineResource -> {
+                val native = stringCompilation?.takeIf { resource.kind == ResourceKind.EVAL }
+                native?.invoke(resource.dynamic) ?: evaluator.evaluateInline(resource)
+            }
             is ExternalResource -> {
                 if (config.adoption) return null
                 evaluator.evaluateExternal(resource)

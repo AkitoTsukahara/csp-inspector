@@ -6,10 +6,11 @@ import dev.cspinspector.application.finding.Finding
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.finding.FindingPipeline
 import dev.cspinspector.ide.config.CspFileCheck
+import dev.cspinspector.ide.nativecore.CspNativeValidation
 
 /** Applies the project decision to the same committed source snapshot used by inspections and scans. */
 internal class CspSourceFindings(private val check: CspFileCheck.Ready, private val document: Document?) {
-    private val pipeline = FindingPipeline(check.config)
+    private val pipeline = FindingPipeline(check.config, CspNativeValidation.stringCompilation(check.config.policy))
     private val sourceDigest by lazy { document?.immutableCharSequence?.let(::acceptanceSourceDigest) }
 
     fun inspect(observation: PsiObservation): Finding<PsiSourceLocation>? {

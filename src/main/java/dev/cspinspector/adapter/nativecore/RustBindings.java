@@ -1,0 +1,8 @@
+package dev.cspinspector.adapter.nativecore;
+
+/** The bounded local request ABI used by the Rust validation build. */
+public final class RustBindings {
+    private RustBindings() {}
+
+    public static native int evaluate(byte[] policy, int dynamic);
+}

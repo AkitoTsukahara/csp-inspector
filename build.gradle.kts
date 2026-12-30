@@ -70,7 +70,15 @@ tasks.register("printPluginMetadata") {
     }
 }
 
+val nativeValidationLibrary = providers.gradleProperty("cspNativeValidationLibrary")
 tasks.buildPlugin {
+    nativeValidationLibrary.orNull?.let { path ->
+        val library = file(path)
+        require(library.isFile && library.name == System.mapLibraryName("csp_probe")) {
+            "Choose the native bridge library built for the validation host."
+        }
+        from(library) { into("native") }
+    }
     from(layout.projectDirectory.dir("licenses")) {
         into("licenses")
     }

@@ -49,3 +49,9 @@ IDEの次の結合試作はJNIを第一候補とする。高頻度の呼び出�
 `bash experiments/jvm-bridge/run.sh --ide-fixture` は、SDK取得済みのGradle環境でJNIを使ったアプリケーション層の比較テストを実行する。共通ポリシーごとに、文字列コンパイルの3ルール、導入候補／設定済み、判定不能の表示有無を組み合わせ、現在の `FindingPipeline` と同じ指摘になることを確認する。実験のソースとライブラリは配布ZIPには含めない。
 
 `crates/csp-jni` は JVM などからポリシーを渡すネイティブ境界を持ち、純粋な `csp-core` はその境界から独立している。共有fixtureを呼ぶ実験用コードは `probe` 機能で有効にする。製品への同梱前に、残りの観測型を同じ契約で渡せること、プラットフォームに適したバイナリーがロードされることを確認する。
+
+### 検証用ZIPでのIDE実行
+
+Intel MacではJDK 21を用意し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation` で検証用ライブラリを生成する。 `./gradlew --offline buildPlugin -PcspNativeValidationLibrary=build/jni-validation/libcsp_probe.dylib` で、同じホスト向けのZIPを作る。検証用IDEを起動する環境に `-Dcsp.inspector.validateNative=true` を渡すと、文字列コンパイルの判定にRustを呼び出す。ログの `Rust validation bridge` とSARIFを、同じZIPでフラグを省略した実行と比較する。
+
+IntelliJ IDEA 2026.3.2では、拒否されたイベント属性1件と文字列コンパイル3件について、位置・ルール・ディレクティブを含むSARIF結果が一致した。配布時の既定ZIPには検証用ライブラリを同梱しない。
