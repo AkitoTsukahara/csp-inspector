@@ -245,8 +245,9 @@ fn evaluate_file(
         report.failure("failed", "SOURCE_TOO_LARGE");
         return;
     }
-    let positions = SourcePositions::new(&source);
-    for observation in inspect_html(&source, policy, origin, adoption) {
+    let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
+    let positions = SourcePositions::new(source);
+    for observation in inspect_html(source, policy, origin, adoption) {
         let Some(disposition) =
             classify_finding(observation.decision.verdict, adoption, report_unknown)
         else {

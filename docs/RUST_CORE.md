@@ -55,3 +55,7 @@ IDEの次の結合試作はJNIを第一候補とする。高頻度の呼び出�
 Intel MacではJDK 21を用意し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation` で検証用ライブラリを生成する。 `./gradlew --offline buildPlugin -PcspNativeValidationLibrary=build/jni-validation/libcsp_probe.dylib` で、同じホスト向けのZIPを作る。検証用IDEを起動する環境に `-Dcsp.inspector.validateNative=true` を渡すと、文字列コンパイル、インラインと外部リソースの判定にRustを呼び出す。ログの `Rust validation bridge` とSARIFを、同じZIPでフラグを省略した実行と比較する。
 
 IntelliJ IDEA 2026.3.2では、拒否されたイベント属性、外部画像、文字列コンパイル3件について、位置・ルール・ディレクティブを含むSARIF結果が一致した。配布時の既定ZIPには検証用ライブラリを同梱しない。
+
+同じ検証用ZIPをIntelliJ IDEA 2026.3.2の標準Inspect Codeにも読み込ませた。UTF-16の補助文字をJSONエスケープで含む合成ポリシーを使い、現行のKotlin診断とRust有効時のCSPポリシー診断XMLが一致することを確認した。JSON文字列内の元ファイル範囲への変換はIDE側が担当する。
+
+複数のOS・CPUの検証用バイナリーをまとめる場合は、`cspNativeValidationDirectory` に `macos/x64/libcsp_probe.dylib`、`linux/x64/libcsp_probe.so`、`windows/x64/csp_probe.dll` のようなディレクトリを指定する。`arm64` も同じ階層に置ける。起動したJVMのOSとCPUに対応するファイルを読み込み、単一ホスト向けの従来の検証ZIPも利用できる。通常の配布ZIPにはどちらのオプションも指定しない。

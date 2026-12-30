@@ -24,6 +24,7 @@ import dev.cspinspector.application.config.MAX_CONFIG_BYTES
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import dev.cspinspector.domain.review.PolicyDiagnostics
 import dev.cspinspector.domain.review.PolicyFindingKind
+import dev.cspinspector.ide.nativecore.CspNativeValidation
 import dev.cspinspector.ide.settings.CspPreferences
 
 class CspPolicyInspection : LocalInspectionTool() {
@@ -58,7 +59,8 @@ class CspPolicyInspection : LocalInspectionTool() {
         val property = (file.topLevelValue as? JsonObject)?.findProperty("policy") ?: return
         val literal = property.value as? JsonStringLiteral ?: return
         val offsets by lazy { decodedOffsets(literal) }
-        for (finding in PolicyDiagnostics.inspect(config.policy)) {
+        val findings = CspNativeValidation.review(literal.value) ?: PolicyDiagnostics.inspect(config.policy)
+        for (finding in findings) {
             if (finding.kind == PolicyFindingKind.UNKNOWN && !config.reportUnknown) continue
             val highlight = if (finding.kind == PolicyFindingKind.CONFIGURATION)
                 ProblemHighlightType.GENERIC_ERROR_OR_WARNING else ProblemHighlightType.WEAK_WARNING
