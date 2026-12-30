@@ -50,6 +50,12 @@ IDEのBladeパーサーが提供するHTMLのPSIを使い、インライン`scri
 
 インラインの `script` や `style` の本文が空白以外の固定テキストから始まる場合、後続に式があっても既存のポリシーで検査する。ハッシュの照合にレンダリング後の本文が必要な場合はUNKNOWNとする。 [CSP Level 3のインライン検査](https://www.w3.org/TR/CSP3/#should-block-inline)
 
+## イベント属性と `javascript:` による遷移
+
+CSP002は、組み込み要素の標準イベント属性を `script-src-attr` で検査する。メディアやフォームなどのイベント属性も含む。ウィンドウ固有の属性は `body` と `frameset` に適用する。カスタムコンポーネントの属性と、独自の `on` で始まる属性は対象外。 [HTMLイベントハンドラー仕様](https://html.spec.whatwg.org/multipage/webappapis.html#event-handlers)
+
+CSP003は、リンクの `href`、フレームの `src`、フォームの `action`、送信コントロールの `formaction` で使われる `javascript:` を `script-src-elem` で検査する。`srcdoc` が優先される `iframe` や、ダイアログを閉じるフォームは対象外。 [HTMLナビゲーション仕様](https://html.spec.whatwg.org/multipage/browsing-the-web.html#the-javascript:-url-special-case) · [CSP Level 3](https://w3c.github.io/webappsec-csp/#script-src-elem)
+
 ## テンプレート内のJavaScript
 
 JavaScript言語機能が有効な場合、HTMLとBladeのインライン `<script>` と標準イベント属性に対し、IDEが生成したJavaScriptの構文情報を使って CSP004〜006 と CSP014 を検査する。エディタではHTMLのCSP Inspectionが担当する。一括スキャンも同じ判定処理を使い、ホストファイルの最寄りの設定、相対パス、行・列をレポートに記録する。

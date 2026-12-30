@@ -43,6 +43,9 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                 val tag = element
                 val tagName = tag.localName.lowercase(Locale.ROOT)
                 val attrs = tag.attributes.associateBy { it.name.lowercase(Locale.ROOT) }
+                val navigationAttribute = HtmlScriptAttributes.navigationAttribute(tag, attrs)
+                val navigation = navigationAttribute?.let(attrs::get)
+                val isJavaScriptNavigation = navigation?.value?.let(HtmlScriptAttributes::isJavaScriptUrl) == true
                 val dynamicOpeningTag = syntax.hasGeneratedAttributes(tag)
 
                 fun dynamicValue(attr: XmlAttribute?): Boolean =
@@ -85,7 +88,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                     val dynamic = dynamicValue(attribute)
                     if (value.isBlank() && !dynamic) continue
                     when {
-                        name in EVENT_ATTRIBUTES -> {
+                        HtmlScriptAttributes.isEventHandler(tag, name) -> {
                             report(attribute, InlineResource(ResourceKind.SCRIPT_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
                                 CspRule.INLINE_EVENT_HANDLER)
                             if (!dynamic && !dynamicOpeningTag) embedded.inspectHandler(attribute)
@@ -93,8 +96,8 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                         name == "style" -> report(attribute,
                             InlineResource(ResourceKind.STYLE_ATTRIBUTE, dynamic = dynamic || dynamicOpeningTag),
                             CspRule.STYLE_ATTRIBUTE)
-                        tagName in setOf("a", "area") && name == "href" &&
-                            (value.trimStart().startsWith("javascript:", ignoreCase = true) || syntax.mayRenderDifferentAttributeValue(dynamic)) ->
+                        name == navigationAttribute && (isJavaScriptNavigation ||
+                            name == "href" && syntax.mayRenderDifferentAttributeValue(dynamic)) ->
                             report(attribute,
                                 InlineResource(ResourceKind.JAVASCRIPT_URL, dynamic = dynamic || dynamicOpeningTag),
                                 CspRule.JAVASCRIPT_URL)
@@ -128,7 +131,8 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                             external(attrs["href"], ResourceKind.STYLE_ELEMENT, CspRule.EXTERNAL_STYLESHEET, dynamicRel)
                     }
                     "img" -> external(attrs["src"], ResourceKind.IMAGE, CspRule.IMAGE_URL)
-                    "iframe" -> if ("srcdoc" !in attrs) external(attrs["src"], ResourceKind.FRAME, CspRule.FRAME_URL)
+                    "iframe" -> if ("srcdoc" !in attrs && !isJavaScriptNavigation)
+                        external(attrs["src"], ResourceKind.FRAME, CspRule.FRAME_URL)
                 }
             }
         }
@@ -141,17 +145,5 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
     private val SCRIPT_TYPES = setOf(
         "text/javascript", "application/javascript", "application/ecmascript", "text/ecmascript",
         "application/x-javascript", "text/jscript", "text/livescript", "text/x-javascript"
-    )
-    // Deliberately enumerated; not every HTML attribute beginning in "on" is an event handler.
-    private val EVENT_ATTRIBUTES = setOf(
-        "onclick", "ondblclick", "onauxclick", "oncontextmenu", "oninput", "onchange", "onsubmit",
-        "onreset", "onfocus", "onblur", "onfocusin", "onfocusout", "onload", "onerror", "onabort",
-        "onkeydown", "onkeyup", "onkeypress", "onmousedown", "onmouseup", "onmousemove",
-        "onmouseenter", "onmouseleave", "onmouseover", "onmouseout", "onwheel", "onscroll",
-        "onpointerdown", "onpointerup", "onpointermove", "onpointerenter", "onpointerleave",
-        "ontouchstart", "ontouchmove", "ontouchend", "ontouchcancel", "ondrag", "ondragstart",
-        "ondragend", "ondragover", "ondrop", "oncopy", "oncut", "onpaste", "onbeforeinput",
-        "onanimationstart", "onanimationend", "ontransitionend", "onplay", "onpause", "onended",
-        "onresize", "ontoggle", "oninvalid", "onselect", "onbeforeunload", "onunload"
     )
 }
