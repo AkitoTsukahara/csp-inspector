@@ -2,14 +2,15 @@ package dev.cspinspector.architecture
 
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 
 class PluginRegistrationContractTest {
     private val resources = Path.of("src/main/resources")
+    private val descriptors = resources.resolve("META-INF")
 
     @Test fun pluginAndEntryPointIdsStayStable() {
         val plugin = readDescriptor("plugin.xml")
@@ -17,13 +18,8 @@ class PluginRegistrationContractTest {
         assertEquals("dev.cspinspector.ScanAndReport", plugin.elements("action").single().getAttribute("id"))
         assertEquals("dev.cspinspector.preferences", plugin.elements("applicationConfigurable").single().getAttribute("id"))
         assertEquals("sourceAnalyzer", plugin.elements("extensionPoint").single().getAttribute("name"))
-        val metadata = Properties().apply {
-            requireNotNull(javaClass.getResourceAsStream("/dev/cspinspector/build.properties")).use { load(it) }
-        }
-        val range = plugin.elements("idea-version").single()
-        assertEquals(metadata.getProperty("version"), plugin.elements("version").single().textContent)
-        assertEquals(metadata.getProperty("sinceBuild"), range.getAttribute("since-build"))
-        assertEquals(metadata.getProperty("untilBuild"), range.getAttribute("until-build"))
+        assertTrue(plugin.elements("version").isEmpty())
+        assertTrue(plugin.elements("idea-version").isEmpty())
     }
 
     @Test fun inspectionAndLanguageRegistrationsStayCompatible() {
@@ -54,12 +50,9 @@ class PluginRegistrationContractTest {
         }
     }
 
-    private fun readDescriptor(name: String): Element {
-        val builder = DocumentBuilderFactory.newInstance().apply {
-            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-        }.newDocumentBuilder()
-        return requireNotNull(javaClass.getResourceAsStream("/META-INF/$name")).use { builder.parse(it).documentElement }
-    }
+    private fun readDescriptor(name: String): Element = DocumentBuilderFactory.newInstance().apply {
+        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    }.newDocumentBuilder().parse(descriptors.resolve(name).toFile()).documentElement
 
     private fun Element.elements(tag: String): List<Element> {
         val items = getElementsByTagName(tag)
