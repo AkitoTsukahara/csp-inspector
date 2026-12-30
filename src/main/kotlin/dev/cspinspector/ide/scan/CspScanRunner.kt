@@ -2,7 +2,6 @@ package dev.cspinspector.ide.scan
 
 import com.intellij.openapi.components.service
 import com.intellij.openapi.application.ReadAction
-import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
@@ -30,6 +29,7 @@ import dev.cspinspector.ide.extract.positionIn
 import dev.cspinspector.ide.extract.visitSubtree
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.CancellationException
 
 internal class CspScanRunner(private val project: Project, private val root: VirtualFile, private val language: DiagnosticLanguage) {
     fun run(options: ScanOptions, version: String, indicator: ProgressIndicator): ScanResult {
@@ -84,19 +84,25 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
 
     companion object {
         fun scanFile(project: Project, file: VirtualFile, path: String, language: DiagnosticLanguage): ScanFile {
-            val failure = language.message("scan.progress.could.not.inspect.this.file")
+            fun failed(reason: String, configuration: String? = null) =
+                ScanFile(path, ScanFileStatus.FAILED, configuration, error = language.message(reason))
+
             return try {
-                if (!file.isValid) return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                if (!file.isValid) return failed("scan.failure.file.unavailable")
                 when (val check = project.service<CspConfigRepository>().prepare(file)) {
                     is CspFileCheck.Excluded -> ScanFile(path, ScanFileStatus.EXCLUDED, check.path)
-                    is CspFileCheck.Invalid -> ScanFile(path,
-                        if (check.problem == ConfigProblem.UNREADABLE) ScanFileStatus.FAILED else ScanFileStatus.INVALID_CONFIG,
-                        check.path, error = check.message(language))
+                    is CspFileCheck.Invalid -> {
+                        if (check.problem == ConfigProblem.UNREADABLE)
+                            failed("scan.failure.configuration.unreadable", check.path)
+                        else ScanFile(path, ScanFileStatus.INVALID_CONFIG, check.path, error = check.message(language))
+                    }
                     is CspFileCheck.Ready -> {
-                        val (psi, analyzer) = PsiManager.getInstance(project).findFile(file)?.let(CspSourceAnalysis::target)
-                            ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                        val syntax = PsiManager.getInstance(project).findFile(file)
+                            ?: return failed("scan.failure.syntax.unavailable", check.path)
+                        val (psi, analyzer) = CspSourceAnalysis.target(syntax)
+                            ?: return failed("scan.failure.language.unsupported", check.path)
                         val document = PsiDocumentManager.getInstance(project).getLastCommittedDocument(psi)
-                            ?: return ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                            ?: return failed("scan.failure.document.unavailable", check.path)
                         val findings = mutableListOf<ScanFinding>()
                         var hiddenUnknown = 0
                         val hiddenUnknownReasons = mutableMapOf<UnknownReason, Int>()
@@ -119,10 +125,11 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                             hiddenUnknownReasons = hiddenUnknownReasons)
                     }
                 }
-            } catch (ex: ProcessCanceledException) {
+            } catch (ex: CancellationException) {
                 throw ex
             } catch (_: Exception) {
-                ScanFile(path, ScanFileStatus.FAILED, error = failure)
+                ProgressManager.checkCanceled()
+                failed("scan.failure.inspection.interrupted")
             }
         }
     }
