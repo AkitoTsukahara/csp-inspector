@@ -4,7 +4,7 @@ import org.jetbrains.intellij.platform.gradle.tasks.SignPluginTask
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginSignatureTask
 
 plugins {
-    kotlin("jvm") version "2.3.0"
+    kotlin("jvm") version "2.5.0"
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.cspinspector"
@@ -27,7 +27,7 @@ repositories {
 }
 val bladeFixturePlugins = providers.gradleProperty("bladeFixturePlugins")
 dependencies {
-    implementation("com.google.code.gson:gson:2.13.2")
+    implementation("com.google.code.gson:gson:2.15.0")
     testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         intellijIdea("2026.1")
