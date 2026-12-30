@@ -1,17 +1,19 @@
-# CSP Inspector — v0.1.5 リリース候補
+# CSP Inspector
 
-CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。特定の言語・フレームワークには特化せず、Web開発全般を対象とします。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
+CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm・IntelliJ IDEA向けプラグインです。編集中に診断を確認し、プロジェクトをまとめてスキャンして、修正前後の結果を比較できます。
 
-[v0.1.5 リリースノート](RELEASE_NOTES.md)
+[利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](RELEASE_NOTES.md)
 
-## Macでプラグインを試す
+## インストールして試す
+
+CSP Inspectorは開発中です。提供された検証用ZIPを使うか、JDK 21で `./gradlew buildPlugin` を実行すると `build/distributions/` にZIPが生成されます。対象はHTMLと、IDEの言語機能が有効なJavaScript・TypeScript・Bladeです。
 
 1. **PhpStorm 2026.3.2（PS-263.9005.83）** を第一の検証対象にしています。IntelliJ IDEA 2026.1〜2026.3でも試せるように互換範囲を261〜263系に設定しています。
 2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、Gradleで `build/distributions/` に生成したプラグインZIP（または別途提供した検証用ZIP）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
 3. 必要に応じてIDEを再起動。
 4. リポジトリのルート、または `examples/` ディレクトリをプロジェクトとして開く。
 5. `examples/index.html`（examplesを直接開いた場合は `index.html`）を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
-6. `csp-inspector.json` の `policy` を変更して保存する。開発版では開いているエディタの診断を再検査する。バッチの結果を更新するには一括スキャンを再実行する。
+6. **Tools → CSP Inspector スキャンとレポート** を開き、結果を確認します。まず一件だけ試すなら、[最初のCSP指摘を直す](docs/SCAN_REPORT.md#最初の指摘を修正する)を参照してください。
 
 v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
 

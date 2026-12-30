@@ -1,14 +1,21 @@
 # CSP Inspector
 
-Experimental JetBrains plugin for identifying potential Content Security Policy conflicts while editing HTML, JavaScript and TypeScript. JavaScript and TypeScript analysis uses the IDE's bundled JavaScript plugin when available.
+Find the code you need to review when introducing or maintaining Content Security Policy in PhpStorm and IntelliJ IDEA. See findings while editing, scan a whole project, and compare the results after a change.
 
-> CSP Inspector is a conservative static-analysis aid, not a CSP compliance checker or a substitute for browser-level testing. An absence of warnings is not proof of CSP compliance or application security.
+[User guide](docs/USER_GUIDE.md) · [日本語](README.ja.md) · [Release notes](RELEASE_NOTES.md)
 
-## 0.1.5 release candidate
+## Try CSP Inspector
 
-[日本語の検証手順](README.ja.md) · [Release notes](RELEASE_NOTES.md)
+1. Get a test ZIP from the project or build one with JDK 21 using `./gradlew buildPlugin`. The generated ZIP is in `build/distributions/`.
+2. Open **Settings → Plugins → gear → Install Plugin from Disk** and select the ZIP. Restart the IDE if prompted.
+3. Open [examples](examples/) as a project, then run **Tools → CSP Inspector Scan and Report**. Select a finding to jump to source, or save an offline HTML report.
+4. Pick one issue to fix using the [first-finding exercise](docs/USER_GUIDE.md#fix-one-finding). Save the original results as JSON so you can compare them after the change.
 
-The plugin declares compatibility with IDE builds 261–263. The Gradle build uses JDK 21 and targets IntelliJ IDEA 2026.1. The ZIP was installed in PhpStorm and IntelliJ IDEA 2026.3.2. A manual scan of the example found eight issues in each IDE and exported an offline HTML report.
+The plugin is in development. The [user guide](docs/USER_GUIDE.md) covers updates, project configuration, and the available report formats.
+
+## Supported IDEs and files
+
+CSP Inspector declares compatibility with IDE builds 261–263. It checks HTML, JavaScript and TypeScript when the IDE’s JavaScript support is available, and Blade when the corresponding JetBrains plugins are enabled. The Gradle build targets IntelliJ IDEA 2026.1. PhpStorm and IntelliJ IDEA 2026.3.2 were used for installation, scan and HTML export verification.
 
 Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 262. On both 263 IDEs it reports an unresolved `com.intellij.modules.xml` dependency. The [verification record](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) lists the IDE builds, results and cause. The plugin is still in development.
 
