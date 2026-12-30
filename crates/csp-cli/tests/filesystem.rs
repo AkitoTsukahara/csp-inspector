@@ -444,3 +444,33 @@ fn html_cli_ignores_non_html_tokens_and_carries_hidden_unknown_reasons() {
         1
     );
 }
+
+#[test]
+fn html_cli_uses_ide_columns_when_a_utf8_bom_is_present() {
+    use csp_cli::{scan_html, Options};
+
+    let project = Project::new();
+    fs::write(
+        project.0.join("csp-inspector.json"),
+        r#"{"policy":"script-src-attr 'none'"}"#,
+    )
+    .unwrap();
+    fs::write(
+        project.0.join("page.html"),
+        "\u{feff}😀<button onclick='sample()'>Example</button>\r\n",
+    )
+    .unwrap();
+    let output = project.0.join("bom.sarif");
+    let summary = scan_html(Options {
+        root: &project.0,
+        selection: Path::new("page.html"),
+        output: &output,
+        exclude: Vec::new(),
+        fail_on_blocked: true,
+    })
+    .unwrap();
+    assert_eq!(summary.blocked, 1);
+    let report: serde_json::Value = serde_json::from_slice(&fs::read(output).unwrap()).unwrap();
+    let region = &report["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"];
+    assert_eq!(*region, serde_json::json!({"startLine":1,"startColumn":11}));
+}
