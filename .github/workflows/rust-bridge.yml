@@ -11,6 +11,7 @@ on:
       - "experiments/jvm-bridge/**"
       - "fixtures/core/string-compilation.tsv"
       - "scripts/test-native-plugin.sh"
+      - "scripts/test-native-macos-sdk.py"
       - "build.gradle.kts"
       - "src/main/java/dev/cspinspector/adapter/nativecore/**"
       - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, macos-latest, windows-latest]
+        runner: [ubuntu-latest, macos-15, windows-latest]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
@@ -69,6 +70,15 @@ jobs:
             member="native/macos/$arch/libcsp_probe.dylib"
             unzip -p "${archives[0]}" "csp-inspector/$member" | cmp "build/jni-validation/${member#native/}" -
           done
+      - name: Compare Rust and Kotlin scan results in macOS IntelliJ IDEA
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          sdk="$(./gradlew --offline -q printCspScanIdePath)"
+          archives=(build/distributions/*.zip)
+          test "${#archives[@]}" -eq 1
+          python3 scripts/test-native-macos-sdk.py "$sdk" "${archives[0]}"
       - name: Run JNI probe on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -104,6 +114,14 @@ jobs:
           cargo fetch --locked
           mkdir -p build/jni-validation/linux/x64
           bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation/linux/x64
+          library=build/jni-validation/linux/x64/libcsp_probe.so
+          version_info="$(LC_ALL=C readelf --wide --version-info "$library")"
+          glibc="$(sed -nE 's/.*Name: GLIBC_([0-9]+(\.[0-9]+)+) .*/\1/p' <<< "$version_info" | sort -V | tail -n 1)"
+          test -n "$glibc"
+          printf 'Linux JNI validation library requires glibc %s based on ELF symbol versions.\n' "$glibc"
+          if [[ "$(printf '2.28\n%s\n' "$glibc" | sort -V | tail -n 1)" != 2.28 ]]; then
+            echo "::warning title=Linux validation library::glibc $glibc exceeds the IDE baseline of 2.28. Use a baseline build before distribution."
+          fi
           ./gradlew buildPlugin -PcspNativeValidationDirectory=build/jni-validation
           launcher="$(./gradlew -q printCspScanIdePath)/bin/idea.sh"
           archives=(build/distributions/*.zip)

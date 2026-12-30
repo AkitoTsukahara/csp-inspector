@@ -11,7 +11,7 @@ CSP Inspectorのポリシー判定を、IDE・PSI・ファイル入出力から�
 | ポリシー診断 | Rustコアが診断ルールと範囲を返す。ポリシー内のUTF-16オフセットを設定ファイル中の位置に戻す処理は既存IDE側に置く。 |
 | IDEの表示とレポート | JavaScript／TypeScriptやBladeなどのIDE機能、エディタ位置、設定階層・除外、受容済み、日英メッセージ、レポート、差分比較はKotlin/JVM側に残す。 |
 
-先行実装の `crates/csp-core` では、ポリシーのトークン化、ソース式の分類、ポリシー診断（CSPP001〜008）、CSP004〜006で共通の文字列コンパイル判定、インライン要素・属性・javascript URLの判定をテストできる。両言語が `fixtures/core/` の同じ入力と期待値を読み、ルールID・判定・適用ディレクティブ・理由コードを照合する。既存プラグインはKotlinの判定を使用する。
+先行実装の `crates/csp-core` では、ポリシーのトークン化、ソース式の分類、ポリシー診断（CSPP001〜008）、CSP004〜006で共通の文字列コンパイル判定、インライン要素・属性・javascript URLの判定をテストできる。両言語が `fixtures/core/` の同じ入力と期待値を読み、ルールID・判定・適用ディレクティブ・理由コードを照合する。ネイティブライブラリを同梱した配布候補では、対象プラットフォームのRust判定を既定で使う。
 
 ```sh
 cargo test --workspace --locked --offline
@@ -52,12 +52,40 @@ IDEの次の結合試作はJNIを第一候補とする。高頻度の呼び出�
 
 ### 検証用ZIPでのIDE実行
 
-Intel MacではJDK 21を用意し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation` で検証用ライブラリを生成する。 `./gradlew --offline buildPlugin -PcspNativeValidationLibrary=build/jni-validation/libcsp_probe.dylib` で、同じホスト向けのZIPを作る。検証用IDEを起動する環境に `-Dcsp.inspector.validateNative=true` を渡すと、文字列コンパイル、インラインと外部リソースの判定にRustを呼び出す。ログの `Rust validation bridge` とSARIFを、同じZIPでフラグを省略した実行と比較する。
+Intel MacではJDK 21を用意し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation` で検証用ライブラリを生成する。 `./gradlew --offline buildPlugin -PcspNativeValidationLibrary=build/jni-validation/libcsp_probe.dylib` で、同じホスト向けのZIPを作る。同梱したライブラリは通常起動時の検査で読み込まれる。同じZIPに対して `-Dcsp.inspector.native.enabled=false` を指定するとKotlinで比較できる。ログとSARIFは `scripts/test-native-plugin.sh` で照合する。
 
-IntelliJ IDEA 2026.3.2では、拒否されたイベント属性、外部画像、文字列コンパイル3件について、位置・ルール・ディレクティブを含むSARIF結果が一致した。配布時の既定ZIPには検証用ライブラリを同梱しない。
+IntelliJ IDEA 2026.3.2では、拒否されたイベント属性、外部画像、文字列コンパイル3件について、位置・ルール・ディレクティブを含むSARIF結果が一致した。開発用ビルドではネイティブライブラリを指定しない場合、Kotlinで判定する。
 
 同じ検証用ZIPをIntelliJ IDEA 2026.3.2の標準Inspect Codeにも読み込ませた。UTF-16の補助文字をJSONエスケープで含む合成ポリシーを使い、現行のKotlin診断とRust有効時のCSPポリシー診断XMLが一致することを確認した。JSON文字列内の元ファイル範囲への変換はIDE側が担当する。
 
-複数のOS・CPUの検証用バイナリーをまとめる場合は、`cspNativeValidationDirectory` に `macos/x64/libcsp_probe.dylib`、`linux/x64/libcsp_probe.so`、`windows/x64/csp_probe.dll` のようなディレクトリを指定する。`arm64` も同じ階層に置ける。起動したJVMのOSとCPUに対応するファイルを読み込み、単一ホスト向けの従来の検証ZIPも利用できる。通常の配布ZIPにはどちらのオプションも指定しない。
+Gradleが展開したmacOS SDKでスキャンを比較する場合は、`python3 scripts/test-native-macos-sdk.py "$(./gradlew --offline -q printCspScanIdePath)" <検証用ZIP>` を使う。テンポラリの `.app` に署名時の構成を復元し、署名を検証してからヘッドレスでKotlin、Rust、ライブラリ破損時の3経路を比較する。
+
+複数のOS・CPUの検証用バイナリーをまとめる場合は、`cspNativeValidationDirectory` に `macos/x64/libcsp_probe.dylib`、`linux/x64/libcsp_probe.so`、`windows/x64/csp_probe.dll` のようなディレクトリを指定する。`arm64` も同じ階層に置ける。起動したJVMのOSとCPUに対応するファイルを読み込み、単一ホスト向けの従来の検証ZIPも利用できる。配布候補の組み立てには、次の専用の手順を使う。
 
 macOSの2種類を同じZIPに含める場合は、Rustの `x86_64-apple-darwin` と `aarch64-apple-darwin` を取得し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-macos-variants build/jni-validation` を実行する。JDK 21とXcodeのコマンドラインツールが必要。ホスト向けのJNIをJavaから実行し、もう一方をクロスビルドする。CIでは各Mach-OのCPU種別を検証し、Gradleで作ったZIP内の2ファイルが生成したライブラリと一致することを確認する。
+
+Linuxの検証用ZIPを作るCIでは、`readelf --wide --version-info` で実際の共有ライブラリが要求するglibcのシンボル版を記録する。IntelliJ IDEAが示す下限はglibc 2.28。検証用ランナーで生成したライブラリがこの版を上回る場合は、CIの警告を確認し、正式同梱前に対応するビルド環境で生成して下限の環境でもロードを試す。 [IntelliJ IDEAのシステム要件](https://www.jetbrains.com/help/idea/installation-guide.html#requirements)
+
+### Linux配布候補のglibc 2.28検証
+
+`Linux native distribution compatibility` ワークフローは、Linux x64・ARM64で同じ手順を実行する。Red Hat UBI 8.10をイメージのダイジェストで固定し、コンテナ内のglibcが実際に2.28であることを確認する。JDK 21とRustは既存のCIツールチェーンを使い、依存取得後のコンパイルと検査はネットワークを無効にして実行する。 [Red Hat UBI 8](https://catalog.redhat.com/en/software/containers/detail/5c647760bed8bd28d0e38f9f)
+
+`bash experiments/jvm-bridge/run.sh --emit-linux-runtime <既存の出力ディレクトリ>` は、ベンチマーク用のJNIエントリを含めずに `libcsp_probe.so` を生成する。公開glibc ABIの下限が2.28以内か確認し、JDKから実際の `RustBindings` を呼んで共通fixtureとインライン・外部URL・ポリシー診断の応答を検査する。CIは検査したライブラリを検証用ZIPに収録し、ZIP内でバイト一致も確認する。同じglibc 2.28環境でIntelliJ IDEAを起動し、Kotlin、Rust、ライブラリ破損時のSARIFを比較する。正式同梱と公開は #96 で追跡する。
+
+### 署名付き配布候補の作成
+
+`Native release package` CIはLinux・macOSのx64／ARM64とWindows x64の配布用ライブラリを生成する。ZIPには5種類のライブラリが必要で、配布対象のJVMでは通常起動時に対応するバイナリを読み込む。対象外のCPUや、ロード／JNI呼び出しに失敗した環境はKotlinで検査する。観測をJNIで扱えないときも、その判定はKotlinで行う。CIは一時証明書でZIPを署名し、署名とバイナリの一致、通常起動・Kotlin・ロード失敗時のSARIFを確認する。
+
+ローカルの配布候補は、検証した同一CI実行のネイティブ成果物を取得して署名する。
+
+```sh
+gh run download <CI実行ID> --pattern 'csp-native-*' --dir build/native-artifacts
+bash scripts/stage-native-release.sh build/native-artifacts build/native-release
+export CSP_SIGNING_PRIVATE_KEY_FILE="$HOME/Library/Application Support/CSP Inspector/signing/private-key.pem"
+export CSP_SIGNING_CERTIFICATE_CHAIN_FILE="$HOME/Library/Application Support/CSP Inspector/signing/certificate.pem"
+export PRIVATE_KEY_PASSWORD="$(security find-generic-password -a "$(id -un)" -s dev.cspinspector.plugin-signing -w)"
+./gradlew --no-daemon signReleasePlugin -PcspNativeReleaseDirectory=build/native-release
+unset PRIVATE_KEY_PASSWORD
+```
+
+`signReleasePlugin` はJetBrains ZIP Signerを使い、`build/distributions/*-signed.zip` の署名を検証する。自己署名の配布候補をInstall Plugin from Diskで検証するときは、公開証明書をIDEのManage Plugin Certificatesか隔離用のトラストストアに登録する。署名鍵とパスフレーズはローカルに保管する。公開は別途確認する。 [JetBrainsのプラグイン署名](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)

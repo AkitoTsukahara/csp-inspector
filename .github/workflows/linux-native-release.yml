@@ -1,0 +1,122 @@
+name: Linux native distribution compatibility
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/linux-native-release.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/csp-core/**"
+      - "crates/csp-jni/**"
+      - "experiments/jvm-bridge/**"
+      - "fixtures/core/string-compilation.tsv"
+      - "scripts/check-linux-native-abi.sh"
+      - "scripts/test-native-plugin.sh"
+      - "build.gradle.kts"
+      - "src/main/java/dev/cspinspector/adapter/nativecore/**"
+      - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
+      - "src/main/kotlin/dev/cspinspector/application/finding/FindingPipeline.kt"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      collect-libraries:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  glibc-228:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      RUST_VERSION: '1.100.0'
+      CSP_LINUX_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+          persist-credentials: false
+      - name: Verify checked-out commit
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          if [ -n "$EXPECTED_PR_HEAD" ]; then
+            test "$(git rev-parse HEAD^2)" = "$EXPECTED_PR_HEAD"
+          fi
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Prepare the Linux build environment
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          cargo "+$RUST_VERSION" fetch --locked
+          docker build --tag csp-jni-glibc-228 - < experiments/jvm-bridge/glibc-2.28.Dockerfile
+      - name: Build, inspect, and load the JNI library on glibc 2.28
+        shell: bash
+        run: |
+          rust_toolchain="$(dirname "$(dirname "$(rustup which --toolchain "$RUST_VERSION" cargo)")")"
+          native_directory="$PWD/build/jni-runtime/linux/$CSP_LINUX_ARCH"
+          mkdir -p "$native_directory"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$PWD,target=/source,readonly" \
+            --mount "type=bind,source=$native_directory,target=/output" \
+            --mount "type=bind,source=$rust_toolchain,target=/rust,readonly" \
+            --mount "type=bind,source=${CARGO_HOME:-$HOME/.cargo}/registry,target=/registry" \
+            --mount "type=bind,source=$JAVA_HOME,target=/jdk,readonly" \
+            --env JAVA_HOME=/jdk --env CARGO_HOME=/tmp/csp-cargo \
+            csp-jni-glibc-228 bash -euo pipefail -c '
+              test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.28"
+              getconf GNU_LIBC_VERSION
+              export PATH="/rust/bin:$PATH"
+              mkdir -p "$CARGO_HOME"
+              ln -s /registry "$CARGO_HOME/registry"
+              bash /source/experiments/jvm-bridge/run.sh --emit-linux-runtime /output
+            '
+      - name: Assemble the IDE validation ZIP
+        shell: bash
+        run: |
+          ./gradlew buildPlugin -PcspNativeValidationDirectory=build/jni-runtime
+          archives=(build/distributions/*.zip)
+          test "${#archives[@]}" -eq 1
+          member="linux/$CSP_LINUX_ARCH/libcsp_probe.so"
+          unzip -p "${archives[0]}" "csp-inspector/native/$member" | cmp "build/jni-runtime/$member" -
+      - name: Compare Kotlin and Rust SARIF on glibc 2.28
+        shell: bash
+        run: |
+          sdk="$(./gradlew -q printCspScanIdePath)"
+          archives=(build/distributions/*.zip)
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$PWD/scripts,target=/scripts,readonly" \
+            --mount "type=bind,source=$sdk,target=/ide,readonly" \
+            --mount "type=bind,source=$PWD/${archives[0]},target=/plugin.zip,readonly" \
+            csp-jni-glibc-228 bash -euo pipefail -c '
+              test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.28"
+              getconf GNU_LIBC_VERSION
+              export HOME=/tmp/csp-home
+              mkdir -p "$HOME"
+              timeout 300s bash /scripts/test-native-plugin.sh /ide/bin/idea.sh /plugin.zip
+            '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.collect-libraries
+        with:
+          name: csp-native-linux-${{ matrix.arch }}
+          path: build/jni-runtime/linux/${{ matrix.arch }}/libcsp_probe.so
+          if-no-files-found: error
+          retention-days: 3

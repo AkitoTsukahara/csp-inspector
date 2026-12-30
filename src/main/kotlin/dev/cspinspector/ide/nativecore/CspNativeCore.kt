@@ -1,8 +1,7 @@
 package dev.cspinspector.ide.nativecore
 
-import com.intellij.ide.plugins.PluginManagerCore
+import com.intellij.openapi.application.PluginPathManager
 import com.intellij.openapi.diagnostic.Logger
-import com.intellij.openapi.extensions.PluginId
 import dev.cspinspector.adapter.nativecore.RustBindings
 import dev.cspinspector.domain.evaluation.CspResource
 import dev.cspinspector.domain.evaluation.Decision
@@ -22,29 +21,38 @@ import java.nio.file.Path
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Connects a platform-specific validation archive to the normal inspection and batch paths. */
-internal object CspNativeValidation {
-    private val log = Logger.getInstance(CspNativeValidation::class.java)
-    private val validationEnabled = java.lang.Boolean.getBoolean("csp.inspector.validateNative")
+/** Uses the bundled Rust core when available and keeps Kotlin as a local fallback. */
+internal object CspNativeCore {
+    private val log = Logger.getInstance(CspNativeCore::class.java)
+    private val disabled = AtomicBoolean(System.getProperty("csp.inspector.native.enabled").equals("false", true))
     private val usedEval = AtomicBoolean()
     private val usedInline = AtomicBoolean()
     private val usedExternal = AtomicBoolean()
     private val usedReview = AtomicBoolean()
     private val nativeReady by lazy {
-        if (!validationEnabled) return@lazy false
-        val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.cspinspector")) ?: return@lazy false
-        val binary = findLibrary(plugin.pluginPath.resolve("native")) ?: return@lazy false
+        val directory = PluginPathManager.getPluginResource(CspNativeCore::class.java, "native")?.toPath()
+            ?: return@lazy false
+        val binary = findLibrary(directory) ?: return@lazy false
         try {
             System.load(binary.toAbsolutePath().toString())
+            log.info("CSP Inspector loaded the bundled Rust core.")
             true
         } catch (_: LinkageError) {
-            log.warn("CSP Inspector native validation library could not be loaded.")
+            disable("could not be loaded")
             false
         } catch (_: SecurityException) {
-            log.warn("CSP Inspector native validation library could not be loaded.")
+            disable("could not be loaded")
             false
         }
     }
+
+    private fun disable(reason: String) {
+        if (disabled.compareAndSet(false, true)) {
+            log.warn("CSP Inspector Rust core $reason. Using Kotlin.")
+        }
+    }
+
+    private fun isReady(): Boolean = !disabled.get() && nativeReady && !disabled.get()
 
     private fun findLibrary(directory: Path): Path? {
         val osName = System.getProperty("os.name").lowercase(Locale.ROOT)
@@ -65,7 +73,7 @@ internal object CspNativeValidation {
     }
 
     fun evaluator(policy: Policy, origin: URI?): ((CspResource) -> Decision?)? {
-        if (!nativeReady) return null
+        if (!isReady()) return null
         val policyText = policy.directives.values.joinToString(";") {
             (listOf(it.name) + it.sources).joinToString(" ")
         }
@@ -86,10 +94,11 @@ internal object CspNativeValidation {
     }
 
     fun review(policy: String): List<PolicyFinding>? {
-        if (!nativeReady) return null
+        if (!isReady()) return null
         val output = try {
             RustBindings.review(policy.toByteArray(Charsets.UTF_8)) ?: return null
         } catch (_: LinkageError) {
+            disable("has an incompatible JNI entry point")
             return null
         }
         val findings = mutableListOf<PolicyFinding>()
@@ -109,7 +118,7 @@ internal object CspNativeValidation {
             findings.add(PolicyFinding(rule, directive, range, kind))
         }
         if (usedReview.compareAndSet(false, true)) {
-            log.info("CSP Inspector reviewed a policy through the Rust validation bridge.")
+            log.info("CSP Inspector reviewed a policy through the Rust core.")
         }
         return findings
     }
@@ -162,14 +171,16 @@ internal object CspNativeValidation {
     }
 
     private fun evaluate(used: AtomicBoolean, operation: String, call: () -> Int): Decision? {
+        if (disabled.get()) return null
         val packed = try {
             call()
         } catch (_: LinkageError) {
-            -3
+            disable("has an incompatible JNI entry point")
+            return null
         }
         return decode(packed)?.also {
             if (used.compareAndSet(false, true)) {
-                log.info("CSP Inspector evaluated an observation for " + operation + " through the Rust validation bridge.")
+                log.info("CSP Inspector evaluated an observation for " + operation + " through the Rust core.")
             }
         }
     }
