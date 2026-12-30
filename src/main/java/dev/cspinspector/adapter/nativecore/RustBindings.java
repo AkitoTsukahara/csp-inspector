@@ -5,4 +5,5 @@ public final class RustBindings {
     private RustBindings() {}
 
     public static native int evaluate(byte[] policy, int dynamic);
+    public static native int inline(byte[] observation, int flags);
 }
