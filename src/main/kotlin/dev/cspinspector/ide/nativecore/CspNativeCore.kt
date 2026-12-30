@@ -1,8 +1,7 @@
 package dev.cspinspector.ide.nativecore
 
-import com.intellij.ide.plugins.PluginManagerCore
+import com.intellij.openapi.application.PluginPathManager
 import com.intellij.openapi.diagnostic.Logger
-import com.intellij.openapi.extensions.PluginId
 import dev.cspinspector.adapter.nativecore.RustBindings
 import dev.cspinspector.domain.evaluation.CspResource
 import dev.cspinspector.domain.evaluation.Decision
@@ -31,8 +30,9 @@ internal object CspNativeCore {
     private val usedExternal = AtomicBoolean()
     private val usedReview = AtomicBoolean()
     private val nativeReady by lazy {
-        val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.cspinspector")) ?: return@lazy false
-        val binary = findLibrary(plugin.pluginPath.resolve("native")) ?: return@lazy false
+        val directory = PluginPathManager.getPluginResource(CspNativeCore::class.java, "native")?.toPath()
+            ?: return@lazy false
+        val binary = findLibrary(directory) ?: return@lazy false
         try {
             System.load(binary.toAbsolutePath().toString())
             log.info("CSP Inspector loaded the bundled Rust core.")
