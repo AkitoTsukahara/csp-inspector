@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>CSP Inspector report</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 74rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+  h1, h2, h3 { line-height: 1.25; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: .4rem .65rem; border: 1px solid; text-align: start; vertical-align: top; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code, h3 { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>CSP Inspector report</h1>
+<p>Completed with inspection errors · Examined 2 of 4 files · 1 findings · 3 unknown · 1 excluded · 1 failed</p>
+<dl>
+<dt>Started (UTC)</dt><dd>1970-01-01T00:00:00Z</dd>
+<dt>Plugin version</dt><dd>0.1.6-SNAPSHOT</dd>
+<dt>Supported IDE builds</dt><dd>261 – 263.*</dd>
+<dt>Scope</dt><dd><code>.</code></dd>
+<dt>Extensions</dt><dd>html, js</dd>
+</dl>
+<p>Static CSP analysis. Zero findings do not guarantee safety.</p><h2>Hidden unknown findings · 2</h2><ul><li>Document origin is missing · 2 <br>Check the page&#39;s origin and set origin in csp-inspector.json.</li></ul><p>Set reportUnknown to true in the applicable settings to show each location.</p><h2>Findings by rule</h2><ul><li>CSP009 · 1</li></ul><h2>Files</h2><section><h3>a&lt;&amp;.html</h3><p>Configured policy · <code>csp-inspector.json</code></p><p>2 hidden unknown findings · Document origin is missing 2</p><table><thead><tr><th>Rule</th><th>Line:column</th><th>Verdict</th><th>Directive</th><th>Message</th></tr></thead><tbody><tr><td>CSP009</td><td>2:9</td><td>Unknown</td><td>script-src</td><td>CSP009: External script cannot be verified statically (script-src). Document origin is missing. Check the page&#39;s origin and set origin in csp-inspector.json.</td></tr></tbody></table></section><section><h3>onboarding.html</h3><p>No policy</p></section><section><h3>excluded.html</h3><p>Excluded</p></section><section><h3>failed.js</h3><p>Inspection failed</p></section></body></html>

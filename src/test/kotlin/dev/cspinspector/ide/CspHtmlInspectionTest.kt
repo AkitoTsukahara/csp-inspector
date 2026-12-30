@@ -1,10 +1,36 @@
 package dev.cspinspector.ide
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiRecursiveElementWalkingVisitor
+import dev.cspinspector.domain.evaluation.ExternalResource
+import dev.cspinspector.domain.evaluation.InlineResource
+import dev.cspinspector.domain.evaluation.ResourceKind
+import dev.cspinspector.domain.rule.CspRule
+import dev.cspinspector.ide.extract.PsiObservation
+import dev.cspinspector.ide.extract.html.CspHtmlAnalysis
 import com.intellij.lang.annotation.HighlightSeverity
-import dev.cspinspector.core.DiagnosticLanguagePreference
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import dev.cspinspector.ide.inspection.CspHtmlInspection
+import dev.cspinspector.ide.settings.CspPreferences
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 
 class CspHtmlInspectionTest : BasePlatformTestCase() {
+    fun testExtractsResourcesAndPositionsWithoutProjectPolicy() {
+        val file = myFixture.configureByText("index.html", """<script>run()</script><img src="/asset.png" alt="">""")
+        val observations = mutableListOf<PsiObservation>()
+        val extractor = CspHtmlAnalysis().visitor(file) { observations.add(it) }
+        file.accept(object : PsiRecursiveElementWalkingVisitor() {
+            override fun visitElement(element: PsiElement) {
+                element.accept(extractor)
+                super.visitElement(element)
+            }
+        })
+        assertEquals(listOf(CspRule.INLINE_SCRIPT, CspRule.IMAGE_URL), observations.map { it.rule })
+        assertEquals(ResourceKind.SCRIPT_ELEMENT, (observations.first().resource as InlineResource).kind)
+        assertEquals("script", observations.first().location.range!!.substring(observations.first().location.element.text))
+        assertEquals("/asset.png", (observations.last().resource as ExternalResource).url)
+    }
+
     fun testBaselineWarnsAboutHandlerButNotDataScript() {
         myFixture.enableInspections(CspHtmlInspection())
         myFixture.configureByText("index.html", """
@@ -14,6 +40,19 @@ class CspHtmlInspectionTest : BasePlatformTestCase() {
             </body></html>
         """.trimIndent())
         myFixture.checkHighlighting(false, false, true)
+    }
+
+    fun testInlineBodyWithLiteralPrefixRemainsAnAdoptionCandidate() {
+        myFixture.enableInspections(CspHtmlInspection())
+        myFixture.configureByText("index.html", """
+            <script>const greeting = `Hello ${'$'}{name}`</script>
+            <style>button { color: {{ color }}; }</style>
+            <script>{{ wholeBody }}</script>
+            <style> </style>
+            <script type="application/json">{"key":"{{ value }}"}</script>
+        """.trimIndent())
+        val findings = myFixture.doHighlighting().filter { it.description?.startsWith("CSP0") == true }
+        assertEquals(listOf("CSP001", "CSP007"), findings.map { it.description!!.substringBefore(':') })
     }
 
     fun testStyleAttribute() {

@@ -1,0 +1,217 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CSP Inspector",
+          "version": "0.1.6-SNAPSHOT",
+          "language": "en",
+          "properties": {
+            "ideBuildRange": {
+              "sinceBuild": "261",
+              "untilBuild": "263.*"
+            }
+          },
+          "rules": [
+            {
+              "id": "CSP001",
+              "shortDescription": {
+                "text": "Inline script"
+              }
+            },
+            {
+              "id": "CSP002",
+              "shortDescription": {
+                "text": "Inline event handler"
+              }
+            },
+            {
+              "id": "CSP003",
+              "shortDescription": {
+                "text": "javascript: URL"
+              }
+            },
+            {
+              "id": "CSP004",
+              "shortDescription": {
+                "text": "eval string compilation"
+              }
+            },
+            {
+              "id": "CSP005",
+              "shortDescription": {
+                "text": "Function constructor"
+              }
+            },
+            {
+              "id": "CSP006",
+              "shortDescription": {
+                "text": "String-based timer"
+              }
+            },
+            {
+              "id": "CSP007",
+              "shortDescription": {
+                "text": "Inline style block"
+              }
+            },
+            {
+              "id": "CSP008",
+              "shortDescription": {
+                "text": "Inline style attribute"
+              }
+            },
+            {
+              "id": "CSP009",
+              "shortDescription": {
+                "text": "External script"
+              }
+            },
+            {
+              "id": "CSP010",
+              "shortDescription": {
+                "text": "External stylesheet"
+              }
+            },
+            {
+              "id": "CSP011",
+              "shortDescription": {
+                "text": "Image URL"
+              }
+            },
+            {
+              "id": "CSP013",
+              "shortDescription": {
+                "text": "Frame URL"
+              }
+            },
+            {
+              "id": "CSP014",
+              "shortDescription": {
+                "text": "Browser fetch destination"
+              }
+            }
+          ]
+        }
+      },
+      "language": "en",
+      "columnKind": "utf16CodeUnits",
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "startTimeUtc": "1970-01-01T00:00:00Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "location": {
+            "uri": "a%3C\u0026.html",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "policy",
+            "configuration": "csp-inspector.json",
+            "hiddenUnknown": 2,
+            "hiddenUnknownByReason": [
+              {
+                "reasonId": "missing_origin",
+                "count": 2,
+                "reason": "Document origin is missing",
+                "guidance": "Check the page\u0027s origin and set origin in csp-inspector.json."
+              }
+            ]
+          }
+        },
+        {
+          "location": {
+            "uri": "onboarding.html",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "baseline",
+            "hiddenUnknown": 0
+          }
+        },
+        {
+          "location": {
+            "uri": "excluded.html",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "excluded",
+            "hiddenUnknown": 0
+          }
+        },
+        {
+          "location": {
+            "uri": "failed.js",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "failed",
+            "hiddenUnknown": 0
+          }
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "CSP009",
+          "ruleIndex": 8,
+          "kind": "open",
+          "level": "none",
+          "message": {
+            "text": "CSP009: External script cannot be verified statically (script-src). Document origin is missing. Check the page\u0027s origin and set origin in csp-inspector.json."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "a%3C\u0026.html",
+                  "uriBaseId": "SRCROOT",
+                  "index": 0
+                },
+                "region": {
+                  "startLine": 2,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verdict": "unknown",
+            "directive": "script-src"
+          }
+        }
+      ],
+      "properties": {
+        "scanScope": ".",
+        "extensions": [
+          "html",
+          "js"
+        ],
+        "scanSummary": {
+          "files": 4,
+          "inspected": 2,
+          "findings": 1,
+          "unknown": 3,
+          "hiddenUnknown": 2,
+          "hiddenUnknownByReason": [
+            {
+              "reasonId": "missing_origin",
+              "count": 2,
+              "reason": "Document origin is missing",
+              "guidance": "Check the page\u0027s origin and set origin in csp-inspector.json."
+            }
+          ],
+          "excluded": 1,
+          "failed": 1,
+          "byRule": {
+            "CSP009": 1
+          }
+        }
+      }
+    }
+  ]
+}

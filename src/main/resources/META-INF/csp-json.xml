@@ -6,6 +6,6 @@
                          groupName="Security"
                          enabledByDefault="true"
                          level="WARNING"
-                         implementationClass="dev.cspinspector.ide.CspPolicyInspection"/>
+                         implementationClass="dev.cspinspector.ide.inspection.CspPolicyInspection"/>
     </extensions>
 </idea-plugin>

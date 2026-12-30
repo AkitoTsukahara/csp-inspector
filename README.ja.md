@@ -1,17 +1,19 @@
-# CSP Inspector — v0.1.5 リリース候補
+# CSP Inspector
 
-CSP導入済みのWebアプリケーションを対象に、開発中のHTMLからCSPに抵触する可能性のある箇所を検出するJetBrains IDE向けプラグインです。特定の言語・フレームワークには特化せず、Web開発全般を対象とします。無料OSSとしての公開を目指すプロトタイプですが、まだ公開していません。
+CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm・IntelliJ IDEA向けプラグインです。編集中に診断を確認し、プロジェクトをまとめてスキャンして、修正前後の結果を比較できます。
 
-[v0.1.5 リリースノート](RELEASE_NOTES.md)
+[利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](RELEASE_NOTES.md)
 
-## Macでプラグインを試す
+## インストールして試す
+
+CSP Inspectorは開発中です。提供された検証用ZIPを使うか、JDK 21で `./gradlew buildPlugin` を実行すると `build/distributions/` にZIPが生成されます。対象はHTMLと、IDEの言語機能が有効なJavaScript・TypeScript・Bladeです。
 
 1. **PhpStorm 2026.3.2（PS-263.9005.83）** を第一の検証対象にしています。IntelliJ IDEA 2026.1〜2026.3でも試せるように互換範囲を261〜263系に設定しています。
 2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、Gradleで `build/distributions/` に生成したプラグインZIP（または別途提供した検証用ZIP）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
 3. 必要に応じてIDEを再起動。
 4. リポジトリのルート、または `examples/` ディレクトリをプロジェクトとして開く。
 5. `examples/index.html`（examplesを直接開いた場合は `index.html`）を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
-6. `csp-inspector.json` の `policy` を変更して保存する。開発版では開いているエディタの診断を再検査する。バッチの結果を更新するには一括スキャンを再実行する。
+6. **Tools → CSP Inspector スキャンとレポート** を開き、結果を確認します。まず一件だけ試すなら、[最初のCSP指摘を直す](docs/SCAN_REPORT.md#最初の指摘を修正する)を参照してください。
 
 v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
 
@@ -70,19 +72,25 @@ scripts/install-local-plugin.sh
 
 変更を加えずに確認するには`--dry-run`、IntelliJ IDEAを対象にするには`--ide idea`を指定します。標準外の構成には`--app PATH`または`--plugins-dir PATH`を利用できます。全オプションは`scripts/install-local-plugin.sh --help`で確認できます。
 
+最初に一件だけ試す場合は、[CSP002の修正と再スキャン](docs/SCAN_REPORT.md#最初の指摘を修正する)を参照してください。改善案をAIエージェントに依頼する場合は、[読み取り専用のテンプレート](site/ja/csp-review.md)を利用できます。
+
 ## 検証対象
 
-開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js` と `.ts` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
+開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。`self.setTimeout` のような呼び出しも、IDEがブラウザー標準の宣言に解決できた場合に検査します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
-同名のローカル定義を呼ぶ場合は除外し、引数や参照を静的に確認できない場合は判定不能として扱います。メンバー呼び出し、別名経由、テンプレート式の文字列評価は対象外です。
+HTMLとBladeでは、JavaScript言語機能が有効な場合、インライン `<script>` と標準イベント属性内のJavaScriptもHTML Inspectionで検査します。エディタとレポートは元ファイルの行・列を示します。 [対応範囲](docs/SPEC.md#テンプレート内のjavascript)
 
-CSP014は、ブラウザー標準の `fetch` の直接呼び出しを対象に、文字列リテラルで渡された絶対HTTP(S) URLを `connect-src`、未指定なら `default-src` で検査します。相対URLや動的な引数は判定不能として扱い、`reportUnknown` で表示できます。エディタ、一括スキャン、全レポート形式で判定を共有します。 [connect-srcの仕様](https://www.w3.org/TR/CSP3/#directive-connect-src) [対応範囲](docs/SPEC.md#fetch-の通信先)
+組み込みの `Function` は引数の形にかかわらず検査します。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、`string` 型を明示したTypeScriptの変数と必須引数を検査します。同名のローカル定義、関数を渡すタイマー、メンバー呼び出し、別名経由は対象外です。 [文字列コンパイルの対応範囲](docs/SPEC.md#文字列コンパイル)
+
+CSP014は、IDEがブラウザー標準に解決した `fetch`（`window.fetch` など）の直接呼び出しを対象に、文字列リテラルで渡された絶対HTTP(S) URLを `connect-src`、未指定なら `default-src` で検査します。相対URLや動的な引数は判定不能として扱い、`reportUnknown` で表示できます。エディタ、一括スキャン、全レポート形式で判定を共有します。 [connect-srcの仕様](https://www.w3.org/TR/CSP3/#directive-connect-src) [対応範囲](docs/SPEC.md#fetch-の通信先)
+
+外部リソースの検査では、最初のURLをCSPのホスト名、ワイルドカード、ポート、パスと照合します。末尾が `/` のパスはディレクトリ配下に適用されます。ブラウザーによって解釈が変わり得るパスは判定不能として扱います。 [CSPのパス照合](https://www.w3.org/TR/CSP3/#path-part-match)
 
 | 対象 | 期待される結果（examples の設定使用時） |
 |---|---|
 | インラインscript | CSP001 |
-| onclick | CSP002 |
-| javascript: URL | CSP003 |
+| HTMLイベント属性（`onclick`、`onbeforetoggle` など） | CSP002 |
+| リンク・フレーム・フォームの `javascript:` 遷移 | CSP003 |
 | インラインstyleブロック | CSP007 |
 | style属性 | CSP008 |
 | 許可されていない外部script | CSP009 |
@@ -95,13 +103,15 @@ v0.1.5-SNAPSHOTは、PhpStormの `examples/` スキャンとIntelliJ IDEAのサ�
 
 ## ポリシー自体を確認する
 
-`csp-inspector.json` を開くと、**Content Security Policy: policy configuration** が `policy` を確認します。無視される重複指定などは警告、文字列評価の見直しや埋め込み元の確認などは弱い警告で、対象ディレクティブと確認箇所を表示します。表示言語はCSP Inspectorの設定に従います。診断にはIDEのJSON機能を使い、設定は自動変更しません。 [診断ルール](docs/SPEC.md#ポリシー自体の診断)
+`csp-inspector.json` を開くと、**Content Security Policy: policy configuration** が不明なキー、重複キー、不正な値を該当箇所に表示します。設定が有効な場合は、CSPディレクティブの重複や見直し箇所も確認できます。表示言語はCSP Inspectorの設定に従います。 [診断ルール](docs/SPEC.md#ポリシー自体の診断)
 
 ## 設定連動を確認する
 
 最初の期待値はCSP Inspectorの指摘が8件です。サンプルの `policy` に `script-src-attr 'unsafe-inline';` を一時的に追記し、再検査するとCSP002のみ消えて7件になります。IDEの外で設定ファイルを編集し、自動で取り込まれない場合は、File → Reload All from Diskで再読込します。確認後はサンプルの設定を戻してください。実際のサービスのCSPを変更する必要はありません。
 
-HTMLファイルのあるディレクトリからプロジェクトルートまで設定ファイルを探索し、最も近い設定だけを適用します（親子の設定は合成しません）。設定ファイルの `exclude` はその設定のディレクトリからの相対パスです。vendor、node_modules、distはプロジェクト全体で既定除外です。リンク先の外部ディレクトリやシンボリックリンクは未検証です。
+HTMLファイルのあるディレクトリからプロジェクトルートまで設定ファイルを探索し、最も近い設定だけを適用します（親子の設定は合成しません）。設定ファイルの `exclude` はその設定のディレクトリからの相対パスです。一括スキャンは、プロジェクトルート内にあるIDEのコンテンツルートを対象にします。シンボリックリンクの挙動は検証待ちです。
+
+`vendor`、`node_modules`、`dist` は既定で除外します。その中にプロジェクトで管理するファイルがある場合は、ルートの `csp-inspector.json` に `"includeDefaultExcluded": ["dist/maintained/**"]` のようにプロジェクト相対のglobを指定します。エディタと一括スキャンの両方に適用されます。明示的な除外と、IDEでプロジェクトのコンテンツから除外したディレクトリは引き続き対象外です。
 
 設定ファイルのキーの誤記・重複、型や値の不正がある場合は検査を止め、理由を警告します。ポリシーや設定値そのものは警告に含めません。
 
@@ -109,7 +119,9 @@ HTMLファイルのあるディレクトリからプロジェクトルートま�
 
 - ALLOWED：設定された単一ポリシーと、対応する静的解析範囲内で許可
 - BLOCKED：設定されたポリシーの対応範囲内では拒否
-- UNKNOWN：動的な値、未対応のソース式、nonce/hash、strict-dynamic 等により判定できない
+- UNKNOWN：動的な値やnonce・ハッシュに必要な情報、モジュールの読み込み経路などが不足し、判定できない
+
+`'strict-dynamic'` の下では、通常のHTMLに書かれた静的な外部クラシックスクリプトを、nonceや整合性メタデータによる許可がなく拒否と判断できる場合にCSP009で指摘します。 [判定条件](docs/SPEC.md#strict-dynamic-下の外部スクリプト)
 
 UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やアプリケーション全体の安全性を保証するものではありません。
 
@@ -142,6 +154,8 @@ Settings → Tools → CSP Inspector で診断の言語を選択できます。�
 
 v0.1.2以前は `examples/` を独立したプロジェクトとして開く必要がありました。v0.1.3では親のリポジトリを開いた場合も同じサンプル設定が選ばれ、警告8件を期待します。
 
-Tools → CSP Inspector スキャンとレポートから、プロジェクト全体、ディレクトリ、ファイルを対象に一括検査できます。結果一覧からソースを開き、HTML、JSON、SARIFをローカルに保存できます。詳細は [一括スキャンとレポート](docs/SCAN_REPORT.md) を参照してください。
+Tools → CSP Inspector スキャンとレポートから、プロジェクト全体、ディレクトリ、ファイルを対象に一括検査できます。結果一覧からソースを開き、HTML、JSON、SARIFをローカルに保存できます。詳細は [一括スキャンとレポート](docs/SCAN_REPORT.md) を参照してください。 CIではIntelliJ IDEAをヘッドレスで起動し、同じ検査の結果をSARIFに保存できます。 [CIでのSARIF出力](docs/SCAN_REPORT.md#ciでsarifを生成する)
+
+レビュー済みの指摘は、最寄りの `csp-inspector.json` の `acceptedFindings` に登録できます。エディタとレポートに受容済みと表示され、対象ファイルを編集すると再確認できるよう警告に戻ります。 [受容済みの指摘](docs/SCAN_REPORT.md#受容済みの指摘を記録する)
 
 前回との違いを確認するには、一括スキャンの結果をJSONで保存し、次回の結果画面で **JSONと比較** を選びます。新規・解消・継続・比較不能の指摘、ファイル別とルール別の件数、スキャン条件の差を確認できます。 [差分比較の仕様](docs/SCAN_REPORT.md#差分比較)

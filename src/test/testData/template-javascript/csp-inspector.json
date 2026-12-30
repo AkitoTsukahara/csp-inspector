@@ -1,0 +1,1 @@
+{"policy":"script-src 'none'; connect-src https://allowed.test","reportUnknown":true,"exclude":["excluded.html","excluded.blade.php"]}

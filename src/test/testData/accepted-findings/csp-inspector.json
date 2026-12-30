@@ -1,0 +1,30 @@
+{
+  "policy": "script-src-attr 'none'; base-uri 'none'; frame-ancestors 'none'",
+  "reportUnknown": true,
+  "acceptedFindings": [
+    {
+      "path": "index.html",
+      "rule": "CSP002",
+      "line": 2,
+      "column": 9,
+      "sourceSha256": "efb41e00808c962c1419a284778e8541e403de1a603d5cf20eb77b93c61d3cd3",
+      "reason": "Private review note <sample>"
+    },
+    {
+      "path": "index.html",
+      "rule": "CSP002",
+      "line": 3,
+      "column": 10,
+      "sourceSha256": "efb41e00808c962c1419a284778e8541e403de1a603d5cf20eb77b93c61d3cd3",
+      "reason": "Different column must remain active"
+    },
+    {
+      "path": "index.html",
+      "rule": "CSP002",
+      "line": 4,
+      "column": 9,
+      "sourceSha256": "efb41e00808c962c1419a284778e8541e403de1a603d5cf20eb77b93c61d3cd3",
+      "reason": "UNKNOWN remains UNKNOWN"
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2026.3.2で動作を確認した。GitHub ActionsでテストとZIPビルドが成功している。Plugin Verifier 1.411ではIU 261/262は互換と判定された。263系のXMLエイリアス解決エラーは [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12) で追跡する。再現結果は [開発メモ](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) を参照。
 以下は開発中の作業。バージョン・期限は確約しない。
 
+4層への移行は [設計移行 #75](https://github.com/AkitoTsukahara/csp-inspector/issues/75) に記録する。今後の機能実装では [アーキテクチャの拡張手順](ARCHITECTURE.md#拡張手順) を使用する。
+
 v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／TypeScriptとBladeの検査、利用者向けの自動更新、CSPポリシー診断、JSON／SARIF出力、スキャン結果の差分比較をそろえる。 [Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 ## Milestone 1 — HTML版を実用検証する（最優先）

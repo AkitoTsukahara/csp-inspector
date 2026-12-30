@@ -10,15 +10,16 @@
 
 ## 構成
 
-- `core/Policy.kt` — CSP単一ポリシーの解析、フォールバック、インライン/URL評価
-- `core/Config.kt` — 専用JSON設定ファイルの検証、除外パターン、基準ポリシー
-- `ide/CspHtmlAnalysis.kt` — HTML PSIの抽出、CSPの設定探索。エディタと一括スキャンで共有
-- `ide/CspBladeAnalysis.kt` — Bladeのテンプレートデータを既存のHTML解析に接続。JetBrains Bladeの任意依存が有効な場合に登録
-- `ide/CspHtmlInspection.kt` — エディタのIDE警告
-- `ide/CspScan.kt`、`ide/CspScanAction.kt`、`ide/CspScanReport.kt` — 一括スキャン、対象と結果の画面、HTML出力
-- `src/test/kotlin/…/core` — IDE不要のJUnitテスト
-- `src/test/kotlin/…/ide` — JetBrains fixture統合テスト
+- `domain/policy`、`domain/evaluation` — ポリシー解析、フォールバック、インラインとURLの評価
+- `application` — 設定探索、スキャンモデル、差分比較
+- `adapter/report` — HTML・JSON・SARIFのレポート処理と前回のJSONレポートの読み込み
+- `ide/extract`、`ide/inspection` — HTML、JavaScript／TypeScript、Bladeの抽出とエディタの検査
+- `ide/config`、`ide/settings` — IDEでの設定ファイルの取得と個人設定
+- `ide/scan`、`ide/ui` — 一括スキャンの実行と画面
+- `src/test/kotlin/…/architecture` — 層の依存規則。サブパッケージのJUnitとIDE fixtureは各責務を検証する
 - `examples/` — 手動検証用のHTMLと設定
+
+設計移行の規則と公開済みの契約は [アーキテクチャ](ARCHITECTURE.md) を参照。
 
 ## 次の作業（優先順）
 
@@ -39,6 +40,20 @@
 - ソースコードや設定内容を外部へ送信しない。
 - IDE標準Inspectionのため、プロジェクト全体の診断にも利用できることを検証する。
 
+## リポジトリの取得とCI
+
+Gitのオブジェクト形式はSHA-256。新しいディレクトリに取得する場合は、SHA-256に対応したGitを使う。 [git initの仕様](https://git-scm.com/docs/git-init#Documentation/git-init.txt---object-formatltformatgt)
+
+```sh
+git init --object-format=sha256 csp-inspector
+git -C csp-inspector remote add origin https://github.com/AkitoTsukahara/csp-inspector.git
+git -C csp-inspector fetch origin main
+git -C csp-inspector switch --track -c main origin/main
+git -C csp-inspector rev-parse --show-object-format
+```
+
+CIはPRの先端コミットと `main` へのpushを検証する。作業ブランチを単独で検証する場合は **Build and test** を手動実行してブランチを指定する。LinuxでGradleテスト、配布ZIP、ヘッドレススキャンを確認し、macOSでは実機インストールを伴わないインストーラーの自己テストを実行する。利用するActionsは配布元リポジトリの完全なコミットIDに固定し、更新時は差分とCIの結果を確認する。 [GitHub Actionsの固定方法](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions)
+
 ## Bladeのfixture
 
 通常の `./gradlew test` では、Blade未導入時の一括スキャンとHTMLの回帰を確認する。Bladeを有効にしたIDE fixtureでは、同じHTML Inspectionを使うエディタと一括スキャンの行・列・診断文、許可・拒否・判定不能、除外、HTML・JSON・SARIF出力を確認する。
@@ -58,6 +73,18 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 ## 同梱ライブラリのライセンス
 
 配布ZIPの `csp-inspector/licenses/` に、同梱するライブラリの一覧とライセンス文書が入る。依存ライブラリを更新した場合は、`buildPlugin` で生成したZIPの `lib/` と [第三者ライブラリの一覧](../licenses/THIRD_PARTY_NOTICES.md) を照合し、配布元のライセンスと表示要件を確認する。
+
+## GitHub Pagesの案内サイト
+
+英語は `site/index.html`、日本語は `site/ja/index.html` を編集する。両ページが同じCSSを使う。ローカルで見るにはリポジトリルートから `python3 -m http.server --bind 127.0.0.1 --directory site 8000` を実行し、`http://127.0.0.1:8000/` を開く。
+
+公開範囲の合意後に、リポジトリの **Settings → Pages → Build and deployment** で **GitHub Actions** を選ぶ。既定ブランチから **Publish CSP Inspector site** を手動実行すると、`site/` だけが配布される。実行結果のURLで日英両ページと切り替えを確認する。 [GitHub Pagesの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## プラグイン版と対応IDE
+
+プラグイン版と対応ビルド範囲は `build.gradle.kts` で管理する。JetBrains Gradleプラグインの `patchPluginXml` が配布用の記述子を生成する。レポート用の設定も同じGradle値から生成し、更新一覧は配布ZIPの記述子から作る。 [JetBrainsのpatchPluginXml仕様](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html#patchPluginXml)
+
+SDKと依存関係を取得済みの作業ディレクトリでは、`./gradlew --offline test buildPlugin` でキャッシュ済みの依存関係を使ってビルドできる。`./gradlew --offline -q printPluginMetadata` で定義値を表示する。CIのヘッドレススキャンでは、Gradle・配布ZIPから生成した更新一覧・SARIFの値を照合する。
 
 ## 配布版の更新リポジトリ
 

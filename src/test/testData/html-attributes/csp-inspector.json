@@ -1,0 +1,1 @@
+{"policy":"script-src-attr 'none'; script-src-elem 'none'; frame-src 'none'","reportUnknown":true,"exclude":["excluded.html"]}

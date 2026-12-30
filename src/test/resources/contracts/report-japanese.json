@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "name": "CSP Inspector",
+    "version": "0.1.6-SNAPSHOT",
+    "ideBuildRange": {
+      "sinceBuild": "261",
+      "untilBuild": "263.*"
+    }
+  },
+  "language": "ja",
+  "started": "1970-01-01T00:00:00Z",
+  "scope": ".",
+  "extensions": [
+    "html",
+    "js"
+  ],
+  "scanExclusions": {
+    "count": 0,
+    "fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "summary": {
+    "files": 4,
+    "inspected": 2,
+    "findings": 1,
+    "unknown": 3,
+    "hiddenUnknown": 2,
+    "hiddenUnknownByReason": [
+      {
+        "reasonId": "missing_origin",
+        "count": 2,
+        "reason": "文書のオリジンが未設定",
+        "guidance": "ページのオリジンを確認し、csp-inspector.json の origin に指定してください。"
+      }
+    ],
+    "excluded": 1,
+    "failed": 1,
+    "byRule": {
+      "CSP009": 1
+    }
+  },
+  "files": [
+    {
+      "status": "policy",
+      "configuration": "csp-inspector.json",
+      "hiddenUnknown": 2,
+      "hiddenUnknownByReason": [
+        {
+          "reasonId": "missing_origin",
+          "count": 2,
+          "reason": "文書のオリジンが未設定",
+          "guidance": "ページのオリジンを確認し、csp-inspector.json の origin に指定してください。"
+        }
+      ],
+      "path": "a\u003c\u0026.html",
+      "scanConditions": {
+        "configurationModifiedAt": 42,
+        "reportUnknown": true
+      },
+      "findings": [
+        {
+          "ruleId": "CSP009",
+          "line": 2,
+          "column": 9,
+          "verdict": "unknown",
+          "directive": "script-src",
+          "message": "CSP009: 外部スクリプト は静的に判定できません（script-src）。文書のオリジンが未設定。ページのオリジンを確認し、csp-inspector.json の origin に指定してください。"
+        }
+      ]
+    },
+    {
+      "status": "baseline",
+      "hiddenUnknown": 0,
+      "path": "onboarding.html",
+      "findings": []
+    },
+    {
+      "status": "excluded",
+      "hiddenUnknown": 0,
+      "path": "excluded.html",
+      "findings": []
+    },
+    {
+      "status": "failed",
+      "hiddenUnknown": 0,
+      "path": "failed.js",
+      "findings": []
+    }
+  ]
+}

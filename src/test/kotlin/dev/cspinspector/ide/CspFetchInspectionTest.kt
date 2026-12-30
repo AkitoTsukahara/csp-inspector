@@ -5,14 +5,19 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
-import dev.cspinspector.core.CONFIG_FILENAME
-import dev.cspinspector.core.DiagnosticLanguage
-import dev.cspinspector.core.DiagnosticLanguagePreference
+import dev.cspinspector.application.config.CONFIG_FILENAME
+import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.application.scan.ScanFileStatus
+import dev.cspinspector.application.finding.FindingKind
+import dev.cspinspector.ide.inspection.CspJavaScriptInspection
+import dev.cspinspector.ide.scan.CspScanRunner
+import dev.cspinspector.ide.settings.CspPreferences
+import dev.cspinspector.ide.settings.DiagnosticLanguagePreference
 import java.nio.file.Files
 import java.nio.file.Path
 
 class CspFetchInspectionTest : HeavyPlatformTestCase() {
-    fun testJavaScriptOnlyReportsTheDirectBrowserGlobalAndHidesUnknown() = verify(
+    fun testJavaScriptReportsResolvedBrowserGlobalsAndHidesUnknown() = verify(
         "browser.js", """{"origin":"https://app.example","policy":"connect-src https://allowed.example; default-src 'none'"}""",
         """
             fetch(("https://blocked.example/private?token=sample"));
@@ -25,8 +30,11 @@ class CspFetchInspectionTest : HeavyPlatformTestCase() {
             function example(fetch) {
                 fetch("https://blocked.example/local");
             }
+            function shadow(window) {
+                window.fetch("https://blocked.example/local");
+            }
         """.trimIndent(),
-        listOf(1 to ScanFindingKind.BLOCKED), hiddenUnknown = 2, directive = "connect-src"
+        listOf(1 to FindingKind.BLOCKED, 6 to FindingKind.BLOCKED), hiddenUnknown = 2, directive = "connect-src"
     )
 
     fun testTypeScriptReportsFallbackAndDynamicOrInvalidDestinationsSeparately() = verify(
@@ -40,11 +48,11 @@ class CspFetchInspectionTest : HeavyPlatformTestCase() {
             }
             fetch();
         """.trimIndent(),
-        listOf(1 to ScanFindingKind.BLOCKED, 2 to ScanFindingKind.UNKNOWN, 3 to ScanFindingKind.UNKNOWN),
+        listOf(1 to FindingKind.BLOCKED, 2 to FindingKind.UNKNOWN, 3 to FindingKind.UNKNOWN),
         directive = "default-src"
     )
 
-    private fun verify(name: String, config: String, code: String, expected: List<Pair<Int, ScanFindingKind>>,
+    private fun verify(name: String, config: String, code: String, expected: List<Pair<Int, FindingKind>>,
                        directive: String, hiddenUnknown: Int = 0) {
         val base = Path.of(requireNotNull(project.basePath))
         Files.createDirectories(base)
@@ -61,7 +69,7 @@ class CspFetchInspectionTest : HeavyPlatformTestCase() {
             CspPreferences.write(CspPreferences(DiagnosticLanguagePreference.ENGLISH))
             fixture.enableInspections(CspJavaScriptInspection())
             fixture.configureFromExistingVirtualFile(file)
-            val scan = CspScan.scanFile(project, file, name, DiagnosticLanguage.ENGLISH)
+            val scan = CspScanRunner.scanFile(project, file, name, DiagnosticLanguage.ENGLISH)
             assertEquals(ScanFileStatus.POLICY, scan.status)
             assertEquals(expected, scan.findings.map { it.line to it.kind })
             assertEquals(hiddenUnknown, scan.hiddenUnknown)
@@ -69,8 +77,8 @@ class CspFetchInspectionTest : HeavyPlatformTestCase() {
             val editor = fixture.doHighlighting().filter { it.description?.startsWith("CSP014:") == true }
             assertEquals(scan.findings.map { it.message }.sorted(), editor.mapNotNull { it.description }.sorted())
             assertTrue(editor.all { code.substring(it.startOffset, it.endOffset) == "fetch" })
-            assertEquals(expected.count { it.second == ScanFindingKind.BLOCKED }, editor.count { it.severity == HighlightSeverity.WARNING })
-            assertEquals(expected.count { it.second == ScanFindingKind.UNKNOWN }, editor.count { it.severity == HighlightSeverity.WEAK_WARNING })
+            assertEquals(expected.count { it.second == FindingKind.BLOCKED }, editor.count { it.severity == HighlightSeverity.WARNING })
+            assertEquals(expected.count { it.second == FindingKind.UNKNOWN }, editor.count { it.severity == HighlightSeverity.WEAK_WARNING })
         } finally {
             CspPreferences.write(previous)
             fixture.tearDown()

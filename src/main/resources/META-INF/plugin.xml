@@ -1,13 +1,16 @@
 <idea-plugin>
     <id>dev.cspinspector</id>
     <name>CSP Inspector</name>
-    <version>0.1.6-rc.1</version>
-    <idea-version since-build="261" until-build="263.*"/>
     <vendor>CSP Inspector contributors</vendor>
     <description><![CDATA[
-        Static Content Security Policy checks for HTML, JavaScript, TypeScript and Blade templates.
-        Inspect inline code, selected resource URLs and JavaScript string evaluation against a project policy.
-        Local analysis only. This experimental plugin does not replace browser-level CSP testing.
+        <p>Make Content Security Policy (CSP) adoption easier. Find code that needs attention, then rescan to see which findings your changes resolved.</p>
+        <ul>
+            <li>See the affected code and the applicable CSP directive in the editor.</li>
+            <li>Scan a project, folder, or file using the nearest csp-inspector.json.</li>
+            <li>Save HTML, JSON, or SARIF locally and compare with an earlier JSON report.</li>
+        </ul>
+        <p>Checks cover HTML, JavaScript, TypeScript, and Blade when the corresponding IDE language support is enabled. Code analysis and report generation run locally. Use browser testing to check the deployed policy.</p>
+        <p>日本語でも利用できます。CSPの導入・見直しで対応が必要な箇所を見つけ、修正後の結果を差分で確認できます。</p>
     ]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
@@ -17,15 +20,17 @@
     <depends optional="true" config-file="csp-blade.xml">com.jetbrains.php.blade</depends>
     <extensionPoints>
         <extensionPoint name="sourceAnalyzer" beanClass="com.intellij.lang.LanguageExtensionPoint" dynamic="true">
-            <with attribute="implementationClass" implements="dev.cspinspector.ide.CspSourceAnalyzer"/>
+            <with attribute="implementationClass" implements="dev.cspinspector.ide.extract.CspSourceAnalyzer"/>
         </extensionPoint>
     </extensionPoints>
     <extensions defaultExtensionNs="dev.cspinspector">
-        <sourceAnalyzer language="HTML" implementationClass="dev.cspinspector.ide.CspHtmlAnalysis"/>
+        <sourceAnalyzer language="HTML" implementationClass="dev.cspinspector.ide.extract.html.CspHtmlAnalysis"/>
     </extensions>
     <extensions defaultExtensionNs="com.intellij">
+        <daemon.changeLocalityDetector implementation="dev.cspinspector.ide.inspection.CspAcceptanceChangeScope"/>
+        <appStarter id="csp-scan" implementation="dev.cspinspector.ide.scan.CspScanCommand"/>
         <applicationConfigurable parentId="tools"
-                                 instance="dev.cspinspector.ide.CspPreferencesConfigurable"
+                                 instance="dev.cspinspector.ide.settings.CspPreferencesConfigurable"
                                  id="dev.cspinspector.preferences"
                                  displayName="CSP Inspector"/>
         <localInspection language="HTML"
@@ -34,15 +39,20 @@
                          groupName="Security"
                          enabledByDefault="true"
                          level="WARNING"
-                         implementationClass="dev.cspinspector.ide.CspHtmlInspection"/>
+                         implementationClass="dev.cspinspector.ide.inspection.CspHtmlInspection"/>
     </extensions>
     <projectListeners>
-        <listener class="dev.cspinspector.ide.CspConfigRefreshListener"
+        <listener class="dev.cspinspector.ide.config.CspConfigRefreshListener"
                   topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </projectListeners>
     <actions>
-        <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.CspScanAction"
+        <action id="dev.cspinspector.ScanAndReport" class="dev.cspinspector.ide.scan.CspScanAction"
                 text="CSP Inspector Scan and Report…">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+        <action id="dev.cspinspector.LastScanResult" class="dev.cspinspector.ide.scan.CspLastScanAction"
+                text="CSP Inspector Last Scan Result">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>

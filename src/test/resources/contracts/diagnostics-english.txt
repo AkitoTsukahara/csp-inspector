@@ -1,0 +1,65 @@
+WARNING CSP001: Inline script not allowed by script-src
+WEAK_WARNING CSP001: Inline script may prevent strict CSP adoption (no project policy configured)
+WARNING CSP002: Inline event handler not allowed by script-src
+WEAK_WARNING CSP002: Inline event handler may prevent strict CSP adoption (no project policy configured)
+WARNING CSP003: javascript: URL not allowed by script-src
+WEAK_WARNING CSP003: javascript: URL may prevent strict CSP adoption (no project policy configured)
+WARNING CSP004: eval string compilation not allowed by script-src
+WEAK_WARNING CSP004: eval string compilation may prevent strict CSP adoption (no project policy configured)
+WARNING CSP005: Function constructor not allowed by script-src
+WEAK_WARNING CSP005: Function constructor may prevent strict CSP adoption (no project policy configured)
+WARNING CSP006: String-based timer not allowed by script-src
+WEAK_WARNING CSP006: String-based timer may prevent strict CSP adoption (no project policy configured)
+WARNING CSP007: Inline style block not allowed by script-src
+WEAK_WARNING CSP007: Inline style block may prevent strict CSP adoption (no project policy configured)
+WARNING CSP008: Inline style attribute not allowed by script-src
+WEAK_WARNING CSP008: Inline style attribute may prevent strict CSP adoption (no project policy configured)
+WARNING CSP009: External script not allowed by script-src
+WEAK_WARNING CSP009: External script may prevent strict CSP adoption (no project policy configured)
+WARNING CSP010: External stylesheet not allowed by script-src
+WEAK_WARNING CSP010: External stylesheet may prevent strict CSP adoption (no project policy configured)
+WARNING CSP011: Image URL not allowed by script-src
+WEAK_WARNING CSP011: Image URL may prevent strict CSP adoption (no project policy configured)
+WARNING CSP013: Frame URL not allowed by script-src
+WEAK_WARNING CSP013: Frame URL may prevent strict CSP adoption (no project policy configured)
+WARNING CSP014: Browser fetch destination not allowed by script-src
+WEAK_WARNING CSP014: Browser fetch destination may prevent strict CSP adoption (no project policy configured)
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). Document origin is missing. Check the page's origin and set origin in csp-inspector.json.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). Document base URL may differ. Check the base element and the resolved URL in the browser.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The final URL is unknown. Check the URL used at runtime in the browser's Network panel.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The rendered markup is needed. Check the final element in the browser's developer tools.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The nonce depends on the rendered element. Check that the response policy and the element use the same nonce for that response.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The hash depends on the rendered content. Compare the hash in the policy with the hash of the content received by the browser.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The script trust chain is needed. Check which script loads this resource and how that script is authorized by the policy.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The integrity metadata needs verification. Check the integrity attribute against the received script and the hashes in the policy.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). String evaluation needs runtime information. Check which function is called and the type of the actual argument.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). Trusted Types authorization needs runtime information. Check the value used for string compilation and the Trusted Types policy that produced it.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The URL needs browser interpretation. Check the resolved URL in the browser's developer tools.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The fetch destination needs runtime information. Check the request's resolved URL and any URL rewriting in the browser's Network panel.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). A JavaScript navigation needs an inline check. Check the navigation target and the browser's CSP diagnostics.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). The object URL origin is determined at runtime. Check where the object URL is created and the policy applied to the document.
+WEAK_WARNING CSP009: External script cannot be verified statically (script-src). A source expression needs additional context. Check the effective directive and the resolved URL in the browser.
+CSPP008 [Review] script-src — Check the single quotes if you intended a CSP keyword, nonce, or hash. A bare source can be interpreted as a hostname.
+CSPP003 [Review] script-src — 'unsafe-eval' permits JavaScript string compilation under this directive. Review string evaluation and replace it with function calls where possible.
+CSPP004 [Review] script-src — 'unsafe-inline' allows inline scripts or event handlers governed by this directive. Review moving inline code into trusted scripts and registering handlers in code.
+CSPP001 [Configuration issue] script-src — Browsers ignore repeated directives after the first. Review the first occurrence and remove the duplicate.
+CSPP007 [Review] style-src — Check whether the highlighted name is a misspelling of this directive.
+CSPP002 [Configuration issue] img-src — 'none' has no effect alongside other source expressions. Use it by itself if the directive should deny all sources.
+CSPP005 [Review] base-uri — This policy leaves the document base URL unrestricted. Review whether to restrict base-uri to 'none' or 'self'.
+CSPP006 [Review] frame-ancestors — This policy leaves framing by other documents unrestricted. Review which origins need to embed the page and set frame-ancestors accordingly.
+policy is required
+includeDefaultExcluded belongs in csp-inspector.json at the project root
+policy must be a non-empty single CSP header value
+origin must be an HTTP(S) origin without a path
+exclude must be an array of glob strings
+exclude must contain strings
+reportUnknown must be boolean
+exclude contains an invalid glob pattern
+Each acceptedFindings entry needs a relative path, a supported rule, a positive line and column, a lowercase SHA-256 digest, and a reason. Repeated locations are invalid.
+Expected a single JSON object
+Expected a single valid JSON object
+Unknown configuration field; supported fields: policy, origin, exclude, reportUnknown, includeDefaultExcluded, acceptedFindings
+Duplicate configuration field: policy
+policy must be a string
+Expected a file no larger than 128 KiB
+Unable to read the configuration

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="インラインのクリック処理を外部JavaScriptに移し、CSPの設定を変えずに修正できたことを確かめます。">
+  <title>はじめてのCSP対応 · CSP Inspector</title>
+  <link rel="alternate" hreflang="en" href="../../first-scan/">
+  <link rel="alternate" hreflang="ja" href="./">
+  <link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">C</span>CSP Inspector</a>
+      <nav class="languages" aria-label="言語">
+        <a href="../../first-scan/" lang="en" hreflang="en">English</a>
+        <a href="./" lang="ja" hreflang="ja" aria-current="page">日本語</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap guide" id="main">
+    <header>
+      <a href="../">← 紹介ページへ戻る</a>
+      <h1>はじめてのCSP対応</h1>
+      <p>インラインのクリック処理を外部JavaScriptに移し、CSPの設定を変えずに修正できたことを確かめます。</p>
+    </header>
+<section><h2>1. 最初の指摘を確認</h2>
+<p>新しいフォルダに次の2ファイルを置き、JetBrains IDEでそのフォルダを開きます。</p>
+<figure class="guide-code"><figcaption><code>csp-inspector.json</code></figcaption><pre><code>{
+  &quot;origin&quot;: &quot;http://127.0.0.1:8000&quot;,
+  &quot;policy&quot;: &quot;default-src &#x27;self&#x27;; script-src &#x27;self&#x27;; script-src-attr &#x27;none&#x27;&quot;
+}</code></pre></figure>
+<figure class="guide-code"><figcaption><code>index.html</code></figcaption><pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;CSP first scan&lt;/title&gt;
+&lt;button type=&quot;button&quot; onclick=&quot;document.querySelector(&#x27;#status&#x27;).textContent = &#x27;Done&#x27;&quot;&gt;
+  Change status
+&lt;/button&gt;
+&lt;p id=&quot;status&quot;&gt;Ready&lt;/p&gt;
+&lt;/html&gt;</code></pre></figure>
+<p>エディタでは <code>onclick</code> に <strong>CSP002</strong> が表示されます。ポリシーの <code>script-src-attr 'none'</code> は、HTML属性に直接書かれたイベント処理を許可しません。</p>
+<p><strong>Tools → CSP Inspector スキャンとレポート</strong>でフォルダ全体を検査し、<strong>JSONを保存</strong>から修正前の結果を保存します。</p>
+</section>
+<section><h2>2. クリック処理を外部JavaScriptに移す</h2>
+<p><code>index.html</code> を置き換え、同じフォルダに <code>app.js</code> を追加します。<code>script-src 'self'</code> で許可される同一オリジンのスクリプトから、クリック処理を登録します。</p>
+<figure class="guide-code"><figcaption><code>index.html</code></figcaption><pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;CSP first scan&lt;/title&gt;
+&lt;script src=&quot;app.js&quot; defer&gt;&lt;/script&gt;
+&lt;button id=&quot;action&quot; type=&quot;button&quot;&gt;Change status&lt;/button&gt;
+&lt;p id=&quot;status&quot;&gt;Ready&lt;/p&gt;
+&lt;/html&gt;</code></pre></figure>
+<figure class="guide-code"><figcaption><code>app.js</code></figcaption><pre><code>const button = document.querySelector(&#x27;#action&#x27;);
+const status = document.querySelector(&#x27;#status&#x27;);
+
+button.addEventListener(&#x27;click&#x27;, () =&gt; {
+  status.textContent = &#x27;Done&#x27;;
+});</code></pre></figure>
+
+</section>
+<section><h2>3. 再スキャンして、解消と画面の動作を確認</h2>
+<p>対象範囲・拡張子・除外・CSP設定をそろえてもう一度スキャンします。結果の<strong>JSONと比較</strong>で修正前のファイルを選ぶと、<strong>CSP002が1件解消</strong>と表示されます。</p>
+
+<p>ブラウザーでも確認する場合は、ローカルサーバーから同じポリシーを <code>Content-Security-Policy</code> 応答ヘッダーで返します。ボタンを押すと <code>Ready</code> が <code>Done</code> に変わります。<code>csp-inspector.json</code> はIDEの検査に使う設定です。</p>
+</section>
+    <p class="guide-link"><a href="../#agent">AIエージェントに改善案を依頼する <span aria-hidden="true">→</span></a></p>
+  </main>
+</body>
+</html>

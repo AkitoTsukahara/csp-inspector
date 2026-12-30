@@ -1,0 +1,217 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CSP Inspector",
+          "version": "0.1.6-SNAPSHOT",
+          "language": "ja",
+          "properties": {
+            "ideBuildRange": {
+              "sinceBuild": "261",
+              "untilBuild": "263.*"
+            }
+          },
+          "rules": [
+            {
+              "id": "CSP001",
+              "shortDescription": {
+                "text": "インラインスクリプト"
+              }
+            },
+            {
+              "id": "CSP002",
+              "shortDescription": {
+                "text": "インラインイベントハンドラ"
+              }
+            },
+            {
+              "id": "CSP003",
+              "shortDescription": {
+                "text": "javascript: URL"
+              }
+            },
+            {
+              "id": "CSP004",
+              "shortDescription": {
+                "text": "eval による文字列の評価"
+              }
+            },
+            {
+              "id": "CSP005",
+              "shortDescription": {
+                "text": "Function コンストラクター"
+              }
+            },
+            {
+              "id": "CSP006",
+              "shortDescription": {
+                "text": "文字列を実行するタイマー"
+              }
+            },
+            {
+              "id": "CSP007",
+              "shortDescription": {
+                "text": "インラインスタイルブロック"
+              }
+            },
+            {
+              "id": "CSP008",
+              "shortDescription": {
+                "text": "インラインスタイル属性"
+              }
+            },
+            {
+              "id": "CSP009",
+              "shortDescription": {
+                "text": "外部スクリプト"
+              }
+            },
+            {
+              "id": "CSP010",
+              "shortDescription": {
+                "text": "外部スタイルシート"
+              }
+            },
+            {
+              "id": "CSP011",
+              "shortDescription": {
+                "text": "画像URL"
+              }
+            },
+            {
+              "id": "CSP013",
+              "shortDescription": {
+                "text": "フレームURL"
+              }
+            },
+            {
+              "id": "CSP014",
+              "shortDescription": {
+                "text": "fetch の通信先"
+              }
+            }
+          ]
+        }
+      },
+      "language": "ja",
+      "columnKind": "utf16CodeUnits",
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "startTimeUtc": "1970-01-01T00:00:00Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "location": {
+            "uri": "a%3C\u0026.html",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "policy",
+            "configuration": "csp-inspector.json",
+            "hiddenUnknown": 2,
+            "hiddenUnknownByReason": [
+              {
+                "reasonId": "missing_origin",
+                "count": 2,
+                "reason": "文書のオリジンが未設定",
+                "guidance": "ページのオリジンを確認し、csp-inspector.json の origin に指定してください。"
+              }
+            ]
+          }
+        },
+        {
+          "location": {
+            "uri": "onboarding.html",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "baseline",
+            "hiddenUnknown": 0
+          }
+        },
+        {
+          "location": {
+            "uri": "excluded.html",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "excluded",
+            "hiddenUnknown": 0
+          }
+        },
+        {
+          "location": {
+            "uri": "failed.js",
+            "uriBaseId": "SRCROOT"
+          },
+          "properties": {
+            "status": "failed",
+            "hiddenUnknown": 0
+          }
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "CSP009",
+          "ruleIndex": 8,
+          "kind": "open",
+          "level": "none",
+          "message": {
+            "text": "CSP009: 外部スクリプト は静的に判定できません（script-src）。文書のオリジンが未設定。ページのオリジンを確認し、csp-inspector.json の origin に指定してください。"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "a%3C\u0026.html",
+                  "uriBaseId": "SRCROOT",
+                  "index": 0
+                },
+                "region": {
+                  "startLine": 2,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verdict": "unknown",
+            "directive": "script-src"
+          }
+        }
+      ],
+      "properties": {
+        "scanScope": ".",
+        "extensions": [
+          "html",
+          "js"
+        ],
+        "scanSummary": {
+          "files": 4,
+          "inspected": 2,
+          "findings": 1,
+          "unknown": 3,
+          "hiddenUnknown": 2,
+          "hiddenUnknownByReason": [
+            {
+              "reasonId": "missing_origin",
+              "count": 2,
+              "reason": "文書のオリジンが未設定",
+              "guidance": "ページのオリジンを確認し、csp-inspector.json の origin に指定してください。"
+            }
+          ],
+          "excluded": 1,
+          "failed": 1,
+          "byRule": {
+            "CSP009": 1
+          }
+        }
+      }
+    }
+  ]
+}
