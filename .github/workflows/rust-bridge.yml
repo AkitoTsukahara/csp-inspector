@@ -10,6 +10,11 @@ on:
       - "crates/csp-jni/**"
       - "experiments/jvm-bridge/**"
       - "fixtures/core/string-compilation.tsv"
+      - "scripts/test-native-plugin.sh"
+      - "build.gradle.kts"
+      - "src/main/java/dev/cspinspector/adapter/nativecore/**"
+      - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
+      - "src/main/kotlin/dev/cspinspector/application/finding/FindingPipeline.kt"
   workflow_dispatch:
 
 permissions:
@@ -58,3 +63,33 @@ jobs:
           $tools = Join-Path $install 'VC/Auxiliary/Build/vcvars64.bat'
           cmd.exe /d /c ('call "{0}" && call experiments\jvm-bridge\run-windows.cmd' -f $tools)
           exit $LASTEXITCODE
+
+  ide-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          persist-credentials: false
+      - name: Verify checked-out commit
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Build validation plugin and compare scan results
+        shell: bash
+        run: |
+          cargo fetch --locked
+          mkdir -p build/jni-validation
+          bash experiments/jvm-bridge/run.sh --emit-library build/jni-validation
+          ./gradlew buildPlugin -PcspNativeValidationLibrary=build/jni-validation/libcsp_probe.so
+          launcher="$(./gradlew -q printCspScanIdePath)/bin/idea.sh"
+          archives=(build/distributions/*.zip)
+          test "${#archives[@]}" -eq 1
+          timeout 240s bash scripts/test-native-plugin.sh "$launcher" "${archives[0]}"
