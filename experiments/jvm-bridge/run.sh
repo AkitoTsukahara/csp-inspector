@@ -34,3 +34,13 @@ if [[ "${1-}" == --wasm ]]; then
     "$probe_dir/probe.rs" -o "$build_dir/probe.wasm"
   node "$probe_dir/wasm.mjs" "$build_dir/probe.wasm"
 fi
+
+if [[ "${1-}" == --ide-fixture ]]; then
+  shift
+  (
+    cd "$repo_dir"
+    ./gradlew --offline --init-script "$probe_dir/pipeline/init.gradle" \
+      "-PjniProbeLibrary=$build_dir/libcsp_probe.$jni_suffix" \
+      test --tests '*JniFindingPipelineTest' "$@"
+  )
+fi

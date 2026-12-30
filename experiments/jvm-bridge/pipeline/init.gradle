@@ -1,0 +1,11 @@
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('org.jetbrains.kotlin.jvm')) return
+
+        sourceSets.test.java.srcDir(layout.projectDirectory.dir('experiments/jvm-bridge'))
+        kotlin.sourceSets.test.kotlin.srcDir(layout.projectDirectory.dir('experiments/jvm-bridge/pipeline'))
+        tasks.named('test') {
+            systemProperty('csp.fixture.jni.library', providers.gradleProperty('jniProbeLibrary').get())
+        }
+    }
+}

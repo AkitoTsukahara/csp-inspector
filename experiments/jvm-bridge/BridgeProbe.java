@@ -5,9 +5,9 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
-class BridgeProbe {
+public class BridgeProbe {
     private static native int nativeProbe(int dynamic);
-    private static native int nativeEvaluate(byte[] policy, int dynamic);
+    public static native int nativeEvaluate(byte[] policy, int dynamic);
 
     public static void main(String[] args) throws Exception {
         long start = System.nanoTime();
