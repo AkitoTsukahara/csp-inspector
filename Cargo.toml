@@ -3,4 +3,4 @@ members = ["crates/csp-core", "crates/csp-cli", "crates/csp-jni"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.6-rc.1"
+version = "0.1.6"
