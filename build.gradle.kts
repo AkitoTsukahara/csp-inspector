@@ -1,4 +1,7 @@
+import java.nio.file.Files
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.SignPluginTask
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginSignatureTask
 
 plugins {
     kotlin("jvm") version "2.3.0"
@@ -28,6 +31,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         intellijIdea("2026.1")
+        zipSigner("0.1.45")
         bundledPlugin("JavaScript")
         bundledPlugin("com.intellij.modules.json")
         testFramework(TestFrameworkType.Platform)
@@ -39,6 +43,10 @@ dependencies {
 }
 kotlin { jvmToolchain(21) }
 intellijPlatform {
+    signing {
+        privateKeyFile.set(layout.file(providers.environmentVariable("CSP_SIGNING_PRIVATE_KEY_FILE").map { file(it) }))
+        certificateChainFile.set(layout.file(providers.environmentVariable("CSP_SIGNING_CERTIFICATE_CHAIN_FILE").map { file(it) }))
+    }
     pluginConfiguration {
         ideaVersion {
             sinceBuild = sinceIdeBuild
@@ -70,6 +78,7 @@ tasks.register("printPluginMetadata") {
     }
 }
 
+val nativeReleaseDirectory = providers.gradleProperty("cspNativeReleaseDirectory")
 val nativeValidationLibrary = providers.gradleProperty("cspNativeValidationLibrary")
 val nativeValidationDirectory = providers.gradleProperty("cspNativeValidationDirectory")
 val nativeFileNames = mapOf(
@@ -78,9 +87,29 @@ val nativeFileNames = mapOf(
     "windows" to "csp_probe.dll"
 )
 val nativeArchitectures = listOf("x64", "arm64")
+val releaseNativeFiles = listOf(
+    "macos/x64/libcsp_probe.dylib",
+    "macos/arm64/libcsp_probe.dylib",
+    "linux/x64/libcsp_probe.so",
+    "linux/arm64/libcsp_probe.so",
+    "windows/x64/csp_probe.dll"
+)
 tasks.buildPlugin {
-    require(!nativeValidationLibrary.isPresent || !nativeValidationDirectory.isPresent) {
-        "Choose either a single validation library or a directory of platform variants."
+    require(listOf(nativeReleaseDirectory, nativeValidationLibrary, nativeValidationDirectory).count { it.isPresent } <= 1) {
+        "Choose one native release directory, validation library, or validation directory."
+    }
+    nativeReleaseDirectory.orNull?.let { path ->
+        val directory = file(path)
+        require(releaseNativeFiles.all { relative ->
+            val binary = directory.resolve(relative)
+            binary.isFile && binary.length() > 0 && !Files.isSymbolicLink(binary.toPath())
+        }) {
+            "The native release directory must contain every required library: ${releaseNativeFiles.joinToString()}."
+        }
+        from(directory) {
+            include(releaseNativeFiles)
+            into("native")
+        }
     }
     nativeValidationDirectory.orNull?.let { path ->
         val variants = fileTree(path) {
@@ -101,6 +130,25 @@ tasks.buildPlugin {
     from(layout.projectDirectory.dir("licenses")) {
         into("licenses")
     }
+}
+
+val signNativeRelease = tasks.named<SignPluginTask>("signPlugin")
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    doLast {
+        require(nativeReleaseDirectory.isPresent) { "Set -PcspNativeReleaseDirectory before signing a release." }
+        require(providers.environmentVariable("CSP_SIGNING_PRIVATE_KEY_FILE").isPresent &&
+            providers.environmentVariable("CSP_SIGNING_CERTIFICATE_CHAIN_FILE").isPresent) {
+            "Set CSP_SIGNING_PRIVATE_KEY_FILE and CSP_SIGNING_CERTIFICATE_CHAIN_FILE."
+        }
+    }
+}
+signNativeRelease.configure { dependsOn(checkReleaseSigning) }
+val verifyNativeReleaseSignature = tasks.named<VerifyPluginSignatureTask>("verifyPluginSignature") {
+    mustRunAfter(signNativeRelease)
+}
+tasks.register("signReleasePlugin") {
+    description = "Signs the complete native release archive and verifies its signature."
+    dependsOn(signNativeRelease, verifyNativeReleaseSignature)
 }
 
 val localPluginArchive = tasks.buildPlugin.flatMap { it.archiveFile }
