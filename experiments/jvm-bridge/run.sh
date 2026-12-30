@@ -15,9 +15,16 @@ case "$(uname -s)" in
   *) echo 'Supported bridge probe hosts: macOS and Linux.' >&2; exit 2 ;;
 esac
 
+link_library() {
+  local rust_library=$1
+  local destination=$2
+  shift 2
+  cc "$@" "${jni_flags[@]}" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/$jni_platform" \
+    "$probe_dir/probe_jni.c" "$rust_library" ${jni_libraries[@]+"${jni_libraries[@]}"} -o "$destination"
+}
+
 "$cargo_command" build --manifest-path "$repo_dir/Cargo.toml" --release --offline --locked --target-dir "$build_dir" -p csp-jni --features probe
-cc "${jni_flags[@]}" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/$jni_platform" \
-  "$probe_dir/probe_jni.c" "$build_dir/release/libcsp_jni.a" ${jni_libraries[@]+"${jni_libraries[@]}"} -o "$build_dir/libcsp_probe.$jni_suffix"
+link_library "$build_dir/release/libcsp_jni.a" "$build_dir/libcsp_probe.$jni_suffix"
 "$JAVA_HOME/bin/javac" -d "$build_dir" "$probe_dir/BridgeProbe.java"
 "$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$build_dir/libcsp_probe.$jni_suffix" "$build_dir/release/csp-jni-probe-worker" "$repo_dir/fixtures/core/string-compilation.tsv"
 
@@ -41,4 +48,35 @@ if [[ "${1-}" == --emit-library ]]; then
   [[ $# -eq 2 && -d "$2" ]] || { echo 'Choose an existing destination directory.' >&2; exit 2; }
   destination="$2/libcsp_probe.$jni_suffix"
   (set -o noclobber; cat "$build_dir/libcsp_probe.$jni_suffix" > "$destination")
+fi
+
+if [[ "${1-}" == --emit-macos-variants ]]; then
+  [[ $# -eq 2 && -d "$2" && "$jni_platform" == darwin ]] || {
+    echo 'Choose an existing destination directory on a macOS host.' >&2
+    exit 2
+  }
+  case "$(uname -m)" in
+    x86_64) host_arch=x64; other_arch=arm64; other_target=aarch64-apple-darwin ;;
+    arm64) host_arch=arm64; other_arch=x64; other_target=x86_64-apple-darwin ;;
+    *) echo 'Unsupported macOS host architecture.' >&2; exit 2 ;;
+  esac
+  for arch in x64 arm64; do
+    if [[ -e "$2/macos/$arch/libcsp_probe.dylib" || -L "$2/macos/$arch/libcsp_probe.dylib" ]]; then
+      echo 'Choose a directory with no existing macOS validation libraries.' >&2
+      exit 2
+    fi
+  done
+  "$cargo_command" build --manifest-path "$repo_dir/Cargo.toml" --release --offline --locked \
+    --target-dir "$build_dir" --target "$other_target" -p csp-jni --features probe --lib
+  clang_arch=$other_arch
+  if [[ "$other_arch" == x64 ]]; then clang_arch=x86_64; fi
+  link_library "$build_dir/$other_target/release/libcsp_jni.a" "$build_dir/cross.dylib" -arch "$clang_arch"
+  if [[ "$(lipo -archs "$build_dir/libcsp_probe.dylib")" != "$(uname -m)" ||
+        "$(lipo -archs "$build_dir/cross.dylib")" != "$clang_arch" ]]; then
+    echo 'The built libraries do not match their expected macOS architectures.' >&2
+    exit 2
+  fi
+  mkdir -p "$2/macos/$host_arch" "$2/macos/$other_arch"
+  (set -o noclobber; cat "$build_dir/libcsp_probe.dylib" > "$2/macos/$host_arch/libcsp_probe.dylib")
+  (set -o noclobber; cat "$build_dir/cross.dylib" > "$2/macos/$other_arch/libcsp_probe.dylib")
 fi
