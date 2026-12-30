@@ -26,6 +26,28 @@ pub enum Reason {
     StringEvaluationBlocked,
     StringEvaluation,
     TrustedTypes,
+    InlineNonce,
+    InlineHash,
+    UnsafeInline,
+    Nonce,
+    Hash,
+    RenderedMarkup,
+    StrictDynamic,
+    NoInlineSource,
+    InlineBlocked,
+    MissingOrigin,
+    DocumentBase,
+    DynamicUrl,
+    Integrity,
+    BrowserUrl,
+    FetchUrl,
+    JavaScriptUrl,
+    ObjectUrl,
+    SourceExpression,
+    ScriptNonce,
+    ParserInsertedScriptBlocked,
+    UrlAllowed,
+    UrlBlocked,
 }
 
 impl Reason {
@@ -36,6 +58,28 @@ impl Reason {
             Self::StringEvaluationBlocked => "STRING_EVALUATION_BLOCKED",
             Self::StringEvaluation => "STRING_EVALUATION",
             Self::TrustedTypes => "TRUSTED_TYPES",
+            Self::InlineNonce => "INLINE_NONCE",
+            Self::InlineHash => "INLINE_HASH",
+            Self::UnsafeInline => "UNSAFE_INLINE",
+            Self::Nonce => "NONCE",
+            Self::Hash => "HASH",
+            Self::RenderedMarkup => "RENDERED_MARKUP",
+            Self::StrictDynamic => "STRICT_DYNAMIC",
+            Self::NoInlineSource => "NO_INLINE_SOURCE",
+            Self::InlineBlocked => "INLINE_BLOCKED",
+            Self::MissingOrigin => "MISSING_ORIGIN",
+            Self::DocumentBase => "DOCUMENT_BASE",
+            Self::DynamicUrl => "DYNAMIC_URL",
+            Self::Integrity => "INTEGRITY",
+            Self::BrowserUrl => "BROWSER_URL",
+            Self::FetchUrl => "FETCH_URL",
+            Self::JavaScriptUrl => "JAVASCRIPT_URL",
+            Self::ObjectUrl => "OBJECT_URL",
+            Self::SourceExpression => "SOURCE_EXPRESSION",
+            Self::ScriptNonce => "SCRIPT_NONCE",
+            Self::ParserInsertedScriptBlocked => "PARSER_INSERTED_SCRIPT_BLOCKED",
+            Self::UrlAllowed => "URL_ALLOWED",
+            Self::UrlBlocked => "URL_BLOCKED",
         }
     }
 }
@@ -47,18 +91,21 @@ pub struct Decision {
     pub reason: Reason,
 }
 
-/// Evaluates a direct string-compilation observation. The adapter determines whether the call
-/// refers to a supported built-in and whether the value may be dynamic.
-pub fn evaluate_string_compilation(policy: &Policy<'_>, dynamic: bool) -> Decision {
-    let Some((name, directive)) = EVAL_FALLBACK
-        .into_iter()
-        .find_map(|name| policy.directive(name).map(|directive| (name, directive)))
-    else {
-        return Decision {
+impl Decision {
+    pub(crate) fn unrestricted() -> Self {
+        Self {
             verdict: Verdict::Allowed,
             directive: None,
             reason: Reason::NoDirective,
-        };
+        }
+    }
+}
+
+/// Evaluates a direct string-compilation observation. The adapter determines whether the call
+/// refers to a supported built-in and whether the value may be dynamic.
+pub fn evaluate_string_compilation(policy: &Policy<'_>, dynamic: bool) -> Decision {
+    let Some((name, directive)) = policy.effective(&EVAL_FALLBACK) else {
+        return Decision::unrestricted();
     };
 
     let (verdict, reason) = if directive.has("'unsafe-eval'") {

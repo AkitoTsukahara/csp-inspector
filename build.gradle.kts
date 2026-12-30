@@ -5,7 +5,16 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.cspinspector"
-version = "0.1.6-rc.1"
+val cargoManifest = providers.fileContents(layout.projectDirectory.file("Cargo.toml")).asText
+val workspaceVersionLine = Regex("""^\s*version\s*=\s*"([^"]+)"\s*(?:#.*)?$""")
+val workspaceVersion = cargoManifest.get().lineSequence()
+    .dropWhile { it.trim() != "[workspace.package]" }
+    .drop(1)
+    .takeWhile { !it.trimStart().startsWith("[") }
+    .mapNotNull { workspaceVersionLine.matchEntire(it)?.groupValues?.get(1) }
+    .singleOrNull()
+    ?: error("Define a single version in Cargo.toml [workspace.package].")
+version = workspaceVersion
 val sinceIdeBuild = "261"
 val untilIdeBuild = "263.*"
 

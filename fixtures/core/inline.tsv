@@ -1,0 +1,21 @@
+case	policy	kind	text	nonce	has_nonce	dynamic	directive	verdict	reason
+no-directive	img-src 'self'	SCRIPT_ELEMENT	run()	-	false	false	-	ALLOWED	NO_DIRECTIVE
+script-nonce	script-src 'nonce-QWJjZA==' 'strict-dynamic'	SCRIPT_ELEMENT	-	QWJjZA==	true	false	script-src	ALLOWED	INLINE_NONCE
+style-nonce	style-src-elem 'nonce-QWJjZA=='	STYLE_ELEMENT	-	QWJjZA==	true	false	style-src-elem	ALLOWED	INLINE_NONCE
+nonce-case	script-src 'nonce-QWJjZA=='	SCRIPT_ELEMENT	run()	qWJjZA==	true	false	script-src	BLOCKED	INLINE_BLOCKED
+generated-nonce	script-src 'nonce-QWJjZA==' 'sha256-AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ='	SCRIPT_ELEMENT	-	-	true	true	script-src	UNKNOWN	NONCE
+attribute-nonce	default-src 'nonce-QWJjZA=='	SCRIPT_ATTRIBUTE	run()	QWJjZA==	true	false	default-src	BLOCKED	INLINE_BLOCKED
+element-hash	script-src 'sha256-AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ='	SCRIPT_ELEMENT	run()	-	false	false	script-src	ALLOWED	INLINE_HASH
+different-text	script-src 'sha256-AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ=' 'unsafe-inline'	SCRIPT_ELEMENT	stop()	-	false	false	script-src	BLOCKED	INLINE_BLOCKED
+dynamic-hash	script-src 'sha256-AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ='	SCRIPT_ELEMENT	run()	-	false	true	script-src	UNKNOWN	HASH
+attribute-hash	script-src-attr 'sha256-AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ=' 'unsafe-hashes'	SCRIPT_ATTRIBUTE	run()	-	false	false	script-src-attr	ALLOWED	INLINE_HASH
+attribute-hash-disabled	script-src-attr 'sha256-AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ='	SCRIPT_ATTRIBUTE	run()	-	false	false	script-src-attr	BLOCKED	INLINE_BLOCKED
+style-attribute-fallback	style-src 'unsafe-inline'	STYLE_ATTRIBUTE	-	-	false	true	style-src	ALLOWED	UNSAFE_INLINE
+style-strict-dynamic	style-src 'unsafe-inline' 'strict-dynamic'	STYLE_ELEMENT	-	-	false	false	style-src	ALLOWED	UNSAFE_INLINE
+js-url-directive	script-src-attr 'unsafe-inline'; script-src-elem 'none'	JAVASCRIPT_URL	run()	-	false	false	script-src-elem	BLOCKED	INLINE_BLOCKED
+strict-dynamic	script-src 'unsafe-inline' 'strict-dynamic'	SCRIPT_ELEMENT	run()	-	false	false	script-src	UNKNOWN	STRICT_DYNAMIC
+rendered-markup	default-src 'none'	STYLE_ATTRIBUTE	-	-	false	true	default-src	UNKNOWN	RENDERED_MARKUP
+report-sample	style-src 'report-sample'	STYLE_ELEMENT	-	-	false	false	style-src	BLOCKED	NO_INLINE_SOURCE
+non-ascii-unsafe-inline	script-src 'unsafe-ınline'	SCRIPT_ELEMENT	run()	-	false	false	script-src	BLOCKED	INLINE_BLOCKED
+non-ascii-nonce	script-src 'nonce-Abcſ'	SCRIPT_ELEMENT	run()	Abcſ	true	false	script-src	BLOCKED	INLINE_BLOCKED
+ascii-uppercase-nonce	script-src 'NONCE-QWJjZA=='	SCRIPT_ELEMENT	run()	QWJjZA==	true	false	script-src	ALLOWED	INLINE_NONCE

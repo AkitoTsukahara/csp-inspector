@@ -82,7 +82,9 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 ## プラグイン版と対応IDE
 
-プラグイン版と対応ビルド範囲は `build.gradle.kts` で管理する。JetBrains Gradleプラグインの `patchPluginXml` が配布用の記述子を生成する。レポート用の設定も同じGradle値から生成し、更新一覧は配布ZIPの記述子から作る。 [JetBrainsのpatchPluginXml仕様](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html#patchPluginXml)
+JetBrains Gradleプラグインの `patchPluginXml` が配布用の記述子を生成する。レポート用の設定も同じGradle値から生成し、更新一覧は配布ZIPの記述子から作る。 [JetBrainsのpatchPluginXml仕様](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html#patchPluginXml)
+
+プラグインとRustクレートのリリース版は、ルートの `Cargo.toml` の `[workspace.package]` で定義する。版を更新したら `cargo generate-lockfile --offline` で `Cargo.lock` を同期する。対応IDEビルド範囲は `build.gradle.kts` で定義する。GradleはCargoの実行環境なしで版を読み取り、配布ZIPとレポートに反映する。
 
 SDKと依存関係を取得済みの作業ディレクトリでは、`./gradlew --offline test buildPlugin` でキャッシュ済みの依存関係を使ってビルドできる。`./gradlew --offline -q printPluginMetadata` で定義値を表示する。CIのヘッドレススキャンでは、Gradle・配布ZIPから生成した更新一覧・SARIFの値を照合する。
 

@@ -1,0 +1,5 @@
+[package]
+name = "csp-cli"
+version.workspace = true
+edition = "2021"
+publish = false
