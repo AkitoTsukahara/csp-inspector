@@ -103,7 +103,8 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
             Verdict.ALLOWED in outcomes -> result(directive, Verdict.ALLOWED, URL_ALLOWED)
             Verdict.UNKNOWN in outcomes -> {
                 val needsOrigin = origin == null && outcomes.indices.all { index ->
-                    outcomes[index] != Verdict.UNKNOWN || directive.entries[index].text.equals("'self'", ignoreCase = true)
+                    outcomes[index] != Verdict.UNKNOWN ||
+                        (directive.entries[index].expression as? SourceExpression.Keyword)?.value == SourceKeyword.SELF
                 }
                 unknown(directive, if (needsOrigin) UnknownReason.MISSING_ORIGIN else UnknownReason.SOURCE_EXPRESSION)
             }
