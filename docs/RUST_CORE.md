@@ -61,3 +61,5 @@ IntelliJ IDEA 2026.3.2では、拒否されたイベント属性、外部画像�
 複数のOS・CPUの検証用バイナリーをまとめる場合は、`cspNativeValidationDirectory` に `macos/x64/libcsp_probe.dylib`、`linux/x64/libcsp_probe.so`、`windows/x64/csp_probe.dll` のようなディレクトリを指定する。`arm64` も同じ階層に置ける。起動したJVMのOSとCPUに対応するファイルを読み込み、単一ホスト向けの従来の検証ZIPも利用できる。通常の配布ZIPにはどちらのオプションも指定しない。
 
 macOSの2種類を同じZIPに含める場合は、Rustの `x86_64-apple-darwin` と `aarch64-apple-darwin` を取得し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-macos-variants build/jni-validation` を実行する。JDK 21とXcodeのコマンドラインツールが必要。ホスト向けのJNIをJavaから実行し、もう一方をクロスビルドする。CIでは各Mach-OのCPU種別を検証し、Gradleで作ったZIP内の2ファイルが生成したライブラリと一致することを確認する。
+
+Linuxの検証用ZIPを作るCIでは、`readelf --wide --version-info` で実際の共有ライブラリが要求するglibcのシンボル版を記録する。IntelliJ IDEAが示す下限はglibc 2.28。検証用ランナーで生成したライブラリがこの版を上回る場合は、CIの警告を確認し、正式同梱前に対応するビルド環境で生成して下限の環境でもロードを試す。 [IntelliJ IDEAのシステム要件](https://www.jetbrains.com/help/idea/installation-guide.html#requirements)
