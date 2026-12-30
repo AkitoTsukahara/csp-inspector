@@ -124,7 +124,7 @@ macOSでは `.app/Contents/MacOS/idea` を指定します。起動スクリプ�
 
 ### IDEなしで実行する範囲
 
-現在のヘッドレス実行は、JetBrainsのプロジェクトモデル、PSI、言語プラグインを使うため、エディタと解析処理を共有できます。IDEに依存しないCLIでは、Rustコア移行後にファイル探索、HTML・JavaScript／TypeScriptなどの構文抽出、設定探索、出力位置・終了コードを共通fixtureで検証します。判定コアの切り出しと、そのCLI用の入力処理の検証を段階的に進めます。 [Library Firstへの移行 #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96) [差分比較の改善 #64](https://github.com/AkitoTsukahara/csp-inspector/issues/64)
+現在のヘッドレス実行は、JetBrainsのプロジェクトモデル、PSI、言語プラグインを使うため、エディタと解析処理を共有できます。IDEに依存しないCLIでは、Rustコア移行後にファイル探索、HTML・JavaScript／TypeScriptなどの構文抽出、設定探索、出力位置・終了コードを共通fixtureで検証します。判定コアの切り出しと、そのCLI用の入力処理の検証を段階的に進めます。 [IDE非依存CLIの設計](NATIVE_CLI.md) [Library Firstへの移行 #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96) [差分比較の改善 #64](https://github.com/AkitoTsukahara/csp-inspector/issues/64)
 
 ## AIエージェントへの引き継ぎ
 
