@@ -66,3 +66,8 @@ JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_inl
         JNIEnv *env, jclass type, jbyteArray request, jint flags) {
     return Java_BridgeProbe_nativeInline(env, type, request, flags);
 }
+
+JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_external(
+        JNIEnv *env, jclass type, jbyteArray request, jint flags) {
+    return Java_BridgeProbe_nativeExternal(env, type, request, flags);
+}

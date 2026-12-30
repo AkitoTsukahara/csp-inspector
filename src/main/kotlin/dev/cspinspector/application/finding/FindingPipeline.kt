@@ -33,7 +33,7 @@ internal class FindingPipeline(
             is InlineResource -> nativeDecision?.invoke(resource) ?: evaluator.evaluateInline(resource)
             is ExternalResource -> {
                 if (config.adoption) return null
-                evaluator.evaluateExternal(resource)
+                nativeDecision?.invoke(resource) ?: evaluator.evaluateExternal(resource)
             }
         }
         return classifyFinding(observation.rule, observation.location, decision, config.adoption, config.reportUnknown)

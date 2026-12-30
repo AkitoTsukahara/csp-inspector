@@ -10,7 +10,7 @@ import dev.cspinspector.ide.nativecore.CspNativeValidation
 
 /** Applies the project decision to the same committed source snapshot used by inspections and scans. */
 internal class CspSourceFindings(private val check: CspFileCheck.Ready, private val document: Document?) {
-    private val pipeline = FindingPipeline(check.config, CspNativeValidation.evaluator(check.config.policy))
+    private val pipeline = FindingPipeline(check.config, CspNativeValidation.evaluator(check.config.policy, check.config.origin))
     private val sourceDigest by lazy { document?.immutableCharSequence?.let(::acceptanceSourceDigest) }
 
     fun inspect(observation: PsiObservation): Finding<PsiSourceLocation>? {

@@ -9,9 +9,11 @@ import dev.cspinspector.domain.evaluation.Decision
 import dev.cspinspector.domain.evaluation.InlineResource
 import dev.cspinspector.domain.evaluation.ResourceKind
 import dev.cspinspector.domain.evaluation.EvaluationReason
+import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.UnknownReason
 import dev.cspinspector.domain.evaluation.Verdict
 import dev.cspinspector.domain.policy.Policy
+import java.net.URI
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -21,6 +23,7 @@ internal object CspNativeValidation {
     private val validationEnabled = java.lang.Boolean.getBoolean("csp.inspector.validateNative")
     private val usedEval = AtomicBoolean()
     private val usedInline = AtomicBoolean()
+    private val usedExternal = AtomicBoolean()
     private val nativeReady by lazy {
         if (!validationEnabled) return@lazy false
         val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.cspinspector")) ?: return@lazy false
@@ -38,7 +41,7 @@ internal object CspNativeValidation {
         }
     }
 
-    fun evaluator(policy: Policy): ((CspResource) -> Decision?)? {
+    fun evaluator(policy: Policy, origin: URI?): ((CspResource) -> Decision?)? {
         if (!nativeReady) return null
         val policyText = policy.directives.values.joinToString(";") {
             (listOf(it.name) + it.sources).joinToString(" ")
@@ -53,6 +56,8 @@ internal object CspNativeValidation {
                 } else {
                     inline(policyText, resource)
                 }
+            } else if (resource is ExternalResource) {
+                external(policyText, origin, resource)
             } else null
         }
     }
@@ -70,6 +75,38 @@ internal object CspNativeValidation {
         val packet = (policy + '\u0000' + resource.nonce.orEmpty()).toByteArray(Charsets.UTF_8)
         val flags = kind or (if (resource.hasNonce) 8 else 0) or (if (resource.dynamic) 16 else 0)
         return evaluate(usedInline, "inline") { RustBindings.inline(packet, flags) }
+    }
+
+    private fun external(policy: String, origin: URI?, resource: ExternalResource): Decision? {
+        val kind = when (resource.kind) {
+            ResourceKind.SCRIPT_ELEMENT -> 0
+            ResourceKind.STYLE_ELEMENT -> 1
+            ResourceKind.IMAGE -> 2
+            ResourceKind.FRAME -> 3
+            ResourceKind.CONNECT -> 4
+            else -> return null
+        }
+        val literal = if (resource.kind == ResourceKind.CONNECT) resource.url.trim { it <= ' ' }
+            else resource.url.trim()
+        val raw = runCatching { URI(literal) }.getOrNull()
+        val resolved = raw?.takeUnless(URI::isAbsolute)?.let { origin?.resolve(it) }
+        val fields = listOf(policy, literal, resource.nonce.orEmpty()) + urlFacts(origin) +
+            urlFacts(raw) + urlFacts(resolved)
+        if (fields.any { '\u0000' in it }) return null
+        val payload = fields.joinToString("\u0000").toByteArray(Charsets.UTF_8)
+        val flags = kind or (if (resource.hasNonce) 8 else 0) or
+            (if (resource.hasIntegrity) 16 else 0) or (if (resource.baseMayDiffer) 32 else 0) or
+            (if (resource.dynamic) 64 else 0) or (if (resource.parserInsertedClassic) 128 else 0)
+        return evaluate(usedExternal, "external") { RustBindings.external(payload, flags) }
+    }
+
+    private fun urlFacts(url: URI?): List<String> {
+        if (url == null) return listOf("-")
+        val flags = (if (url.rawAuthority != null) 1 else 0) or (if (url.rawUserInfo != null) 2 else 0)
+        return listOf(
+            "+", url.scheme.orEmpty(), url.host.orEmpty(),
+            url.port.takeUnless { it == -1 }?.toString().orEmpty(), url.rawPath.orEmpty(), flags.toString()
+        )
     }
 
     private fun evaluate(used: AtomicBoolean, operation: String, call: () -> Int): Decision? {
@@ -96,6 +133,10 @@ internal object CspNativeValidation {
             5 -> "style-src"
             6 -> "style-src-elem"
             7 -> "style-src-attr"
+            8 -> "img-src"
+            9 -> "frame-src"
+            10 -> "child-src"
+            11 -> "connect-src"
             else -> return null
         }
         val verdict = when ((packed ushr 8) and 0xff) {
@@ -119,6 +160,19 @@ internal object CspNativeValidation {
             11 -> UnknownReason.STRICT_DYNAMIC
             12 -> EvaluationReason.NO_INLINE_SOURCE
             13 -> EvaluationReason.INLINE_BLOCKED
+            14 -> EvaluationReason.SCRIPT_NONCE
+            15 -> EvaluationReason.PARSER_INSERTED_SCRIPT_BLOCKED
+            16 -> UnknownReason.MISSING_ORIGIN
+            17 -> UnknownReason.DOCUMENT_BASE
+            18 -> UnknownReason.DYNAMIC_URL
+            19 -> UnknownReason.INTEGRITY
+            20 -> UnknownReason.BROWSER_URL
+            21 -> UnknownReason.FETCH_URL
+            22 -> UnknownReason.JAVASCRIPT_URL
+            23 -> UnknownReason.OBJECT_URL
+            24 -> UnknownReason.SOURCE_EXPRESSION
+            25 -> EvaluationReason.URL_BLOCKED
+            26 -> EvaluationReason.URL_ALLOWED
             else -> return null
         }
         return Decision(verdict, directive, reason)
