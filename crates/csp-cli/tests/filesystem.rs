@@ -211,3 +211,49 @@ fn missing_configuration_and_scope_outside_root_are_distinct() {
         Err(ScopeError::InvalidSelection)
     ));
 }
+
+#[test]
+fn writes_one_complete_report_and_refuses_to_replace_it() {
+    use csp_cli::save_new_report;
+    use std::io::ErrorKind;
+
+    let project = Project::new();
+    let output = project.0.join("result.sarif");
+    let outcomes = std::thread::scope(|scope| {
+        let first = scope.spawn(|| save_new_report(&output, b"first"));
+        let second = scope.spawn(|| save_new_report(&output, b"second"));
+        [first.join().unwrap(), second.join().unwrap()]
+    });
+    assert_eq!(outcomes.iter().filter(|result| result.is_ok()).count(), 1);
+    assert_eq!(
+        outcomes.into_iter().find_map(Result::err).unwrap().kind(),
+        ErrorKind::AlreadyExists
+    );
+    let initial = fs::read(&output).unwrap();
+    assert!(initial == b"first" || initial == b"second");
+    assert_eq!(
+        save_new_report(&output, b"replacement").unwrap_err().kind(),
+        ErrorKind::AlreadyExists
+    );
+    assert_eq!(fs::read(output).unwrap(), initial);
+    assert_eq!(fs::read_dir(project.0.as_path()).unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn refuses_to_replace_a_symlink_destination() {
+    use csp_cli::save_new_report;
+    use std::io::ErrorKind;
+    use std::os::unix::fs::symlink;
+
+    let project = Project::new();
+    let missing = project.0.join("missing.sarif");
+    let output = project.0.join("result.sarif");
+    symlink(&missing, &output).unwrap();
+    assert_eq!(
+        save_new_report(&output, b"report").unwrap_err().kind(),
+        ErrorKind::AlreadyExists
+    );
+    assert!(output.symlink_metadata().unwrap().is_symlink());
+    assert!(!missing.exists());
+}
