@@ -1,0 +1,4 @@
+{
+  "policy": "script-src 'self'; script-src-elem 'strict-dynamic' 'self' https: 'nonce-SampleNonce' 'sha256-RGF0YQ=='; base-uri 'none'; frame-ancestors 'none'",
+  "reportUnknown": true
+}

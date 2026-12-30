@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Strict dynamic fixture</title>
+  <script src="/local.js"></script>
+  <script defer src="https://cdn.example.test/remote.js"></script>
+  <script nonce="SampleNonce" src="/allowed.js"></script>
+  <script nonce="samplenonce" src="/wrong-nonce.js"></script>
+  <script nonce="{{ token }}" src="/runtime-nonce.js"></script>
+  <script src="/signed.js" integrity="sha256-RGF0YQ=="></script>
+  <script type="module" src="/module.js"></script>
+  <script src="{{ asset }}"></script>
+  <script nomodule src="/legacy.js"></script>
+  <script type="application/json" src="/data.js"></script>
+</head>
+<body>
+  <template><script src="/template.js"></script></template>
+</body>
+</html>
