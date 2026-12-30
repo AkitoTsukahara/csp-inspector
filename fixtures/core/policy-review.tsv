@@ -1,0 +1,13 @@
+case	policy	findings
+policy with explicit guards	default-src 'none'; base-uri 'none'; frame-ancestors 'none'	-
+duplicate script directive	script-src 'none'; SCRIPT-SRC 'unsafe-eval'; base-uri 'none'; frame-ancestors 'none'	CSPP001:CONFIGURATION:script-src
+none mixed with a host	default-src 'none' https://example.test; base-uri 'none'; frame-ancestors 'none'	CSPP002:CONFIGURATION:default-src
+unsafe eval permission	script-src 'unsafe-eval'; base-uri 'none'; frame-ancestors 'none'	CSPP003:REVIEW:script-src
+effective unsafe inline	script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'	CSPP004:REVIEW:script-src
+malformed nonce leaves review uncertain	script-src 'unsafe-inline' 'nonce-A?'; base-uri 'none'; frame-ancestors 'none'	CSPP004:UNKNOWN:script-src
+well formed nonce suppresses unsafe inline	script-src 'unsafe-inline' 'nonce-A='; base-uri 'none'; frame-ancestors 'none'	-
+strict dynamic suppresses unsafe inline	script-src 'unsafe-inline' 'strict-dynamic'; base-uri 'none'; frame-ancestors 'none'	-
+missing independent guards	img-src 'none'	CSPP005:REVIEW:base-uri,CSPP006:REVIEW:frame-ancestors
+unique typo	scrpt-src 'none'; base-uri 'none'; frame-ancestors 'none'	CSPP007:REVIEW:script-src
+unquoted source plus mixed none	default-src self 'none'; base-uri 'none'; frame-ancestors 'none'	CSPP008:REVIEW:default-src,CSPP002:CONFIGURATION:default-src
+unquoted nonce	script-src nonce-AbCd; base-uri 'none'; frame-ancestors 'none'	CSPP008:REVIEW:script-src

@@ -1,0 +1,13 @@
+case	policy	dynamic	directive	verdict	reason
+no applicable directive	img-src 'none'	false	-	ALLOWED	NO_DIRECTIVE
+dynamic without directive	img-src 'none'	true	-	ALLOWED	NO_DIRECTIVE
+element directive is separate	script-src 'self'; script-src-elem 'unsafe-eval'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED
+default directive permits string evaluation	default-src 'unsafe-eval'	false	default-src	ALLOWED	STRING_EVALUATION_ALLOWED
+default directive rejects string evaluation	default-src 'none'	false	default-src	BLOCKED	STRING_EVALUATION_BLOCKED
+script directive takes precedence	default-src 'unsafe-eval'; script-src 'none'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED
+first duplicate script directive wins	script-src 'none'; SCRIPT-SRC 'unsafe-eval'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED
+case-insensitive permission	SCRIPT-SRC 'UNSAFE-EVAL'	true	script-src	ALLOWED	STRING_EVALUATION_ALLOWED
+wasm permission does not allow string compilation	script-src 'wasm-unsafe-eval'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED
+runtime argument	default-src 'none'	true	default-src	UNKNOWN	STRING_EVALUATION
+trusted types may authorize string compilation	script-src 'trusted-types-eval'; require-trusted-types-for 'script'	false	script-src	UNKNOWN	TRUSTED_TYPES
+trusted types directive without enforcement	script-src 'trusted-types-eval'	false	script-src	BLOCKED	STRING_EVALUATION_BLOCKED
