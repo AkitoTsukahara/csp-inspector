@@ -1,7 +1,6 @@
 package dev.cspinspector.ide.config
 
 import com.intellij.openapi.components.Service
-import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -16,6 +15,7 @@ import dev.cspinspector.application.config.MAX_CONFIG_BYTES
 import dev.cspinspector.application.i18n.DiagnosticLanguage
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import java.util.concurrent.CancellationException
 
 internal sealed interface CspFileCheck {
     data class Excluded(val path: String? = null) : CspFileCheck
@@ -61,7 +61,7 @@ internal class CspConfigRepository(private val project: Project) {
         // An invalid project config cannot add exceptions to the defaults.
         return try {
             loadConfig(rootConfig, isProjectRoot = true).includesDefaultExcluded(relative)
-        } catch (ex: ProcessCanceledException) {
+        } catch (ex: CancellationException) {
             throw ex
         } catch (_: Exception) {
             false
@@ -85,7 +85,7 @@ internal class CspConfigRepository(private val project: Project) {
             val relative = scope.relativeToConfiguration(located.directory)
             if (parsed.isExcluded(relative)) CspFileCheck.Excluded(path)
             else CspFileCheck.Ready(parsed, path, config.timeStamp, parsed.acceptedFindings[relative].orEmpty())
-        } catch (ex: ProcessCanceledException) {
+        } catch (ex: CancellationException) {
             throw ex
         } catch (ex: ConfigValidationException) {
             CspFileCheck.Invalid(path, ex.problem, ex.field)
