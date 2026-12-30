@@ -70,7 +70,7 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 プラグイン版と対応ビルド範囲は `build.gradle.kts` で管理する。JetBrains Gradleプラグインの `patchPluginXml` が配布用の記述子を生成する。レポート用の設定も同じGradle値から生成し、更新一覧は配布ZIPの記述子から作る。 [JetBrainsのpatchPluginXml仕様](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html#patchPluginXml)
 
-SDKと依存関係を取得済みの作業ディレクトリでは、`./gradlew --offline test buildPlugin` でネットワークを使わずにビルドできる。`./gradlew --offline -q printPluginMetadata` で定義値を表示する。CIのヘッドレススキャンでは、Gradle・配布ZIPから生成した更新一覧・SARIFの値を照合する。
+SDKと依存関係を取得済みの作業ディレクトリでは、`./gradlew --offline test buildPlugin` でキャッシュ済みの依存関係を使ってビルドできる。`./gradlew --offline -q printPluginMetadata` で定義値を表示する。CIのヘッドレススキャンでは、Gradle・配布ZIPから生成した更新一覧・SARIFの値を照合する。
 
 ## 配布版の更新リポジトリ
 
