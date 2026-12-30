@@ -44,6 +44,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - run: cargo fetch --locked
       - name: Run JNI probe on Linux or macOS
         if: runner.os != 'Windows'
         run: bash experiments/jvm-bridge/run.sh

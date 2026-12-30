@@ -1,0 +1,328 @@
+use crate::web_url::{parse_url, resolve_relative};
+use csp_core::{
+    evaluate_external, evaluate_inline, Decision, ExternalKind, ExternalObservation, InlineKind,
+    InlineObservation, Policy, Rule, UrlParts,
+};
+use html5gum::{
+    emitters::default::{DefaultEmitter, StartTag},
+    Token, Tokenizer,
+};
+
+pub(crate) struct HtmlDecision {
+    pub rule: Rule,
+    pub offset: usize,
+    pub decision: Decision,
+}
+
+struct HtmlScan<'text, 'policy> {
+    source: &'text str,
+    policy: &'policy Policy<'policy>,
+    origin: Option<&'policy UrlParts<'policy>>,
+    adoption: bool,
+    base_may_differ: bool,
+    parser_context_uncertain: bool,
+    results: Vec<HtmlDecision>,
+}
+
+pub(crate) fn inspect_html(
+    source: &str,
+    policy: &Policy<'_>,
+    origin: Option<&UrlParts<'_>>,
+    adoption: bool,
+) -> Vec<HtmlDecision> {
+    let mut emitter = DefaultEmitter::<usize>::new_with_span();
+    emitter.naively_switch_states(true);
+    let tokens: Vec<_> = Tokenizer::new_with_emitter(source, emitter)
+        .map(|result| result.expect("in-memory UTF-8 input cannot fail to read"))
+        .collect();
+    let base_may_differ = tokens.iter().any(|token| {
+        matches!(token, Token::StartTag(tag) if bytes(&tag.name) == "base" && attr(tag, "href").is_some())
+    });
+    let parser_context_uncertain = tokens.iter().any(|token| match token {
+        Token::StartTag(tag) => matches!(
+            bytes(&tag.name),
+            "template" | "noscript" | "iframe" | "noframes" | "svg" | "math"
+        ),
+        Token::Error(error) => matches!(error.value, html5gum::Error::DuplicateAttribute),
+        _ => false,
+    });
+    let mut scan = HtmlScan {
+        source,
+        policy,
+        origin,
+        adoption,
+        base_may_differ,
+        parser_context_uncertain,
+        results: Vec::new(),
+    };
+    for (index, token) in tokens.iter().enumerate() {
+        if let Token::StartTag(tag) = token {
+            let position = tag.span.start + 1;
+            let name = bytes(&tag.name);
+            let raw_tag = source.get(tag.span.start..tag.span.end).unwrap_or_default();
+            let generated = is_dynamic(raw_tag);
+            let nonce = tag.attributes.get(&b"nonce"[..]).and_then(|attribute| {
+                let raw = source.get(attribute.span.start..attribute.span.end)?;
+                let nonce = bytes(&attribute.value);
+                (!is_dynamic(nonce) && !raw.contains('&')).then_some(nonce)
+            });
+            scan.attributes(tag);
+            if matches!(name, "script" | "style") {
+                let tag_type = attr(tag, "type").map_or("", |(value, _)| value.trim());
+                if name == "script" && !is_script_type(tag_type)
+                    || name == "style"
+                        && !tag_type.is_empty()
+                        && !tag_type.eq_ignore_ascii_case("text/css")
+                {
+                    continue;
+                }
+                if name == "script" && attr(tag, "src").is_some() {
+                    let classic = !scan.parser_context_uncertain
+                        && !generated
+                        && !tag.self_closing
+                        && !tag_type.eq_ignore_ascii_case("module")
+                        && !tag_type.contains(';')
+                        && attr(tag, "nomodule").is_none()
+                        && (attr(tag, "type").is_some()
+                            || attr(tag, "language").is_none_or(|(value, _)| value.is_empty()));
+                    scan.external(
+                        tag,
+                        ("src", ExternalKind::Script, Rule::ExternalScript),
+                        nonce,
+                        classic,
+                    );
+                } else {
+                    let end = tokens[index + 1..]
+                        .iter()
+                        .find_map(|token| match token {
+                            Token::EndTag(end) if bytes(&end.name) == name => Some(end.span.start),
+                            _ => None,
+                        })
+                        .unwrap_or(source.len());
+                    let body = source.get(tag.span.end..end).unwrap_or_default();
+                    if !body.trim().is_empty() {
+                        let (kind, rule) = if name == "script" {
+                            (InlineKind::ScriptElement, Rule::InlineScript)
+                        } else {
+                            (InlineKind::StyleElement, Rule::InlineStyle)
+                        };
+                        let leading_dynamic = TEMPLATE_MARKERS
+                            .iter()
+                            .any(|marker| body.trim_start().starts_with(marker));
+                        scan.inline(
+                            position,
+                            rule,
+                            InlineObservation {
+                                kind,
+                                text: None,
+                                nonce,
+                                has_nonce: attr(tag, "nonce").is_some(),
+                                dynamic: leading_dynamic,
+                            },
+                        );
+                    }
+                }
+                continue;
+            }
+            match name {
+                "img" => scan.external(
+                    tag,
+                    ("src", ExternalKind::Image, Rule::ImageUrl),
+                    None,
+                    false,
+                ),
+                "iframe"
+                    if attr(tag, "srcdoc").is_none()
+                        && !attr(tag, "src").is_some_and(|(value, _)| javascript_url(value)) =>
+                {
+                    scan.external(
+                        tag,
+                        ("src", ExternalKind::Frame, Rule::FrameUrl),
+                        None,
+                        false,
+                    )
+                }
+                "link"
+                    if attr(tag, "rel").is_some_and(|(relation, _)| {
+                        relation
+                            .split_ascii_whitespace()
+                            .any(|relation| relation.eq_ignore_ascii_case("stylesheet"))
+                    }) =>
+                {
+                    scan.external(
+                        tag,
+                        ("href", ExternalKind::Style, Rule::ExternalStylesheet),
+                        None,
+                        false,
+                    )
+                }
+                _ => {}
+            }
+        }
+    }
+    scan.results.sort_by_key(|result| result.offset);
+    scan.results
+}
+
+impl HtmlScan<'_, '_> {
+    fn attributes(&mut self, tag: &StartTag<usize>) {
+        let element = bytes(&tag.name);
+        let navigation = match element {
+            "a" | "area" => Some("href"),
+            "iframe" if attr(tag, "srcdoc").is_none() => Some("src"),
+            "form"
+                if !attr(tag, "method")
+                    .is_some_and(|(method, _)| method.eq_ignore_ascii_case("dialog")) =>
+            {
+                Some("action")
+            }
+            _ => None,
+        };
+        for (name, value) in &tag.attributes {
+            let name = bytes(name);
+            let content = bytes(&value.value);
+            if content.trim().is_empty() {
+                continue;
+            }
+            let (kind, rule) = if is_event(element, name) {
+                (InlineKind::ScriptAttribute, Rule::InlineEventHandler)
+            } else if name == "style" {
+                (InlineKind::StyleAttribute, Rule::StyleAttribute)
+            } else if navigation == Some(name) && javascript_url(content) {
+                (InlineKind::JavaScriptUrl, Rule::JavaScriptUrl)
+            } else {
+                continue;
+            };
+            self.inline(
+                value.span.start,
+                rule,
+                InlineObservation {
+                    kind,
+                    text: None,
+                    nonce: None,
+                    has_nonce: false,
+                    dynamic: is_dynamic(content),
+                },
+            );
+        }
+    }
+
+    fn inline(&mut self, offset: usize, rule: Rule, observation: InlineObservation<'_>) {
+        let decision = evaluate_inline(self.policy, observation, |_, _, _| None);
+        self.results.push(HtmlDecision {
+            rule,
+            offset,
+            decision,
+        });
+    }
+
+    fn external(
+        &mut self,
+        tag: &StartTag<usize>,
+        (name, kind, rule): (&str, ExternalKind, Rule),
+        nonce: Option<&str>,
+        parser_inserted_classic: bool,
+    ) {
+        if self.adoption {
+            return;
+        }
+        let Some((value, offset)) = attr(tag, name) else {
+            return;
+        };
+        let literal = value.trim();
+        if literal.is_empty() {
+            return;
+        }
+        let raw = parse_url(literal);
+        let original_attr = tag
+            .attributes
+            .get(name.as_bytes())
+            .and_then(|value| self.source.get(value.span.start..value.span.end));
+        let dynamic = is_dynamic(value)
+            || value.contains(['&', '\\'])
+            || original_attr.is_some_and(|text| text.contains('&'));
+        let absolute_path = raw.as_ref().map(|url| {
+            if url.path.starts_with('/') {
+                url.path.to_owned()
+            } else {
+                format!("/{}", url.path)
+            }
+        });
+        let resolved = raw
+            .as_ref()
+            .zip(absolute_path.as_deref())
+            .and_then(|(url, path)| resolve_relative(url, self.origin, path));
+        let observation = ExternalObservation {
+            kind,
+            literal,
+            raw,
+            resolved,
+            nonce,
+            has_nonce: kind == ExternalKind::Script && attr(tag, "nonce").is_some(),
+            has_integrity: attr(tag, "integrity").is_some(),
+            base_may_differ: self.base_may_differ,
+            dynamic,
+            parser_inserted_classic,
+        };
+        let decision = evaluate_external(self.policy, self.origin, &observation);
+        self.results.push(HtmlDecision {
+            rule,
+            offset,
+            decision,
+        });
+    }
+}
+
+fn bytes(value: &[u8]) -> &str {
+    std::str::from_utf8(value).unwrap_or_default()
+}
+
+fn attr<'tag>(tag: &'tag StartTag<usize>, name: &str) -> Option<(&'tag str, usize)> {
+    tag.attributes
+        .get(name.as_bytes())
+        .map(|value| (bytes(&value.value), value.span.start))
+}
+
+fn is_event(element: &str, name: &str) -> bool {
+    let contains =
+        |list: &str, word: &str| list.split_ascii_whitespace().any(|entry| entry == word);
+    if contains(include_str!("html-window-events.txt"), name) {
+        return matches!(element, "body" | "frameset");
+    }
+    contains(include_str!("html-events.txt"), name)
+        && contains(include_str!("html-elements.txt"), element)
+}
+
+fn javascript_url(value: &str) -> bool {
+    value
+        .trim_start_matches(|ch| ch <= ' ')
+        .get(..11)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("javascript:"))
+}
+
+const TEMPLATE_MARKERS: [&str; 6] = ["{{", "{%", "<%", "<?", "${", "@php"];
+
+fn is_dynamic(value: &str) -> bool {
+    TEMPLATE_MARKERS.iter().any(|marker| value.contains(marker))
+}
+
+fn is_script_type(value: &str) -> bool {
+    value.is_empty()
+        || value.eq_ignore_ascii_case("module")
+        || matches!(
+            value
+                .split(';')
+                .next()
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .as_str(),
+            "text/javascript"
+                | "application/javascript"
+                | "application/ecmascript"
+                | "text/ecmascript"
+                | "application/x-javascript"
+                | "text/jscript"
+                | "text/livescript"
+                | "text/x-javascript"
+        )
+}
