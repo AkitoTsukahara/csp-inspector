@@ -2,6 +2,10 @@
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
+mod external;
+
+pub use external::csp_bridge_external;
+
 use csp_core::{
     evaluate_inline, evaluate_string_compilation, Decision, InlineKind, InlineObservation, Policy,
     Reason, Verdict,
@@ -112,6 +116,10 @@ fn encode_decision(decision: Decision) -> i32 {
         Some("style-src") => 5,
         Some("style-src-elem") => 6,
         Some("style-src-attr") => 7,
+        Some("img-src") => 8,
+        Some("frame-src") => 9,
+        Some("child-src") => 10,
+        Some("connect-src") => 11,
         _ => return -3,
     };
     let result = match decision.verdict {
@@ -134,7 +142,19 @@ fn encode_decision(decision: Decision) -> i32 {
         Reason::StrictDynamic => 11,
         Reason::NoInlineSource => 12,
         Reason::InlineBlocked => 13,
-        _ => return -3,
+        Reason::ScriptNonce => 14,
+        Reason::ParserInsertedScriptBlocked => 15,
+        Reason::MissingOrigin => 16,
+        Reason::DocumentBase => 17,
+        Reason::DynamicUrl => 18,
+        Reason::Integrity => 19,
+        Reason::BrowserUrl => 20,
+        Reason::FetchUrl => 21,
+        Reason::JavaScriptUrl => 22,
+        Reason::ObjectUrl => 23,
+        Reason::SourceExpression => 24,
+        Reason::UrlBlocked => 25,
+        Reason::UrlAllowed => 26,
     };
     directive << 16 | result << 8 | reason
 }

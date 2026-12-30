@@ -48,3 +48,11 @@ JNIEXPORT jint JNICALL Java_BridgeProbe_nativeInline(
     (void)type;
     return evaluate_buffer(env, request, flags, csp_bridge_inline);
 }
+
+extern int32_t csp_bridge_external(const uint8_t *data, size_t length, uint32_t flags);
+
+JNIEXPORT jint JNICALL Java_BridgeProbe_nativeExternal(
+        JNIEnv *env, jclass type, jbyteArray request, jint flags) {
+    (void)type;
+    return evaluate_buffer(env, request, flags, csp_bridge_external);
+}
