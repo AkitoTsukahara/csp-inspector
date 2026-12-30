@@ -52,16 +52,16 @@ internal class CspScanSession(private val project: Project) {
         show(completed, historical = true)
     }
 
-    fun scan(root: VirtualFile, options: ScanOptions, language: DiagnosticLanguage) {
-        if (project.isDisposed) return
+    fun scan(root: VirtualFile, options: ScanOptions, language: DiagnosticLanguage): Boolean {
+        if (project.isDisposed) return false
         if (project.scanRoot() != root || !project.isScanTarget(root, options.target)) {
             Messages.showInfoMessage(project, language.message("scan.action.target.unavailable"), "CSP Inspector")
-            return
+            return false
         }
         if (!CspSourceAnalysis.scanExtensions().containsAll(options.extensions) ||
             (!options.target.isDirectory && scanExtension(options.target.name) !in options.extensions)) {
             Messages.showInfoMessage(project, language.message("scan.action.extensions.unavailable"), "CSP Inspector")
-            return
+            return false
         }
         preferences().setList(EXTENSIONS, options.extensions.sorted())
         preferences().setList(EXCLUSIONS, options.excludeGlobs)
@@ -94,6 +94,7 @@ internal class CspScanSession(private val project: Project) {
                     language.message("scan.action.the.scan.could.not.be.completed"), "CSP Inspector")
             }
         }.queue()
+        return true
     }
 
     private fun show(completed: Completed, historical: Boolean) {

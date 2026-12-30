@@ -37,7 +37,7 @@ internal class ScanResultsDialog(
     private val root: VirtualFile,
     private val result: ScanResult,
     private val historical: Boolean,
-    private val rerun: () -> Unit
+    private val rerun: () -> Boolean
 ) : DialogWrapper(project, true, IdeModalityType.MODELESS) {
     private var lastReportDirectory: Path? = null
     private val pendingReportWrites = mutableSetOf<Path>()
@@ -111,7 +111,9 @@ internal class ScanResultsDialog(
             override fun doAction(event: java.awt.event.ActionEvent?) = choosePreviousReport(project, root, result)
         }
         val repeat = object : DialogWrapperAction(language.message("scan.results.rescan")) {
-            override fun doAction(event: ActionEvent?) = rerun()
+            override fun doAction(event: ActionEvent?) {
+                if (rerun()) doCancelAction()
+            }
         }
         setCancelButtonText(language.message("scan.results.close"))
         return (listOf(open, compare, repeat) + saveActions + cancelAction).toTypedArray()
