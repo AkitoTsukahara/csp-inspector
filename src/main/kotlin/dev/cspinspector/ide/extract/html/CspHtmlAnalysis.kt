@@ -9,6 +9,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
 import com.intellij.psi.xml.XmlTokenType
+import com.intellij.xml.util.XmlUtil
 import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.CspResource
 import dev.cspinspector.domain.evaluation.ExternalResource
@@ -150,7 +151,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
 
     private fun isParserInsertedClassic(tag: XmlTag, file: PsiFile, attrs: Map<String, XmlAttribute>): Boolean {
         if (scanExtension(file.name) !in setOf("html", "htm") || !tag.name.equals("script", true) ||
-            tag.namespace !in setOf("", "http://www.w3.org/1999/xhtml") ||
+            tag.namespace !in setOf("", XmlUtil.HTML_URI, XmlUtil.XHTML_URI) ||
             "nomodule" in attrs || ("type" !in attrs && !attrs["language"]?.value.isNullOrEmpty()) ||
             attrs.size != tag.attributes.size) return false
         val end = tag.node.findChildByType(XmlTokenType.XML_TAG_END)?.textRange?.endOffset ?: return false
