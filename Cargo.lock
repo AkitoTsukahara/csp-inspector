@@ -3,5 +3,9 @@
 version = 4
 
 [[package]]
+name = "csp-cli"
+version = "0.1.6-SNAPSHOT"
+
+[[package]]
 name = "csp-core"
 version = "0.1.6-SNAPSHOT"
