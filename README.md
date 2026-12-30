@@ -86,6 +86,8 @@ Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE displa
 
 Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select supported file extensions and optional exclusion globs, then browse findings, jump to source, or save an HTML, JSON, or SARIF report locally. Suggested filenames include the scan start time in UTC and receive a number when the name is already in use. The IDE offers HTML extensions and adds JavaScript and TypeScript extensions when the bundled language plugin is enabled. [Scan and report](docs/SCAN_REPORT.md)
 
+For CI, run the same scan with a headless IntelliJ IDEA instance and write SARIF locally. [Headless SARIF setup](docs/SCAN_REPORT.md#ciでsarifを生成する)
+
 To compare two scans, save the first as JSON and choose **Compare with JSON** from the next scan's results. The comparison shows new, resolved, continued and unconfirmed findings, with totals by file and rule and a separate view for differences in scan conditions. [Comparison behavior](docs/SCAN_REPORT.md#差分比較)
 
 To try a focused example, [fix your first CSP finding](docs/SCAN_REPORT.md#最初の指摘を修正する). For a read-only review, use the [coding agent prompt](site/csp-review.md).

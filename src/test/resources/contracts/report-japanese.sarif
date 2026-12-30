@@ -10,9 +10,81 @@
           "language": "ja",
           "rules": [
             {
+              "id": "CSP001",
+              "shortDescription": {
+                "text": "インラインスクリプト"
+              }
+            },
+            {
+              "id": "CSP002",
+              "shortDescription": {
+                "text": "インラインイベントハンドラ"
+              }
+            },
+            {
+              "id": "CSP003",
+              "shortDescription": {
+                "text": "javascript: URL"
+              }
+            },
+            {
+              "id": "CSP004",
+              "shortDescription": {
+                "text": "eval による文字列の評価"
+              }
+            },
+            {
+              "id": "CSP005",
+              "shortDescription": {
+                "text": "Function コンストラクター"
+              }
+            },
+            {
+              "id": "CSP006",
+              "shortDescription": {
+                "text": "文字列を実行するタイマー"
+              }
+            },
+            {
+              "id": "CSP007",
+              "shortDescription": {
+                "text": "インラインスタイルブロック"
+              }
+            },
+            {
+              "id": "CSP008",
+              "shortDescription": {
+                "text": "インラインスタイル属性"
+              }
+            },
+            {
               "id": "CSP009",
               "shortDescription": {
                 "text": "外部スクリプト"
+              }
+            },
+            {
+              "id": "CSP010",
+              "shortDescription": {
+                "text": "外部スタイルシート"
+              }
+            },
+            {
+              "id": "CSP011",
+              "shortDescription": {
+                "text": "画像URL"
+              }
+            },
+            {
+              "id": "CSP013",
+              "shortDescription": {
+                "text": "フレームURL"
+              }
+            },
+            {
+              "id": "CSP014",
+              "shortDescription": {
+                "text": "fetch の通信先"
               }
             }
           ]
@@ -80,6 +152,7 @@
       "results": [
         {
           "ruleId": "CSP009",
+          "ruleIndex": 8,
           "kind": "open",
           "level": "none",
           "message": {
