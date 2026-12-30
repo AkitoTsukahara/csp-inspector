@@ -3,6 +3,7 @@ package dev.cspinspector.adapter.i18n
 import dev.cspinspector.application.finding.Finding
 import dev.cspinspector.application.finding.FindingKind
 import dev.cspinspector.application.i18n.DiagnosticLanguage
+import dev.cspinspector.domain.evaluation.EvaluationReason
 
 /** Language and visual emphasis do not change the policy verdict. */
 internal fun renderSourceDiagnostic(finding: Finding<*>, language: DiagnosticLanguage): String {
@@ -13,7 +14,9 @@ internal fun renderSourceDiagnostic(finding: Finding<*>, language: DiagnosticLan
             language.message("inspection.source.0", it.label(language)) + it.guidance(language)
         }).orEmpty()
         FindingKind.ADOPTION -> language.message("inspection.source.0.may.prevent.strict.csp.adoption", label)
-        FindingKind.BLOCKED -> language.message("inspection.source.0.not.allowed.by.1", label, decision.directive)
+        FindingKind.BLOCKED -> if (decision.reason == EvaluationReason.PARSER_INSERTED_SCRIPT_BLOCKED)
+            language.message("inspection.source.strict.dynamic.parser.inserted", decision.directive)
+        else language.message("inspection.source.0.not.allowed.by.1", label, decision.directive)
     }
     return "${finding.rule.id}: $reason"
 }

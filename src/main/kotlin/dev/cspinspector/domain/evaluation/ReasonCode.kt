@@ -12,6 +12,7 @@ enum class EvaluationReason : ReasonCode {
     NO_INLINE_SOURCE,
     INLINE_BLOCKED,
     SCRIPT_NONCE,
+    PARSER_INSERTED_SCRIPT_BLOCKED,
     URL_ALLOWED,
     URL_BLOCKED
 }

@@ -61,15 +61,18 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         val directive = policy.effective(resource.kind) ?: return unrestricted()
         if (resource.dynamic)
             return unknown(directive, if (resource.kind == ResourceKind.CONNECT) UnknownReason.FETCH_URL else UnknownReason.DYNAMIC_URL)
+        val scriptElement = resource.kind == ResourceKind.SCRIPT_ELEMENT
+        val strictDynamic = scriptElement && directive.has(SourceKeyword.STRICT_DYNAMIC)
         val nonces = directive.nonces
-        if (resource.kind == ResourceKind.SCRIPT_ELEMENT && resource.nonce in nonces)
+        if (scriptElement && resource.nonce in nonces)
             return result(directive, Verdict.ALLOWED, SCRIPT_NONCE)
-        if (resource.hasNonce && nonces.isNotEmpty())
+        if (resource.hasNonce && nonces.isNotEmpty() &&
+            (resource.nonce == null || !strictDynamic || !resource.parserInsertedClassic))
             return unknown(directive, UnknownReason.NONCE)
-        if (resource.kind == ResourceKind.SCRIPT_ELEMENT && directive.has(SourceKeyword.STRICT_DYNAMIC))
-            return unknown(directive, UnknownReason.STRICT_DYNAMIC)
-        if (resource.hasIntegrity && directive.hashes.isNotEmpty() && resource.kind == ResourceKind.SCRIPT_ELEMENT)
+        if (resource.hasIntegrity && directive.hashes.isNotEmpty() && scriptElement)
             return unknown(directive, UnknownReason.INTEGRITY)
+        if (strictDynamic && !resource.parserInsertedClassic)
+            return unknown(directive, UnknownReason.STRICT_DYNAMIC)
 
         val connection = resource.kind == ResourceKind.CONNECT
         val text = if (connection) resource.url.trim { it <= ' ' } else resource.url.trim()
@@ -78,6 +81,15 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         if (connection && !sources.isSupportedConnection(raw))
             return unknown(directive, UnknownReason.FETCH_URL)
         if (!raw.isAbsolute && resource.baseMayDiffer) return unknown(directive, UnknownReason.DOCUMENT_BASE)
+        if (strictDynamic) {
+            // CSP3 checks nonce and integrity first, then rejects a parser-inserted request.
+            // Host and scheme sources cannot authorize this request, even without a configured origin.
+            if (text.isEmpty() || text.startsWith("///") || '\\' in text ||
+                (raw.isAbsolute && (raw.scheme.lowercase(Locale.ROOT) !in setOf("http", "https") || raw.host == null)) ||
+                (raw.rawAuthority != null && (raw.host == null || raw.rawUserInfo != null || raw.port == 0 || raw.port > 65535)))
+                return unknown(directive, UnknownReason.BROWSER_URL)
+            return result(directive, Verdict.BLOCKED, PARSER_INSERTED_SCRIPT_BLOCKED)
+        }
         if (!raw.isAbsolute && origin == null) return unknown(directive, UnknownReason.MISSING_ORIGIN)
         val url = if (raw.isAbsolute) raw else origin!!.resolve(raw)
         if (url.scheme.lowercase(Locale.ROOT) in setOf("http", "https", "ws", "wss") && url.host == null)

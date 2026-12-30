@@ -62,6 +62,14 @@ JavaScript言語機能が有効な場合、HTMLとBladeのインライン `<scri
 
 対象はブラウザーで実行される種類のインラインスクリプトと、静的な標準イベント属性。外部 `src` 付きのスクリプト本文、JSONなどのデータブロック、展開が必要なBladeのスクリプト本文は、既存のHTML検査の範囲に従う。
 
+## strict-dynamic 下の外部スクリプト
+
+CSP009は、有効な `script-src-elem`、なければ `script-src`、最後に `default-src` を使う。このディレクティブに `'strict-dynamic'` がある場合、CSP Level 3ではホスト・スキームの指定や `'self'` でパーサー挿入のスクリプトを許可できない。外部スクリプトのリクエストは、まずnonceと整合性メタデータによる許可を確認する。 [CSP Level 3のリクエスト検査](https://www.w3.org/TR/CSP3/#script-directives-pre-request-check) [strict-dynamicの仕様](https://www.w3.org/TR/CSP3/#strict-dynamic-usage)
+
+通常のHTML文書として配信する `.html`・`.htm` に書かれた、ブラウザーのHTMLパーサーが挿入する静的なクラシックスクリプトを対象にする。静的なHTTP(S)または相対URLについて、nonceによる許可がなく、CSPのハッシュと `integrity` の組み合わせでも許可され得ない場合に拒否とする。相対URLのホストを決めるための `origin` は不要だが、`base` によって解決先が変わり得る場合は判定不能とする。
+
+一致を確認できるリテラルのnonceは許可として扱う。nonceがレンダリングで決まる場合や、ハッシュによる許可に整合性メタデータの確認が必要な場合は判定不能とする。モジュールではimport mapの整合性メタデータやモジュールの読み込み経路が関係するため、パーサー挿入を理由とする拒否判定の対象外とする。Blade、`template` 内、`nomodule` 付き、生成されるタグや実行時に作られるスクリプトでも、この拒否を推定しない。 [HTMLのscript処理](https://html.spec.whatwg.org/multipage/scripting.html#script-processing-model) [モジュールの整合性メタデータ](https://html.spec.whatwg.org/multipage/webappapis.html#resolving-a-module-integrity-metadata)
+
 ## 文字列コンパイル
 
 IDEが組み込みの `Function` に解決した直接呼び出しは、引数の形にかかわらず検査する。`eval` とタイマーでは、文字列リテラル、タグなしテンプレートリテラル、文字列の連結、参照先がプリミティブの `string` と明示された変数と必須引数を対象とする。値の型や参照先が定まらなければUNKNOWNとする。グローバルオブジェクトを介した直接呼び出し（例 `self.setTimeout`）も、IDEが修飾子と関数を標準宣言に解決できる場合は検査する。同名のローカル関数や、関数を直接渡すタイマーは対象外。 [ECMAScriptのFunctionコンストラクタ](https://tc39.es/ecma262/#sec-createdynamicfunction) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)

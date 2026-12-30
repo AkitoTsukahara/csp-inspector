@@ -43,5 +43,7 @@ data class ExternalResource(
     val hasNonce: Boolean = nonce != null,
     val hasIntegrity: Boolean = false,
     val baseMayDiffer: Boolean = false,
-    val dynamic: Boolean = false
+    val dynamic: Boolean = false,
+    /** A classic script in static markup parsed as an HTML document. */
+    val parserInsertedClassic: Boolean = false
 ) : CspResource

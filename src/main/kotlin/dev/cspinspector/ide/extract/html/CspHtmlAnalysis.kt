@@ -8,6 +8,8 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
+import com.intellij.psi.xml.XmlTokenType
+import dev.cspinspector.application.scan.scanExtension
 import dev.cspinspector.domain.evaluation.CspResource
 import dev.cspinspector.domain.evaluation.ExternalResource
 import dev.cspinspector.domain.evaluation.InlineResource
@@ -72,15 +74,20 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                         rule, tag.name.length)
                 }
 
-                fun external(attr: XmlAttribute?, kind: ResourceKind, rule: CspRule, dynamicType: Boolean = false) {
+                fun external(attr: XmlAttribute?, kind: ResourceKind, rule: CspRule,
+                             dynamicType: Boolean = false, parserInsertedClassic: Boolean = false) {
                     if (attr == null) return
                     val dynamic = dynamicValue(attr) || dynamicOpeningTag || dynamicType ||
                         (kind == ResourceKind.SCRIPT_ELEMENT && dynamicNonce)
                     val url = attr.value.orEmpty()
                     if (url.isBlank() && !dynamic) return
+                    val externalNonce = literalNonce?.takeUnless {
+                        kind == ResourceKind.SCRIPT_ELEMENT &&
+                            ('&' in it || tag.attributes.count { attribute -> attribute.name.equals("nonce", true) } > 1)
+                    }
                     report(attr, ExternalResource(
-                        kind, url, literalNonce, hasNonce, "integrity" in attrs, baseMayDiffer,
-                        dynamic || url.contains('&') || url.contains('\\')), rule)
+                        kind, url, externalNonce, hasNonce, "integrity" in attrs, baseMayDiffer,
+                        dynamic || url.contains('&') || url.contains('\\'), parserInsertedClassic), rule)
                 }
 
                 for ((name, attribute) in attrs) {
@@ -110,9 +117,12 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                         val type = attrs["type"]?.value?.trim()?.lowercase(Locale.ROOT).orEmpty()
                         // Data blocks, import maps and speculation rules are outside this subset.
                         if (dynamicType || type.isEmpty() || type == "module" || type.substringBefore(';') in SCRIPT_TYPES) {
-                            if ("src" in attrs) external(attrs["src"], ResourceKind.SCRIPT_ELEMENT,
-                                CspRule.EXTERNAL_SCRIPT, dynamicType)
-                            else {
+                            if ("src" in attrs) {
+                                val parserInsertedClassic = syntax === PlainHtmlSyntax && (type.isEmpty() || type in SCRIPT_TYPES) &&
+                                    isParserInsertedClassic(tag, file, attrs)
+                                external(attrs["src"], ResourceKind.SCRIPT_ELEMENT,
+                                    CspRule.EXTERNAL_SCRIPT, dynamicType, parserInsertedClassic)
+                            } else {
                                 inline(ResourceKind.SCRIPT_ELEMENT, CspRule.INLINE_SCRIPT, dynamicType)
                                 if (!dynamicType && !dynamicOpeningTag && templatePrefix == null)
                                     embedded.inspectScript(tag)
@@ -137,6 +147,19 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
             }
         }
     }
+
+    private fun isParserInsertedClassic(tag: XmlTag, file: PsiFile, attrs: Map<String, XmlAttribute>): Boolean {
+        if (scanExtension(file.name) !in setOf("html", "htm") || !tag.name.equals("script", true) ||
+            tag.namespace !in setOf("", "http://www.w3.org/1999/xhtml") ||
+            "nomodule" in attrs || ("type" !in attrs && !attrs["language"]?.value.isNullOrEmpty()) ||
+            attrs.size != tag.attributes.size) return false
+        val end = tag.node.findChildByType(XmlTokenType.XML_TAG_END)?.textRange?.endOffset ?: return false
+        val openingTag = file.viewProvider.contents.subSequence(tag.textRange.startOffset, end)
+        return !isDynamic(openingTag.toString()) && generateSequence(tag.parentTag) { it.parentTag }
+            .none { it.localName.lowercase(Locale.ROOT) in uncertainScriptAncestors }
+    }
+
+    private val uncertainScriptAncestors = setOf("template", "noscript", "iframe", "noframes", "svg", "math")
 
     private val templateMarkers = listOf("{{", "{%", "<%", "<?", "${'$'}{", "@php")
 
