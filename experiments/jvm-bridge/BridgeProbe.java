@@ -1,3 +1,5 @@
+import dev.cspinspector.adapter.nativecore.RustBindings;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -7,33 +9,36 @@ import java.util.concurrent.TimeUnit;
 
 public class BridgeProbe {
     private static native int nativeProbe(int dynamic);
-    public static native int nativeEvaluate(byte[] policy, int dynamic);
-    public static native int nativeInline(byte[] request, int flags);
-    public static native int nativeExternal(byte[] request, int flags);
-    public static native byte[] nativeReview(byte[] policy);
+
+    public static int nativeEvaluate(byte[] policy, int dynamic) {
+        return RustBindings.evaluate(policy, dynamic);
+    }
+
+    public static int nativeInline(byte[] request, int flags) {
+        return RustBindings.inline(request, flags);
+    }
+
+    public static int nativeExternal(byte[] request, int flags) {
+        return RustBindings.external(request, flags);
+    }
+
+    public static byte[] nativeReview(byte[] policy) {
+        return RustBindings.review(policy);
+    }
 
     public static void main(String[] args) throws Exception {
         long start = System.nanoTime();
         System.load(args[0]);
+        if (args.length == 2) {
+            verifyLibrary(Path.of(args[1]));
+            return;
+        }
         if (nativeProbe(0) != 1 || nativeProbe(1) != 2) {
             throw new IllegalStateException("Unexpected JNI result");
         }
         printTime("JNI load and first requests", System.nanoTime() - start);
         measure("JNI", 125_000, BridgeProbe::nativeProbe);
-        verifyCorpus(Path.of(args[2]));
-        if (nativeInline("script-src-attr 'none'\0".getBytes(StandardCharsets.UTF_8), 1) != 0x04010d) {
-            throw new IllegalStateException("Unexpected inline JNI result");
-        }
-        String external = String.join("\0", "img-src https:", "https://example.test/logo",
-                "", "-", "+", "https", "example.test", "", "/logo", "1", "-");
-        if (nativeExternal(external.getBytes(StandardCharsets.UTF_8), 2) != 0x08001a) {
-            throw new IllegalStateException("Unexpected external JNI result");
-        }
-        String review = new String(nativeReview("script-src 'unsafe-eval'".getBytes(StandardCharsets.UTF_8)),
-                StandardCharsets.UTF_8);
-        if (!review.contains("CSPP003\tREVIEW\tscript-src\t0\t10\n")) {
-            throw new IllegalStateException("Unexpected policy review JNI result");
-        }
+        verifyLibrary(Path.of(args[2]));
         byte[] policy = "script-src 'self'".getBytes(StandardCharsets.UTF_8);
         measure("JNI with policy transfer and parse", 25_000, dynamic -> {
             int verdict = (nativeEvaluate(policy, dynamic) >>> 8) & 0xff;
@@ -55,6 +60,23 @@ public class BridgeProbe {
             }
         }
         System.out.println("Process failure and explicit restart verified");
+    }
+
+    private static void verifyLibrary(Path fixture) throws IOException {
+        verifyCorpus(fixture);
+        if (nativeInline("script-src-attr 'none'\0".getBytes(StandardCharsets.UTF_8), 1) != 0x04010d) {
+            throw new IllegalStateException("Unexpected inline JNI result");
+        }
+        String external = String.join("\0", "img-src https:", "https://example.test/logo",
+                "", "-", "+", "https", "example.test", "", "/logo", "1", "-");
+        if (nativeExternal(external.getBytes(StandardCharsets.UTF_8), 2) != 0x08001a) {
+            throw new IllegalStateException("Unexpected external JNI result");
+        }
+        String review = new String(nativeReview("script-src 'unsafe-eval'".getBytes(StandardCharsets.UTF_8)),
+                StandardCharsets.UTF_8);
+        if (!review.contains("CSPP003\tREVIEW\tscript-src\t0\t10\n")) {
+            throw new IllegalStateException("Unexpected policy review JNI result");
+        }
     }
 
     private static void verifyCorpus(Path fixture) throws IOException {
