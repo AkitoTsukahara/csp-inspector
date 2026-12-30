@@ -86,6 +86,16 @@ impl<'policy> Policy<'policy> {
         self.directives.get(name)
     }
 
+    pub(crate) fn effective(
+        &self,
+        fallbacks: &[&'static str],
+    ) -> Option<(&'static str, &Directive<'policy>)> {
+        fallbacks
+            .iter()
+            .copied()
+            .find_map(|name| self.directive(name).map(|directive| (name, directive)))
+    }
+
     /// Includes repeated directives so callers can report ignored duplicates.
     pub fn locations(&self) -> &[DirectiveLocation] {
         &self.locations

@@ -81,3 +81,71 @@ fn policy_review_matches_shared_contract() {
         assert_eq!(output, *findings, "{name}");
     }
 }
+
+#[test]
+fn inline_matches_shared_contract() {
+    use csp_core::{evaluate_inline, HashAlgorithm, InlineKind, InlineObservation};
+
+    let cases = include_str!("../../../fixtures/core/inline.tsv");
+    for line in cases.lines().skip(1) {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [name, input, kind, text, nonce, has_nonce, dynamic, directive, verdict, reason] =
+            fields.as_slice()
+        else {
+            panic!("invalid inline fixture");
+        };
+        let observation = InlineObservation {
+            kind: match *kind {
+                "SCRIPT_ELEMENT" => InlineKind::ScriptElement,
+                "SCRIPT_ATTRIBUTE" => InlineKind::ScriptAttribute,
+                "STYLE_ELEMENT" => InlineKind::StyleElement,
+                "STYLE_ATTRIBUTE" => InlineKind::StyleAttribute,
+                "JAVASCRIPT_URL" => InlineKind::JavaScriptUrl,
+                _ => panic!("unknown fixture kind"),
+            },
+            text: (*text != "-").then_some(*text),
+            nonce: (*nonce != "-").then_some(*nonce),
+            has_nonce: has_nonce.parse().unwrap(),
+            dynamic: dynamic.parse().unwrap(),
+        };
+        let policy = Policy::parse(input).expect("valid fixture policy");
+        let decision = evaluate_inline(&policy, observation, |algorithm, rendered, digest| {
+            // Known SHA-256 fixture for "run()". JVM parity exercises the production hash provider.
+            Some(
+                algorithm == HashAlgorithm::Sha256
+                    && rendered == "run()"
+                    && digest == "AvyuiL0SD1mVY3NNxR+V2uo+lhk6RMFrytWmRt6CrJQ=",
+            )
+        });
+        assert_eq!(decision.directive.unwrap_or("-"), *directive, "{name}");
+        assert_eq!(decision.verdict.code(), *verdict, "{name}");
+        assert_eq!(decision.reason.code(), *reason, "{name}");
+    }
+}
+
+#[test]
+fn unavailable_inline_digest_is_unknown_and_input_is_normalized() {
+    use csp_core::{
+        evaluate_inline, HashAlgorithm, InlineKind, InlineObservation, Reason, Verdict,
+    };
+
+    let policy = Policy::parse("script-src 'sha384-YWJjZA=='").unwrap();
+    let decision = evaluate_inline(
+        &policy,
+        InlineObservation {
+            kind: InlineKind::ScriptElement,
+            text: Some("one\r\ntwo\rthree"),
+            nonce: None,
+            has_nonce: false,
+            dynamic: false,
+        },
+        |algorithm, text, digest| {
+            assert_eq!(algorithm, HashAlgorithm::Sha384);
+            assert_eq!(text, "one\ntwo\nthree");
+            assert_eq!(digest, "YWJjZA==");
+            None
+        },
+    );
+    assert_eq!(decision.verdict, Verdict::Unknown);
+    assert_eq!(decision.reason, Reason::Hash);
+}
