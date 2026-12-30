@@ -1,5 +1,5 @@
 [package]
 name = "csp-core"
-version = "0.1.6-SNAPSHOT"
+version.workspace = true
 edition = "2021"
 publish = false
