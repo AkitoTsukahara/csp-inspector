@@ -18,16 +18,37 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CspScanComparisonTest {
-    @Test fun matchesExactPositionsThenMovesAndCountsUnmatchedOccurrences() {
+    @Test fun changingPositionsDoesNotPairDifferentOccurrencesOrCountThemAsResolved() {
         val previous = scan(checked("a.html", blocked(2), blocked(10), blocked(20)))
         val current = scan(checked("a.html", blocked(6), blocked(10), blocked(12, rule = "CSP001")),
             checked("new.html", blocked(1)))
         val result = CspScanComparison.compare(previous, current)
         assertEquals(2, result.entries.count { it.change == ScanChange.NEW })
-        assertEquals(1, result.entries.count { it.change == ScanChange.RESOLVED })
-        val continuing = result.entries.filter { it.change == ScanChange.CONTINUED }
-        assertEquals(setOf(2 to 6, 10 to 10), continuing.map { it.previous!!.line to it.current!!.line }.toSet())
-        assertEquals(20, result.entries.single { it.change == ScanChange.RESOLVED }.previous!!.line)
+        assertEquals(0, result.entries.count { it.change == ScanChange.RESOLVED || it.change == ScanChange.CONTINUED })
+        val ambiguous = result.entries.filter { it.reason == IncompleteScan.AMBIGUOUS_MATCH }
+        assertTrue(ambiguous.all { it.change == ScanChange.UNCONFIRMED })
+        assertEquals(setOf(2 to null, 10 to 10, 20 to null, null to 6),
+            ambiguous.map { it.previous?.line to it.current?.line }.toSet())
+    }
+
+    @Test fun changingCountsAtOverlappingPositionsIsAmbiguousInEitherDirection() {
+        val previous = scan(checked("a.html", blocked(2), blocked(8)))
+        val fewer = scan(checked("a.html", blocked(8)))
+        for ((before, after) in listOf(previous to fewer, fewer to previous)) {
+            val compared = CspScanComparison.compare(before, after)
+            assertEquals(2, compared.entries.size)
+            assertTrue(compared.entries.all {
+                it.change == ScanChange.UNCONFIRMED && it.reason == IncompleteScan.AMBIGUOUS_MATCH
+            })
+        }
+    }
+
+    @Test fun identicalPositionsUseTheSameLocationsForLegacyReportsWithoutSourceIdentifiers() {
+        val previous = CspPreviousReportReader.read(StringReader(json(scan(checked("a.html", blocked(8), blocked(2))))))
+        val current = scan(checked("a.html", blocked(2), blocked(8)))
+        val compared = CspScanComparison.compare(previous, current)
+        assertEquals(listOf(2 to 2, 8 to 8), compared.entries.map { it.previous?.line to it.current?.line })
+        assertTrue(compared.entries.all { it.change == ScanChange.CONTINUED && it.reason == null })
     }
 
     @Test fun losingCoverageDoesNotCountAsResolution() {

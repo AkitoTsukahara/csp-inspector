@@ -109,8 +109,13 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
         result.entries.map { entry ->
             listOf(changeLabel(entry.change), entry.path, entry.rule, position(entry.previous), position(entry.current),
                 entry.reason?.let {
-                    val side = if (entry.previous == null) language.message("compare.previous.scan") else language.message("compare.current.scan")
-                    "$side — ${reasonLabel(it)}"
+                    val reason = reasonLabel(it)
+                    val side = when {
+                        it == IncompleteScan.AMBIGUOUS_MATCH -> null
+                        entry.previous == null -> language.message("compare.previous.scan")
+                        else -> language.message("compare.current.scan")
+                    }
+                    if (side == null) reason else "$side — $reason"
                 } ?: (entry.current ?: entry.previous)?.kind?.label(language).orEmpty())
         },
         listOf(105, 190, 70, 112, 112, 330)
@@ -166,6 +171,7 @@ private class ScanComparisonDialog(project: Project, private val current: ScanRe
         IncompleteScan.INVALID_CONFIG -> language.message("compare.invalid.configuration")
         IncompleteScan.FAILED -> language.message("compare.inspection.failed")
         IncompleteScan.UNKNOWN -> language.message("compare.indeterminate.findings")
+        IncompleteScan.AMBIGUOUS_MATCH -> language.message("compare.finding.positions.changed")
     }
 
     private fun conditionLabel(change: ConditionChange): String = when (change) {

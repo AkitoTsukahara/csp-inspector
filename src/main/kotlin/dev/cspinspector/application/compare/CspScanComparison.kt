@@ -9,7 +9,7 @@ import dev.cspinspector.application.scan.scanExtension
 import java.time.Instant
 
 internal enum class ScanChange { NEW, RESOLVED, CONTINUED, UNCONFIRMED }
-internal enum class IncompleteScan { OUTSIDE_SCOPE, NOT_LISTED, EXCLUDED, INVALID_CONFIG, FAILED, UNKNOWN }
+internal enum class IncompleteScan { OUTSIDE_SCOPE, NOT_LISTED, EXCLUDED, INVALID_CONFIG, FAILED, UNKNOWN, AMBIGUOUS_MATCH }
 internal enum class ConditionChange { SCOPE, EXTENSIONS, EXCLUSIONS, PLUGIN_VERSION, FILE_STATUS, CONFIGURATION, MODIFIED_AT, REPORT_UNKNOWN }
 
 internal data class ScanChangeEntry(
@@ -86,31 +86,43 @@ internal object CspScanComparison {
         val new = fileFindings(after)
         for (key in old.actionable.keys + new.actionable.keys) {
             checkCanceled()
-            val unmatchedOld = mutableListOf<ScanFinding>()
-            val available = new.actionable[key].orEmpty().groupBy { it.line to it.column }
-                .mapValues { ArrayDeque(it.value) }
-            for (finding in old.actionable[key].orEmpty()) {
-                val match = available[finding.line to finding.column]?.removeFirstOrNull()
-                if (match == null) unmatchedOld.add(finding)
-                else add(ScanChangeEntry(path, ScanChange.CONTINUED, finding, match))
-            }
-            val unmatchedNew = available.values.flatten().sortedWith(byPosition)
-            // Match what remains in source order. Neither the source nor its fingerprint is in a report.
-            val moved = minOf(unmatchedOld.size, unmatchedNew.size)
-            for (index in 0 until moved) {
-                add(ScanChangeEntry(path, ScanChange.CONTINUED, unmatchedOld[index], unmatchedNew[index]))
+            val previousFindings = old.actionable[key].orEmpty()
+            val currentFindings = new.actionable[key].orEmpty()
+            if (previousFindings.isNotEmpty() && currentFindings.isNotEmpty()) {
+                addAll(comparePositions(path, previousFindings, currentFindings, checkCanceled))
+                continue
             }
             val rule = key.first
             val afterGap = incomplete(after, current, path, rule in new.unknownRules)
-            for (finding in unmatchedOld.drop(moved)) {
+            for (finding in previousFindings) {
                 add(if (afterGap == null) ScanChangeEntry(path, ScanChange.RESOLVED, finding, null)
                     else ScanChangeEntry(path, ScanChange.UNCONFIRMED, finding, null, afterGap))
             }
             val beforeGap = incomplete(before, previous, path, rule in old.unknownRules)
                 .takeUnless { it == IncompleteScan.NOT_LISTED }
-            for (finding in unmatchedNew.drop(moved)) {
+            for (finding in currentFindings) {
                 add(if (beforeGap == null) ScanChangeEntry(path, ScanChange.NEW, null, finding)
                     else ScanChangeEntry(path, ScanChange.UNCONFIRMED, null, finding, beforeGap))
+            }
+        }
+    }
+
+    private fun comparePositions(
+        path: String, previous: List<ScanFinding>, current: List<ScanFinding>, checkCanceled: () -> Unit
+    ): List<ScanChangeEntry> = buildList {
+        val oldPositions = previous.groupBy { it.line to it.column }
+        val newPositions = current.groupBy { it.line to it.column }
+        // Both scans contain the rule and verdict. Different positions can mean a move or a replacement.
+        val unchanged = previous.size == current.size &&
+            previous.indices.all { byPosition.compare(previous[it], current[it]) == 0 }
+        val change = if (unchanged) ScanChange.CONTINUED else ScanChange.UNCONFIRMED
+        val reason = IncompleteScan.AMBIGUOUS_MATCH.takeUnless { unchanged }
+        for (position in oldPositions.keys + newPositions.keys) {
+            val before = oldPositions[position].orEmpty()
+            val after = newPositions[position].orEmpty()
+            repeat(maxOf(before.size, after.size)) { index ->
+                checkCanceled()
+                add(ScanChangeEntry(path, change, before.getOrNull(index), after.getOrNull(index), reason))
             }
         }
     }
