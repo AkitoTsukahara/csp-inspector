@@ -23,7 +23,7 @@ rust_dependencies=(-L "dependency=$build_dir/release/deps" --extern "csp_core=$b
 cc "${jni_flags[@]}" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/$jni_platform" \
   "$probe_dir/probe_jni.c" "$build_dir/libprobe.a" -o "$build_dir/libcsp_probe.$jni_suffix"
 "$JAVA_HOME/bin/javac" -d "$build_dir" "$probe_dir/BridgeProbe.java"
-"$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$build_dir/libcsp_probe.$jni_suffix" "$build_dir/worker"
+"$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$build_dir/libcsp_probe.$jni_suffix" "$build_dir/worker" "$repo_dir/fixtures/core/string-compilation.tsv"
 
 if [[ "${1-}" == --wasm ]]; then
   wasm_target=wasm32-unknown-unknown

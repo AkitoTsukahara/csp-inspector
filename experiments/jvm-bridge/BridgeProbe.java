@@ -1,9 +1,13 @@
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
 class BridgeProbe {
     private static native int nativeProbe(int dynamic);
+    private static native int nativeEvaluate(byte[] policy, int dynamic);
 
     public static void main(String[] args) throws Exception {
         long start = System.nanoTime();
@@ -13,6 +17,12 @@ class BridgeProbe {
         }
         printTime("JNI load and first requests", System.nanoTime() - start);
         measure("JNI", 125_000, BridgeProbe::nativeProbe);
+        verifyCorpus(Path.of(args[2]));
+        byte[] policy = "script-src 'self'".getBytes(StandardCharsets.UTF_8);
+        measure("JNI with policy transfer and parse", 25_000, dynamic -> {
+            int verdict = (nativeEvaluate(policy, dynamic) >>> 8) & 0xff;
+            return verdict;
+        });
 
         start = System.nanoTime();
         try (var worker = new Worker(args[1])) {
@@ -29,6 +39,34 @@ class BridgeProbe {
             }
         }
         System.out.println("Process failure and explicit restart verified");
+    }
+
+    private static void verifyCorpus(Path fixture) throws IOException {
+        var cases = Files.readAllLines(fixture).stream().skip(1).toList();
+        String[] directives = {"-", "script-src", "default-src"};
+        String[] verdicts = {"ALLOWED", "BLOCKED", "UNKNOWN"};
+        String[] reasons = {"NO_DIRECTIVE", "STRING_EVALUATION_ALLOWED",
+                "STRING_EVALUATION_BLOCKED", "STRING_EVALUATION", "TRUSTED_TYPES"};
+        for (String row : cases) {
+            String[] fields = row.split("\t", -1);
+            int result = nativeEvaluate(
+                    fields[1].getBytes(StandardCharsets.UTF_8),
+                    Boolean.parseBoolean(fields[2]) ? 1 : 0);
+            if (result < 0 || !directives[result >>> 16].equals(fields[3]) ||
+                    !verdicts[(result >>> 8) & 0xff].equals(fields[4]) ||
+                    !reasons[result & 0xff].equals(fields[5])) {
+                throw new IllegalStateException("JNI decision differs from fixture: " + fields[0]);
+            }
+        }
+        int unicode = nativeEvaluate("default-src 😀;script-src 'none'".getBytes(StandardCharsets.UTF_8), 0);
+        if (unicode != 0x10102 ||
+                nativeEvaluate(null, 0) != -1 ||
+                nativeEvaluate(new byte[65_537], 0) != -1 ||
+                nativeEvaluate(new byte[] {(byte) 0xC0}, 0) != -1 ||
+                nativeEvaluate("x, y".getBytes(StandardCharsets.UTF_8), 0) != -2) {
+            throw new IllegalStateException("JNI input validation or UTF-8 handling diverged");
+        }
+        System.out.printf("JNI parity: %d common cases, Unicode input, and bounded failures verified%n", cases.size());
     }
 
     @FunctionalInterface
