@@ -474,3 +474,39 @@ fn html_cli_uses_ide_columns_when_a_utf8_bom_is_present() {
     let region = &report["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"];
     assert_eq!(*region, serde_json::json!({"startLine":1,"startColumn":11}));
 }
+
+#[test]
+fn html_cli_detects_javascript_navigation_with_character_references() {
+    use csp_cli::{scan_html, Options};
+
+    let project = Project::new();
+    let source = include_str!("../../../src/test/testData/html-attributes/attributes.html");
+    fs::write(
+        project.0.join("csp-inspector.json"),
+        r#"{"policy":"script-src-elem 'none'"}"#,
+    )
+    .unwrap();
+    fs::write(project.0.join("page.html"), source).unwrap();
+    let output = project.0.join("navigation.sarif");
+    scan_html(Options {
+        root: &project.0,
+        selection: Path::new("page.html"),
+        output: &output,
+        exclude: Vec::new(),
+        fail_on_blocked: true,
+    })
+    .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&fs::read(output).unwrap()).unwrap();
+    let locations: Vec<_> = report["runs"][0]["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|result| result["ruleId"] == "CSP003")
+        .map(|result| &result["locations"][0]["physicalLocation"]["region"])
+        .filter_map(|region| {
+            let line = region["startLine"].as_u64()?;
+            (line >= 31).then(|| (line, region["startColumn"].as_u64().unwrap()))
+        })
+        .collect();
+    assert_eq!(locations, [(31, 4), (32, 4)]);
+}

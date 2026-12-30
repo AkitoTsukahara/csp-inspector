@@ -41,8 +41,12 @@ internal object HtmlScriptAttributes {
         return method != null || !owner.getAttributeValue("method").equals("dialog", true)
     }
 
-    fun isJavaScriptUrl(value: String): Boolean =
-        value.trimStart { it <= ' ' }.startsWith("javascript:", ignoreCase = true)
+    fun isJavaScriptUrl(value: String): Boolean {
+        // The URL parser strips leading C0 controls and ASCII tabs and newlines.
+        val scheme = value.trimStart { it <= ' ' }.substringBefore(':', missingDelimiterValue = "")
+            .filterNot { it == '\t' || it == '\n' || it == '\r' }
+        return scheme.all { it <= '\u007f' } && scheme.equals("javascript", ignoreCase = true)
+    }
 
     private val nonSubmitButtonTypes = setOf("button", "reset")
     private val submitInputTypes = setOf("submit", "image")
