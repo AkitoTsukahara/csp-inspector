@@ -62,12 +62,14 @@ PROPERTIES
 done
 grep -q 'CSP Inspector loaded the bundled Rust core' "$work/native/log/idea.log"
 grep -q 'CSP Inspector evaluated an observation for string compilation through the Rust core' "$work/native/log/idea.log"
-! grep -q 'CSP Inspector loaded the bundled Rust core' "$work/jvm/log/idea.log"
-! grep -q 'through the Rust core' "$work/jvm/log/idea.log"
 grep -q 'CSP Inspector evaluated an observation for inline through the Rust core' "$work/native/log/idea.log"
 grep -q 'CSP Inspector evaluated an observation for external through the Rust core' "$work/native/log/idea.log"
 grep -q 'CSP Inspector Rust core could not be loaded. Using Kotlin' "$work/invalid-library/log/idea.log"
-! grep -q 'through the Rust core' "$work/invalid-library/log/idea.log"
+if grep -Eq 'loaded the bundled Rust core|through the Rust core' \
+    "$work/jvm/log/idea.log" "$work/invalid-library/log/idea.log"; then
+    echo 'An IDE used Rust when Kotlin was expected.' >&2
+    exit 1
+fi
 python3 - "$work" <<'PY'
 import json
 import sys
