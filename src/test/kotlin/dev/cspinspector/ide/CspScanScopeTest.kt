@@ -7,6 +7,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
@@ -396,6 +397,48 @@ class CspScanScopeTest : HeavyPlatformTestCase() {
             assertEquals(1, editorFindings())
         } finally {
             fixture.tearDown()
+        }
+    }
+
+    fun testProjectScanIncludesInternalContentRootsAndSkipsExternalRoots() {
+        val base = Path.of(requireNotNull(project.basePath))
+        val external = Files.createTempDirectory(base.parent, "csp-external-content")
+        try {
+            val button = """<button onclick="sampleAction()">Example</button>"""
+            put(base, CONFIG_FILENAME, """{"policy":"script-src-attr 'none'"}""")
+            put(base, "first/index.html", button)
+            put(base, "second/index.html", button)
+            put(base, "second/$CONFIG_FILENAME", """{"policy":"script-src-attr 'unsafe-inline'"}""")
+            put(external, CONFIG_FILENAME, """{"policy":"script-src-attr 'none'"}""")
+            put(external, "outside.html", button)
+            val vfs = LocalFileSystem.getInstance()
+            val root = requireNotNull(vfs.refreshAndFindFileByNioFile(base))
+            val externalRoot = requireNotNull(vfs.refreshAndFindFileByNioFile(external))
+            root.refresh(false, true)
+            externalRoot.refresh(false, true)
+            for (contentRoot in listOf(root.findChild("first"), root.findChild("second"), externalRoot)) {
+                PsiTestUtil.addContentRoot(module, requireNotNull(contentRoot))
+            }
+            val outside = requireNotNull(externalRoot.findChild("outside.html"))
+            assertTrue(ProjectFileIndex.getInstance(project).isInContent(outside))
+
+            val scan = runScan(root, ScanOptions(root, setOf("html"), emptyList()))
+            assertEquals(0, scan.failed)
+            assertEquals(listOf("first/index.html", "second/index.html"), scan.files.map { it.path })
+            val (first, second) = scan.files
+            assertEquals(CONFIG_FILENAME, first.configuration)
+            assertEquals("CSP002", first.findings.single().rule)
+            assertEquals("second/$CONFIG_FILENAME", second.configuration)
+            assertTrue(second.findings.isEmpty())
+
+            val repository = project.service<CspConfigRepository>()
+            val outsideCheck = ApplicationManager.getApplication().runReadAction(Computable {
+                repository.prepare(outside)
+            })
+            assertTrue((outsideCheck as CspFileCheck.Ready).config.adoption)
+            assertNull(outsideCheck.path)
+        } finally {
+            external.toFile().deleteRecursively()
         }
     }
 
