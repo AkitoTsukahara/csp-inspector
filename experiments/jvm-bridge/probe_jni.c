@@ -1,5 +1,8 @@
 #include <jni.h>
 #include <stdint.h>
+#include <stdlib.h>
+
+#ifndef CSP_BRIDGE_RUNTIME_ONLY
 
 extern uint32_t csp_bridge_probe(uint32_t dynamic);
 
@@ -9,7 +12,7 @@ JNIEXPORT jint JNICALL Java_BridgeProbe_nativeProbe(JNIEnv *env, jclass type, ji
     return (jint)csp_bridge_probe((uint32_t)dynamic);
 }
 
-#include <stdlib.h>
+#endif
 
 extern int32_t csp_bridge_evaluate(const uint8_t *data, size_t length, uint32_t dynamic);
 
@@ -37,13 +40,13 @@ static jint evaluate_buffer(JNIEnv *env, jbyteArray request, jint flags, Evaluat
     return result;
 }
 
-JNIEXPORT jint JNICALL Java_BridgeProbe_nativeEvaluate(
+JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_evaluate(
         JNIEnv *env, jclass type, jbyteArray request, jint dynamic) {
     (void)type;
     return evaluate_buffer(env, request, dynamic, csp_bridge_evaluate);
 }
 
-JNIEXPORT jint JNICALL Java_BridgeProbe_nativeInline(
+JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_inline(
         JNIEnv *env, jclass type, jbyteArray request, jint flags) {
     (void)type;
     return evaluate_buffer(env, request, flags, csp_bridge_inline);
@@ -51,7 +54,7 @@ JNIEXPORT jint JNICALL Java_BridgeProbe_nativeInline(
 
 extern int32_t csp_bridge_external(const uint8_t *data, size_t length, uint32_t flags);
 
-JNIEXPORT jint JNICALL Java_BridgeProbe_nativeExternal(
+JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_external(
         JNIEnv *env, jclass type, jbyteArray request, jint flags) {
     (void)type;
     return evaluate_buffer(env, request, flags, csp_bridge_external);
@@ -60,7 +63,7 @@ JNIEXPORT jint JNICALL Java_BridgeProbe_nativeExternal(
 extern int32_t csp_bridge_review(
         const uint8_t *data, size_t length, uint8_t *output, size_t output_capacity);
 
-JNIEXPORT jbyteArray JNICALL Java_BridgeProbe_nativeReview(
+JNIEXPORT jbyteArray JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_review(
         JNIEnv *env, jclass type, jbyteArray request) {
     (void)type;
     if (request == NULL) {
@@ -105,23 +108,4 @@ JNIEXPORT jbyteArray JNICALL Java_BridgeProbe_nativeReview(
     }
     free(output);
     return result;
-}
-JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_evaluate(
-        JNIEnv *env, jclass type, jbyteArray request, jint dynamic) {
-    return Java_BridgeProbe_nativeEvaluate(env, type, request, dynamic);
-}
-
-JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_inline(
-        JNIEnv *env, jclass type, jbyteArray request, jint flags) {
-    return Java_BridgeProbe_nativeInline(env, type, request, flags);
-}
-
-JNIEXPORT jint JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_external(
-        JNIEnv *env, jclass type, jbyteArray request, jint flags) {
-    return Java_BridgeProbe_nativeExternal(env, type, request, flags);
-}
-
-JNIEXPORT jbyteArray JNICALL Java_dev_cspinspector_adapter_nativecore_RustBindings_review(
-        JNIEnv *env, jclass type, jbyteArray request) {
-    return Java_BridgeProbe_nativeReview(env, type, request);
 }

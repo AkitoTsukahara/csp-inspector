@@ -23,10 +23,28 @@ link_library() {
     "$probe_dir/probe_jni.c" "$rust_library" ${jni_libraries[@]+"${jni_libraries[@]}"} -o "$destination"
 }
 
-"$cargo_command" build --manifest-path "$repo_dir/Cargo.toml" --release --offline --locked --target-dir "$build_dir" -p csp-jni --features probe
-link_library "$build_dir/release/libcsp_jni.a" "$build_dir/libcsp_probe.$jni_suffix"
-"$JAVA_HOME/bin/javac" -d "$build_dir" "$probe_dir/BridgeProbe.java"
-"$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$build_dir/libcsp_probe.$jni_suffix" "$build_dir/release/csp-jni-probe-worker" "$repo_dir/fixtures/core/string-compilation.tsv"
+compile=("$cargo_command" build --manifest-path "$repo_dir/Cargo.toml" --release --offline --locked --target-dir "$build_dir" -p csp-jni)
+library="$build_dir/libcsp_probe.$jni_suffix"
+fixture="$repo_dir/fixtures/core/string-compilation.tsv"
+"$JAVA_HOME/bin/javac" -d "$build_dir" "$probe_dir/BridgeProbe.java" \
+  "$repo_dir/src/main/java/dev/cspinspector/adapter/nativecore/RustBindings.java"
+
+if [[ "${1-}" == --emit-linux-runtime ]]; then
+  [[ $# -eq 2 && -d "$2" && "$jni_platform" == linux ]] || {
+    echo 'Choose an existing destination directory on a Linux host.' >&2
+    exit 2
+  }
+  "${compile[@]}" --lib
+  link_library "$build_dir/release/libcsp_jni.a" "$library" -DCSP_BRIDGE_RUNTIME_ONLY
+  bash "$repo_dir/scripts/check-linux-native-abi.sh" "$library"
+  "$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$library" "$fixture"
+  (set -o noclobber; cat "$library" > "$2/libcsp_probe.so")
+  exit
+fi
+
+"${compile[@]}" --features probe
+link_library "$build_dir/release/libcsp_jni.a" "$library"
+"$JAVA_HOME/bin/java" -cp "$build_dir" BridgeProbe "$library" "$build_dir/release/csp-jni-probe-worker" "$fixture"
 
 if [[ "${1-}" == --wasm ]]; then
   wasm_target=wasm32-unknown-unknown

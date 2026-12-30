@@ -63,3 +63,9 @@ IntelliJ IDEA 2026.3.2では、拒否されたイベント属性、外部画像�
 macOSの2種類を同じZIPに含める場合は、Rustの `x86_64-apple-darwin` と `aarch64-apple-darwin` を取得し、`mkdir -p build/jni-validation` の後に `bash experiments/jvm-bridge/run.sh --emit-macos-variants build/jni-validation` を実行する。JDK 21とXcodeのコマンドラインツールが必要。ホスト向けのJNIをJavaから実行し、もう一方をクロスビルドする。CIでは各Mach-OのCPU種別を検証し、Gradleで作ったZIP内の2ファイルが生成したライブラリと一致することを確認する。
 
 Linuxの検証用ZIPを作るCIでは、`readelf --wide --version-info` で実際の共有ライブラリが要求するglibcのシンボル版を記録する。IntelliJ IDEAが示す下限はglibc 2.28。検証用ランナーで生成したライブラリがこの版を上回る場合は、CIの警告を確認し、正式同梱前に対応するビルド環境で生成して下限の環境でもロードを試す。 [IntelliJ IDEAのシステム要件](https://www.jetbrains.com/help/idea/installation-guide.html#requirements)
+
+### Linux配布候補のglibc 2.28検証
+
+`Linux native distribution compatibility` ワークフローは、Linux x64・ARM64で同じ手順を実行する。Red Hat UBI 8.10をイメージのダイジェストで固定し、コンテナ内のglibcが実際に2.28であることを確認する。JDK 21とRustは既存のCIツールチェーンを使い、依存取得後のコンパイルと検査はネットワークを無効にして実行する。 [Red Hat UBI 8](https://catalog.redhat.com/en/software/containers/detail/5c647760bed8bd28d0e38f9f)
+
+`bash experiments/jvm-bridge/run.sh --emit-linux-runtime <既存の出力ディレクトリ>` は、ベンチマーク用のJNIエントリを含めずに `libcsp_probe.so` を生成する。公開glibc ABIの下限が2.28以内か確認し、JDKから実際の `RustBindings` を呼んで共通fixtureとインライン・外部URL・ポリシー診断の応答を検査する。CIは検査したライブラリを検証用ZIPに収録し、ZIP内でバイト一致も確認する。同じglibc 2.28環境でIntelliJ IDEAを起動し、Kotlin、Rust、ライブラリ破損時のSARIFを比較する。正式同梱と公開は #96 で追跡する。

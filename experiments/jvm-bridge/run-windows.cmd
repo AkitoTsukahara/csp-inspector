@@ -29,7 +29,7 @@ if not defined RUST_SYSTEM_LIBS (
 )
 
 cl.exe /nologo /O2 /LD /I"%JAVA_HOME%\include" /I"%JAVA_HOME%\include\win32" /Fo"%BUILD_DIR%\probe_jni.obj" "%PROBE_DIR%probe_jni.c" "%BUILD_DIR%\release\csp_jni.lib" /Fe"%BUILD_DIR%\csp_probe.dll" /link %RUST_SYSTEM_LIBS% || goto clean
-"%JAVA_HOME%\bin\javac.exe" -d "%BUILD_DIR%" "%PROBE_DIR%BridgeProbe.java" || goto clean
+"%JAVA_HOME%\bin\javac.exe" -d "%BUILD_DIR%" "%PROBE_DIR%BridgeProbe.java" "%REPO_DIR%\src\main\java\dev\cspinspector\adapter\nativecore\RustBindings.java" || goto clean
 "%JAVA_HOME%\bin\java.exe" -cp "%BUILD_DIR%" BridgeProbe "%BUILD_DIR%\csp_probe.dll" "%BUILD_DIR%\release\csp-jni-probe-worker.exe" "%REPO_DIR%\fixtures\core\string-compilation.tsv" || goto clean
 set "BUILD_RESULT=0"
 
