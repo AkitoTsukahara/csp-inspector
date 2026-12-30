@@ -3,8 +3,10 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 mod external;
+mod review;
 
 pub use external::csp_bridge_external;
+pub use review::csp_bridge_review;
 
 use csp_core::{
     evaluate_inline, evaluate_string_compilation, Decision, InlineKind, InlineObservation, Policy,

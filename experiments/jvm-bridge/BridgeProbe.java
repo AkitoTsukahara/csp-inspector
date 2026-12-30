@@ -10,6 +10,7 @@ public class BridgeProbe {
     public static native int nativeEvaluate(byte[] policy, int dynamic);
     public static native int nativeInline(byte[] request, int flags);
     public static native int nativeExternal(byte[] request, int flags);
+    public static native byte[] nativeReview(byte[] policy);
 
     public static void main(String[] args) throws Exception {
         long start = System.nanoTime();
@@ -27,6 +28,11 @@ public class BridgeProbe {
                 "", "-", "+", "https", "example.test", "", "/logo", "1", "-");
         if (nativeExternal(external.getBytes(StandardCharsets.UTF_8), 2) != 0x08001a) {
             throw new IllegalStateException("Unexpected external JNI result");
+        }
+        String review = new String(nativeReview("script-src 'unsafe-eval'".getBytes(StandardCharsets.UTF_8)),
+                StandardCharsets.UTF_8);
+        if (!review.contains("CSPP003\tREVIEW\tscript-src\t0\t10\n")) {
+            throw new IllegalStateException("Unexpected policy review JNI result");
         }
         byte[] policy = "script-src 'self'".getBytes(StandardCharsets.UTF_8);
         measure("JNI with policy transfer and parse", 25_000, dynamic -> {
