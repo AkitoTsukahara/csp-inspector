@@ -6,7 +6,26 @@ Use CSP Inspector to find code worth reviewing before adopting a Content Securit
 
 ## Install and update
 
-CSP Inspector is in development. Use a test ZIP supplied by the project or [build the ZIP from source](DEVELOPMENT.md#ローカルプラグインの更新). In PhpStorm or IntelliJ IDEA, open **Settings → Plugins → gear → Install Plugin from Disk**, select the ZIP, and restart if prompted.
+### Signed ZIP for 0.1.6
+
+1. After publication, download `csp-inspector-0.1.6.zip`, `csp-inspector-signing-cert.pem` and `SHA256SUMS` from the same [GitHub release](https://github.com/AkitoTsukahara/csp-inspector/releases). Keep the ZIP intact. For a private test, use the three files supplied by the project.
+2. Verify both files against the checksums. Before trusting the self-signed certificate, compare its SHA-256 fingerprint with the value below from a trusted copy of this guide. Stop if either check fails. On macOS, run these commands in the download folder.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+openssl x509 -in csp-inspector-signing-cert.pem -noout -fingerprint -sha256
+```
+
+```text
+16:CC:06:60:AB:42:4A:8F:3F:83:6C:26:BD:64:A0:64:24:C4:D2:58:46:02:04:D3:CD:E7:3E:00:EA:A7:9F:FB
+```
+
+3. In **Settings → Plugins → gear → Manage Plugin Certificates**, import `csp-inspector-signing-cert.pem`. [JetBrains certificate instructions](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html#using-self-signed-certificates)
+4. From the gear menu choose **Install Plugin from Disk**, select the ZIP, and restart if prompted.
+
+For a [local development build](../README.md#run-locally), skip certificate registration and select your own ZIP in step 4.
+
+### Compatibility and updates
 
 The declared IDE build range is 261–263. HTML works with the IDE’s HTML support. JavaScript and TypeScript analysis requires the IDE’s JavaScript plugin. Blade analysis requires JetBrains Blade support. In IntelliJ IDEA it requires Ultimate with the PHP and Blade plugins. Check the [verification record](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) for tested releases and known verifier limitations.
 
