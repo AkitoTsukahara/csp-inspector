@@ -26,3 +26,9 @@ strict-nonce	script-src 'strict-dynamic' 'nonce-YWJjZA=='	SCRIPT	-	app.js	-|-|-|
 strict-invalid	script-src 'strict-dynamic'	SCRIPT	-	///example.test/app.js	-|-|-|/example.test/app.js|-	-	parser	-	script-src	UNKNOWN	BROWSER_URL
 integrity	script-src 'sha256-YWJjZA=='	SCRIPT	-	app.js	-|-|-|app.js|-	-	integrity	-	script-src	UNKNOWN	INTEGRITY
 object-url	img-src *	IMAGE	https|example.test|-|/|a	blob:https://example.test/a	blob|-|-||-	-	-	-	img-src	UNKNOWN	OBJECT_URL
+document-relative-prefix	img-src https://example.test/images/	IMAGE	https|example.test|-|/|a	images/p.png	-|-|-|images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	UNKNOWN	SOURCE_EXPRESSION
+document-relative-nested	img-src https://example.test/docs/images/	IMAGE	https|example.test|-|/|a	images/p.png	-|-|-|images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	UNKNOWN	SOURCE_EXPRESSION
+document-relative-host-mismatch	img-src https://cdn.test/images/	IMAGE	https|example.test|-|/|a	images/p.png	-|-|-|images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	BLOCKED	URL_BLOCKED
+document-relative-other-source	img-src https://example.test/images/ 'self'	IMAGE	https|example.test|-|/|a	images/p.png	-|-|-|images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	ALLOWED	URL_ALLOWED
+root-relative-prefix	img-src https://example.test/images/	IMAGE	https|example.test|-|/|a	/images/p.png	-|-|-|/images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	ALLOWED	URL_ALLOWED
+scheme-relative-prefix	img-src https://cdn.test/images/	IMAGE	https|example.test|-|/|a	//cdn.test/images/p.png	-|cdn.test|-|/images/p.png|a	https|cdn.test|-|/images/p.png|a	-	-	img-src	ALLOWED	URL_ALLOWED

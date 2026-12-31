@@ -99,6 +99,8 @@ internal class SourceMatcher(private val policy: Policy, private val origin: URI
         }
         if (port(url) != expectedPort) return Verdict.BLOCKED
         if (path.isEmpty() || path == "/") return Verdict.ALLOWED
+        // An origin supplies the host but not the document directory.
+        if (!raw.isAbsolute && raw.rawAuthority == null && !raw.rawPath.startsWith('/')) return Verdict.UNKNOWN
         return matchPath(path, url.rawPath, raw)
     }
 

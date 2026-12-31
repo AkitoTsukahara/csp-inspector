@@ -217,6 +217,10 @@ fn match_host(
     if source.path.is_empty() || source.path == "/" {
         return Verdict::Allowed;
     }
+    // An origin supplies the host but not the document directory.
+    if raw.scheme.is_none() && !raw.has_authority && !raw.path.starts_with('/') {
+        return Verdict::Unknown;
+    }
     match_path(source.path, url.path, raw)
 }
 
