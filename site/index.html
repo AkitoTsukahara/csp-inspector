@@ -113,7 +113,7 @@ Review the specified project in read-only mode and propose changes to improve CS
           <details><summary>Can I use it before adopting CSP?</summary><p>Yes. Without a configured policy, the plugin identifies code such as inline scripts and event handlers that may need changes for a strict CSP.</p></details>
           <details><summary>How should I handle unknowns?</summary><p>Unknowns need runtime information or another check outside the supported static analysis. Set <code>reportUnknown</code> in <code>csp-inspector.json</code> to see them. Test the deployed policy in a browser to review actual behavior.</p></details>
           <details><summary>What does a report contain?</summary><p>Reports include relative paths, line numbers, rule IDs, verdicts, and the applied directive. They omit raw source, policy values, nonce values, and the resource URLs being checked.</p></details>
-          <details><summary>How do I update the plugin?</summary><p>If a distributor provides an update repository, add it under Settings → Plugins → Manage Plugin Repositories. The IDE can check for compatible versions. You can also install a newer ZIP from disk.</p></details>
+          <details><summary>How do I update the plugin?</summary><p>Follow the <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#install-and-update">update guide</a> to add the GitHub Releases repository once and select it under Updates from. The IDE can then check for compatible versions.</p></details>
         </div>
       </div>
     </section>

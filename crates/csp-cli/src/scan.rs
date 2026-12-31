@@ -109,6 +109,7 @@ struct FileReport {
 struct Finding {
     rule: Rule,
     position: SourcePosition,
+    end_column: usize,
     disposition: FindingDisposition,
     decision: Decision,
     accepted: bool,
@@ -348,8 +349,13 @@ fn evaluate_file(root: &Path, file: &Path, settings: FilePolicy<'_>, report: &mu
             report.failure("failed", "INVALID_SOURCE_POSITION");
             continue;
         };
+        let Some(anchor) = source[observation.offset..].chars().next() else {
+            report.failure("failed", "INVALID_SOURCE_POSITION");
+            continue;
+        };
         report.findings.push(Finding {
             rule: observation.rule,
+            end_column: position.column + anchor.len_utf16(),
             position,
             disposition,
             decision: observation.decision,
@@ -485,6 +491,7 @@ fn result(index: usize, uri: &str, finding: &Finding) -> Value {
         "message": {"text": message},
         "locations": [{"physicalLocation": {"artifactLocation": artifact, "region": {
             "startLine": finding.position.line, "startColumn": finding.position.column,
+            "endLine": finding.position.line, "endColumn": finding.end_column,
         }}}],
         "properties": {
             "verdict": verdict, "directive": finding.decision.directive,

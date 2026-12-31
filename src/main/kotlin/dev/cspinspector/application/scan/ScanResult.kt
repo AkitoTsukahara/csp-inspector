@@ -18,7 +18,8 @@ internal data class ScanFinding(
     val kind: FindingKind,
     val directive: String?,
     val message: String,
-    val accepted: Boolean = false
+    val accepted: Boolean = false,
+    val anchorWidth: Int = 1
 )
 
 internal data class ScanFile(

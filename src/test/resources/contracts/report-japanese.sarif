@@ -174,7 +174,9 @@
                 },
                 "region": {
                   "startLine": 2,
-                  "startColumn": 9
+                  "startColumn": 9,
+                  "endLine": 2,
+                  "endColumn": 10
                 }
               }
             }

@@ -84,7 +84,7 @@ assert run["tool"]["driver"]["rules"][finding["ruleIndex"]]["id"] == "CSP002"
 assert finding["kind"] == "fail" and finding["level"] == "warning"
 location = finding["locations"][0]["physicalLocation"]
 assert location["artifactLocation"]["uri"] == "page%20space.html"
-assert location["region"] == {"startLine": 2, "startColumn": 9}
+assert location["region"] == {"startLine": 2, "startColumn": 9, "endLine": 2, "endColumn": 10}
 PY
 
 cp "$report" "$work/original.sarif"

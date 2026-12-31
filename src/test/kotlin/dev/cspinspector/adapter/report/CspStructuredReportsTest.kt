@@ -84,6 +84,8 @@ class CspStructuredReportsTest {
         assertEquals(0, artifact["index"].asInt)
         assertEquals(2, location.getAsJsonObject("region")["startLine"].asInt)
         assertEquals(9, location.getAsJsonObject("region")["startColumn"].asInt)
+        assertEquals(2, location.getAsJsonObject("region")["endLine"].asInt)
+        assertEquals(10, location.getAsJsonObject("region")["endColumn"].asInt)
     }
 
     @Test fun structuredExportsNeverOverwriteExistingReports() {

@@ -32,6 +32,8 @@ def comparable_results(run):
         location = finding["locations"][0]["physicalLocation"]
         artifact = location["artifactLocation"]
         region = location["region"]
+        assert region["endLine"] == region["startLine"]
+        assert region["endColumn"] == region["startColumn"] + 1  # ASCII anchors in this fixture
         rule = finding["ruleId"]
         assert run["tool"]["driver"]["rules"][finding["ruleIndex"]]["id"] == rule
         assert run["artifacts"][artifact["index"]]["location"]["uri"] == artifact["uri"]

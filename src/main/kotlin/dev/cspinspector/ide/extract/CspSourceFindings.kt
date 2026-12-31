@@ -24,10 +24,12 @@ internal class CspSourceFindings(private val check: CspFileCheck.Ready, private 
     }
 }
 
-internal data class SourcePosition(val line: Int, val column: Int)
+internal data class SourcePosition(val line: Int, val column: Int, val anchorWidth: Int)
 
 internal fun PsiSourceLocation.positionIn(document: Document): SourcePosition {
     val offset = element.textRange.startOffset + (range?.startOffset ?: 0)
     val line = document.getLineNumber(offset)
-    return SourcePosition(line + 1, offset - document.getLineStartOffset(line) + 1)
+    // SARIF needs a non-empty range. Keep the first code point intact in UTF-16.
+    val width = Character.charCount(Character.codePointAt(document.immutableCharSequence, offset))
+    return SourcePosition(line + 1, offset - document.getLineStartOffset(line) + 1, width)
 }

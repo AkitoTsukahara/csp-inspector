@@ -8,7 +8,7 @@ Use CSP Inspector to find code worth reviewing before adopting a Content Securit
 
 ### Signed ZIP for 0.1.6
 
-1. After publication, download `csp-inspector-0.1.6.zip`, `csp-inspector-signing-cert.pem` and `SHA256SUMS` from the same [GitHub release](https://github.com/AkitoTsukahara/csp-inspector/releases). Keep the ZIP intact. For a private test, use the three files supplied by the project.
+1. Download `csp-inspector-0.1.6.zip`, `csp-inspector-signing-cert.pem` and `SHA256SUMS` from [GitHub Releases v0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6). Keep the ZIP intact.
 2. Verify both files against the checksums. Before trusting the self-signed certificate, compare its SHA-256 fingerprint with the value below from a trusted copy of this guide. Stop if either check fails. On macOS, run these commands in the download folder.
 
 ```sh
@@ -29,7 +29,13 @@ For a [local development build](../README.md#run-locally), skip certificate regi
 
 The declared IDE build range is 261–263. HTML works with the IDE’s HTML support. JavaScript and TypeScript analysis requires the IDE’s JavaScript plugin. Blade analysis requires JetBrains Blade support. In IntelliJ IDEA it requires Ultimate with the PHP and Blade plugins. Check the [verification record](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) for tested releases and known verifier limitations.
 
-If your distributor provides an HTTPS update listing, add its URL under **Settings → Plugins → gear → Manage Plugin Repositories**. After a ZIP installation, select the registered source under **Installed → CSP Inspector → Additional Info → Updates from**. The IDE can check for compatible updates and apply them on restart. You can also replace an existing installation with a newer compatible ZIP from the same source. [JetBrains plugin management](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins)
+In **Settings → Plugins → gear → Manage Plugin Repositories**, click **+** and add this URL once.
+
+`https://github.com/AkitoTsukahara/csp-inspector/releases/latest/download/updatePlugins.xml`
+
+After a ZIP install the IDE may report an unknown update source. Select the registered repository under **Installed → CSP Inspector → Additional Info → Updates from**. Enable **Update Plugins Automatically** in the gear menu to download future compatible updates and apply them on restart. [JetBrains plugin management](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins)
+
+If you tested a build with the same 0.1.6 version number, reinstall the release ZIP using **Install Plugin from Disk**.
 
 ## Run your first scan
 

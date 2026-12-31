@@ -6,7 +6,7 @@ CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm
 
 ## インストールして試す
 
-1. 署名済みの0.1.6配布候補を使う場合は、[ファイルの照合と証明書の登録](docs/USER_GUIDE.ja.md#インストールと更新)を済ませます。**Settings → Plugins → 歯車 → Install Plugin from Disk** でZIPを選び、案内があればIDEを再起動します。
+1. [CSP Inspector 0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) をダウンロードし、[ファイルの照合と証明書の登録](docs/USER_GUIDE.ja.md#インストールと更新)を済ませます。**Settings → Plugins → 歯車 → Install Plugin from Disk** でZIPを選び、案内があればIDEを再起動します。
 2. [examples](examples/) をプロジェクトとして開き、`index.html` で **Security → Content Security Policy** の指摘を確認します。
 3. **Tools → CSP Inspector スキャンとレポート** で一括スキャンします。結果からソースを開いたり、HTMLレポートを保存したりできます。[指摘を1件直して修正前後を比較する手順](docs/SCAN_REPORT.md#最初の指摘を修正する)もあります。
 
@@ -14,13 +14,17 @@ CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm
 
 対応範囲は261〜263系です。PhpStormとIntelliJ IDEAの2026.3.2で動作を確認しています。JavaScript・TypeScriptの検査にはIDEのJavaScript機能が必要です。不具合の報告には、IDE名とビルド番号、プラグインのバージョン、再現手順を添え、ログから機密情報を除いてください。
 
-## 開発版のBlade対応
+## Blade対応
 
 IDEのBlade機能を有効にすると、`.blade.php` に書かれた静的なHTMLをエディタと一括スキャンで検査できます。レポートにも同じ結果が出ます。PhpStormにはBlade機能が付属します。IntelliJ IDEAではUltimateとJetBrainsのPHP・Bladeプラグインが必要です。Blade式やディレクティブで検査対象の値が変わる箇所は、最寄りの設定で `"reportUnknown": true` にすると判定不能として表示します。 [対応範囲](docs/SPEC.md#bladeテンプレート) [JetBrainsのPHP対応](https://www.jetbrains.com/help/idea/php-specific-guidelines.html)
 
 ## IDE標準のプラグイン更新
 
-配布元から更新用の `updatePlugins.xml` が案内されている場合は、そのHTTPS URLを、**Settings → Plugins → 歯車 → Manage Plugin Repositories** に追加します。そこからCSP Inspectorをインストールすると、IDEが更新元を記録します。ZIPでインストール済みの場合は **Installed → CSP Inspector → Additional Info → Updates from** で同じリポジトリを選択してください。
+**Settings → Plugins → 歯車 → Manage Plugin Repositories** で **+** を押し、次のURLを一度登録してください。
+
+`https://github.com/AkitoTsukahara/csp-inspector/releases/latest/download/updatePlugins.xml`
+
+ZIPからインストールすると、IDEに更新元が未設定と表示されることがあります。**Installed → CSP Inspector → Additional Info → Updates from** で登録した更新元を選びます。
 
 歯車メニューの **Update Plugins Automatically** を有効にすると、IDEが互換版をダウンロードし、次回の再起動時に適用します。すぐに確認する場合は、macOSのIDEメニューから **Check for Updates** を実行します。更新元に接続できない場合は **Settings → Plugins → 歯車 → Install Plugin from Disk** で、配布元が提供する新しい互換ZIPを選び、再起動してください。既存のプラグインに上書きで更新すると、診断言語と導入候補の強調設定が引き継がれます。
 
@@ -131,7 +135,7 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 ## 次のステップ
 
 1. 修正版のPlugin Verifierが公開されたら、両製品の263系を再検証する。
-2. GitHub Releasesの公開候補と公開前の確認事項を確認する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+2. IntelliJ IDEA Ultimateの画面でBladeの診断を確認する。 [Issue #34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)
 
 仕様の詳細と制約は `README.md`、`docs/DEVELOPMENT.md` を参照してください。
 
