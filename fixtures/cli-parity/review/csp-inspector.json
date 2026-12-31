@@ -1,0 +1,5 @@
+{
+  "origin": "https://app.example.test",
+  "policy": "img-src https://app.example.test/images/; script-src 'nonce-abc' 'strict-dynamic'; style-src 'nonce-abc'",
+  "reportUnknown": true
+}

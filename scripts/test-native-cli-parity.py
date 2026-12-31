@@ -61,6 +61,11 @@ def compare(project, ide, archive, cli, workspace):
     plugins = workspace / "plugins"
     with ZipFile(archive) as package:
         package.extractall(plugins)
+    if ide.name.startswith("phpstorm") and os.environ.get("CSP_TEST_PHPSTORM_LICENSE_FILE"):
+        config = workspace / "config"
+        config.mkdir(mode=0o700)
+        shutil.copyfile(os.environ["CSP_TEST_PHPSTORM_LICENSE_FILE"], config / "phpstorm.key")
+        (config / "phpstorm.key").chmod(0o600)
     properties = workspace / "ide.properties"
     properties.write_text("".join(
         f"idea.{key}.path={workspace / key}\n" for key in ("config", "system", "plugins", "log")
@@ -77,6 +82,22 @@ def compare(project, ide, archive, cli, workspace):
         print("IDE-only results:", sorted(set(ide_results) - set(cli_results)))
         print("CLI-only results:", sorted(set(cli_results) - set(ide_results)))
         raise AssertionError("SARIF findings differ")
+    # Require the expected decisions even if both implementations omit the same finding.
+    expected = {
+        ("review/resources.html", 1, "CSP011", "unknown"),
+        ("review/resources.html", 3, "CSP011", "blocked"),
+        ("review/resources.html", 4, "CSP009", "blocked"),
+        ("review/resources.html", 6, "CSP009", "blocked"),
+        ("review/resources.html", 8, "CSP010", "blocked"),
+        ("review/resources.html", 9, "CSP010", "unknown"),
+        ("review/resources.html", 10, "CSP004", "blocked"),
+        ("navigation.html", 2, "CSP003", "blocked"),
+        ("navigation.html", 3, "CSP003", "blocked"),
+        ("frames.html", 1, "CSP003", "blocked"),
+    }
+    paths = {entry[0] for entry in expected}
+    actual = {(item[0], item[2], item[4], item[7]) for item in cli_results if item[0] in paths}
+    assert actual == expected, actual ^ expected
     accepted = {(item[0], item[4]) for item in cli_results if item[-1] == (("external", "accepted"),)}
     assert accepted == {("browser.ts", "CSP004"), ("views/button.html", "CSP002")}
     assert {"CSP001", "CSP002", "CSP004", "CSP005", "CSP006", "CSP014"} <= {
