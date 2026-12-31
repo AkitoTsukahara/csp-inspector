@@ -10,6 +10,10 @@
 
 ## 構成
 
+- `crates/csp-core` — IDEとCLIで共有するCSP判定。`fixtures/core/` の期待値でKotlinとの一致を検証する
+- `crates/csp-jni` — JVMとRustコアの接続。`ide/nativecore` がロードとKotlinへの切り替えを担当する
+- `crates/csp-cli` — [IDE非依存のCLI](NATIVE_CLI.md)。`fixtures/cli-parity/` でIDEと共通の入力を検証する
+
 - `domain/policy`、`domain/evaluation` — ポリシー解析、フォールバック、インラインとURLの評価
 - `application` — 設定探索、スキャンモデル、差分比較
 - `adapter/report` — HTML・JSON・SARIFのレポート処理と前回のJSONレポートの読み込み
@@ -21,15 +25,11 @@
 
 設計移行の規則と公開済みの契約は [アーキテクチャ](ARCHITECTURE.md) を参照。
 
-## 次の作業（優先順）
+## 変更後の検証
 
-1. PhpStorm 2026.3.2とIntelliJ IDEAでエディタ上のハイライト、Inspect Code、設定を変更した場合の挙動を検証する。
-2. CSP3仕様・ブラウザテストとの比較を行い、URLマッチングやhash・nonce・strict-dynamicを段階的に拡張する。
-3. 設定変更時の自動再解析とポリシー設定自体の診断を追加する。
-4. TypeScript/JavaScript PSIで eval、Function、文字列タイマー、静的通信先の検出を追加する。
-5. CSS関連の検査拡張を検討し、他のテンプレート対応はオプションとして評価する。
-6. WebStorm/PhpStormのバージョン別互換性確認、改善提案と誤警告抑制。
-7. OSSライセンス、リポジトリ、MarketplaceのプラグインID等を確定し公開。
+1. 判定の変更は、依存の初回取得後に `cargo test --workspace --locked --offline` と `./gradlew --offline test buildPlugin` で確認する。CLIは `cargo build -p csp-cli --locked --offline` で作成する。
+2. CLIとIDEの共通範囲は `scripts/test-native-cli-parity.py` で照合する。引数とヘッドレス起動手順は [CI](../.github/workflows/ci.yml) を参照。
+3. 配布版は [Rustコアの同梱・署名手順](RUST_CORE.md#署名付き配布候補の作成) に従い、通常起動とKotlinフォールバックで結果を照合する。
 
 ## 受け入れ基準
 
@@ -108,7 +108,9 @@ PhpStorm PS-263.9005.83とIntelliJ IDEA IU-263.9005.84の検証用プロファ�
 
 ## Plugin Verifier 1.411での互換性検証
 
-v0.1.5-SNAPSHOTをJDK 21でオフライン検証した結果。実IDEの列は、インストール後に `examples/index.html` を検査した結果を示す。
+v0.1.6の署名済み配布候補（#161 取り込み後）では、IU 261・262が互換、PS・IU 263は各1件のXML依存未解決と2件の互換性候補。終了コードは0でも263系を合格扱いにしない。 [対象ZIPと再検証結果](https://github.com/AkitoTsukahara/csp-inspector/issues/12#issuecomment-8245447849)
+
+以下はv0.1.5-SNAPSHOTをJDK 21でオフライン検証した結果。実IDEの列は、インストール後に `examples/index.html` を検査した結果を示す。
 
 | IDEビルド | Plugin Verifier 1.411 | 実IDE |
 | --- | --- | --- |
@@ -127,9 +129,9 @@ Verifierの依存グラフは、先に記録した未解決の理由を同じ依
 
 ## リリース候補の確認
 
-1. 対象コミットを記録し、JDK 21で `./gradlew clean test buildPlugin` を実行する。生成したZIP内のプラグインID `dev.cspinspector`、バージョン、対象IDEのbuild範囲を照合し、ZIPのSHA-256を記録する。
+1. 対象コミットを記録し、JDK 21で `./gradlew clean test buildPlugin` を実行する。上記の署名手順で作成した配布ZIP内のプラグインID `dev.cspinspector`、バージョン、対象IDEのbuild範囲を照合し、ZIPのSHA-256を記録する。
 2. 同じZIPをPhpStormとIntelliJ IDEAにインストールする。再起動後のロード、サンプルの8件検出、ソースへの移動、HTML保存、実行中のキャンセルを確認する。HTMLの相対パスと外部リソース参照の有無を確認する。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4) [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10)
 3. Plugin Verifierのバージョン、対象IDEビルド、判定結果を記録する。263系のXMLエイリアスは修正版で再検証する。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
-4. ライセンス、作者・配布名、配布範囲と公開先を合意してから、正式版のタグと配布物を登録する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+4. GitHub Releasesの下書きで日英のリリースノート、署名済みZIP、公開証明書、`SHA256SUMS` を照合する。タグ作成と正式公開は承認を得てから行う。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 タスクの最新の優先順位・受け入れ条件は [開発ロードマップ](ROADMAP.md) を参照。

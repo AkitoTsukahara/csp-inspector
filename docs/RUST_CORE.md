@@ -11,7 +11,7 @@ CSP Inspectorのポリシー判定を、IDE・PSI・ファイル入出力から�
 | ポリシー診断 | Rustコアが診断ルールと範囲を返す。ポリシー内のUTF-16オフセットを設定ファイル中の位置に戻す処理は既存IDE側に置く。 |
 | IDEの表示とレポート | JavaScript／TypeScriptやBladeなどのIDE機能、エディタ位置、設定階層・除外、受容済み、日英メッセージ、レポート、差分比較はKotlin/JVM側に残す。 |
 
-先行実装の `crates/csp-core` では、ポリシーのトークン化、ソース式の分類、ポリシー診断（CSPP001〜008）、CSP004〜006で共通の文字列コンパイル判定、インライン要素・属性・javascript URLの判定をテストできる。両言語が `fixtures/core/` の同じ入力と期待値を読み、ルールID・判定・適用ディレクティブ・理由コードを照合する。ネイティブライブラリを同梱した配布候補では、対象プラットフォームのRust判定を既定で使う。
+`crates/csp-core` では、ポリシーのトークン化、ソース式の分類、ポリシー診断（CSPP001〜008）、CSP004〜006で共通の文字列コンパイル判定、インライン要素・属性・javascript URL・外部リソースの判定をテストできる。両言語が `fixtures/core/` の同じ入力と期待値を読み、ルールID・判定・適用ディレクティブ・理由コードを照合する。ネイティブライブラリを同梱した配布候補では、対象プラットフォームのRust判定を既定で使う。
 
 ```sh
 cargo test --workspace --locked --offline
@@ -28,7 +28,7 @@ cargo test --workspace --locked --offline
 
 インライン観測はレンダリング済みテキスト、リテラルのnonceとその有無を渡す。コアはハッシュが適用される条件と改行の正規化を処理し、照合をホスト内のダイジェスト実装に委ねる。照合が利用できず他の認可条件も成立しない場合は `UNKNOWN` を返す。 [CSP Level 3 §6.7.3](https://www.w3.org/TR/CSP3/#element-matching)
 
-実装の切り替え前に、ポリシーのソース式とURLマッチングを共有fixtureに追加する。呼び出しの失敗は判定不能や検査失敗として伝える。プラグインにRustを同梱する段階で、CargoとGradleのリリース版および各OS・CPUの配布物を一緒に検証する。IDE非依存CLIは、この共通契約が揃ってから接続する。 [CLI Issue #99](https://github.com/AkitoTsukahara/csp-inspector/issues/99)
+ソース式とURL照合を含む共通fixtureでRustとKotlinを照合する。IDEではネイティブ呼び出しが利用できない場合にKotlinで評価する。CLIはRustコアを直接利用する。 [CLIの検査範囲](NATIVE_CLI.md)
 
 ### 初回のブリッジ試作
 
@@ -42,13 +42,13 @@ Intel Mac（macOS 15.8.5、Temurin 21.0.13.1、Rust 1.101.0、Node 24.2.0）で�
 
 `JAVA_HOME` をJDK 21に設定して `bash experiments/jvm-bridge/run.sh` を実行する。NodeとRustの `wasm32-unknown-unknown` ターゲットがある場合は `--wasm` を追加する。プロセス版は不正な要求で終了することと再起動後に判定できることも検証する。
 
-IDEの次の結合試作はJNIを第一候補とする。高頻度の呼び出しではJNIの往復が短く、JVM側のWasmランタイム追加や常駐プロセスの管理を避けられる。NodeでのWasm計測はJVM内の性能を示さない。ネイティブコードの異常終了はJVMに影響するため、入力の長さと形式、キャンセル、DLLと共有ライブラリの同梱およびロード失敗を確認し、実ファイルから抽出された観測を使って測定し直す。現時点の測定には観測データのシリアライズ、IDEの起動や索引、クロスプラットフォームの動作を含まない。
+配布版のIDE連携にはJNIを採用した。高頻度の呼び出しではJNIの往復が短く、JVM側のWasmランタイム追加や常駐プロセスの管理を避けられる。NodeでのWasm計測はJVM内の性能を示さない。ネイティブコードの異常終了はJVMに影響するため、入力の長さと形式、キャンセル、DLLと共有ライブラリの同梱およびロード失敗を確認し、実ファイルから抽出された観測を使って測定し直す。現時点の測定には観測データのシリアライズ、IDEの起動や索引、クロスプラットフォームの動作を含まない。
 
 文字列コンパイルの実データもJNIで照合した。共通fixtureの12件でディレクティブ・判定・理由コードが一致し、補助文字を含むUTF-8文字列、上限超過、不正なUTF-8、ポリシー解析失敗の扱いを確認した。同じIntel Macで、短いポリシーの転送・解析込みの5回中央値は **1.171 µs/件**。JNIプローブは64 KiBを超える入力を拒否し、固定の失敗コードを返す。製品の互換性確認では、長い設定や変換できない入力を現行の診断契約に沿って扱えることも確認する。
 
 `bash experiments/jvm-bridge/run.sh --ide-fixture` は、SDK取得済みのGradle環境でJNIを使ったアプリケーション層の比較テストを実行する。共通ポリシーごとに、文字列コンパイルの3ルール、導入候補／設定済み、判定不能の表示有無を組み合わせ、現在の `FindingPipeline` と同じ指摘になることを確認する。実験のソースとライブラリは配布ZIPには含めない。
 
-`crates/csp-jni` は JVM などからポリシーを渡すネイティブ境界を持ち、純粋な `csp-core` はその境界から独立している。共有fixtureを呼ぶ実験用コードは `probe` 機能で有効にする。製品への同梱前に、残りの観測型を同じ契約で渡せること、プラットフォームに適したバイナリーがロードされることを確認する。
+`crates/csp-jni` は JVM などからポリシーを渡すネイティブ境界を持ち、純粋な `csp-core` はその境界から独立している。共有fixtureを呼ぶ実験用コードは `probe` 機能で有効にする。配布版は `probe` を無効にし、対応するOS・CPUのライブラリを読み込む。
 
 ### 検証用ZIPでのIDE実行
 
@@ -70,7 +70,7 @@ Linuxの検証用ZIPを作るCIでは、`readelf --wide --version-info` で実�
 
 `Linux native distribution compatibility` ワークフローは、Linux x64・ARM64で同じ手順を実行する。Red Hat UBI 8.10をイメージのダイジェストで固定し、コンテナ内のglibcが実際に2.28であることを確認する。JDK 21とRustは既存のCIツールチェーンを使い、依存取得後のコンパイルと検査はネットワークを無効にして実行する。 [Red Hat UBI 8](https://catalog.redhat.com/en/software/containers/detail/5c647760bed8bd28d0e38f9f)
 
-`bash experiments/jvm-bridge/run.sh --emit-linux-runtime <既存の出力ディレクトリ>` は、ベンチマーク用のJNIエントリを含めずに `libcsp_probe.so` を生成する。公開glibc ABIの下限が2.28以内か確認し、JDKから実際の `RustBindings` を呼んで共通fixtureとインライン・外部URL・ポリシー診断の応答を検査する。CIは検査したライブラリを検証用ZIPに収録し、ZIP内でバイト一致も確認する。同じglibc 2.28環境でIntelliJ IDEAを起動し、Kotlin、Rust、ライブラリ破損時のSARIFを比較する。正式同梱と公開は #96 で追跡する。
+`bash experiments/jvm-bridge/run.sh --emit-linux-runtime <既存の出力ディレクトリ>` は、ベンチマーク用のJNIエントリを含めずに `libcsp_probe.so` を生成する。公開glibc ABIの下限が2.28以内か確認し、JDKから実際の `RustBindings` を呼んで共通fixtureとインライン・外部URL・ポリシー診断の応答を検査する。CIは検査したライブラリを検証用ZIPに収録し、ZIP内でバイト一致も確認する。同じglibc 2.28環境でIntelliJ IDEAを起動し、Kotlin、Rust、ライブラリ破損時のSARIFを比較する。配布ZIPへの同梱は #151、公開準備は #2 を参照。
 
 ### 署名付き配布候補の作成
 

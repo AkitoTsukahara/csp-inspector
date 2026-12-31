@@ -1,13 +1,15 @@
 # CSP Inspector — 開発ロードマップ
 
-v0.1.5-SNAPSHOTで一括スキャンとHTMLレポートを追加し、PhpStorm 2026.3.2で動作を確認した。GitHub ActionsでテストとZIPビルドが成功している。Plugin Verifier 1.411ではIU 261/262は互換と判定された。263系のXMLエイリアス解決エラーは [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12) で追跡する。再現結果は [開発メモ](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) を参照。
-以下は開発中の作業。バージョン・期限は確約しない。
+## 0.1.6 配布候補
 
-4層への移行は [設計移行 #75](https://github.com/AkitoTsukahara/csp-inspector/issues/75) に記録する。今後の機能実装では [アーキテクチャの拡張手順](ARCHITECTURE.md#拡張手順) を使用する。
+[日英リリースノート](releases/0.1.6.md) に検査範囲と既知の制約をまとめた。タグ作成と正式公開は承認待ち。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
-v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／TypeScriptとBladeの検査、利用者向けの自動更新、CSPポリシー診断、JSON／SARIF出力、スキャン結果の差分比較をそろえる。 [Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+- [x] [IDE側の4層化](ARCHITECTURE.md) と [Rustコアの共通化](RUST_CORE.md)。署名済みZIPに5環境分のJNIを同梱し、ロード失敗時はKotlinで検査する。
+- [x] [CLI](NATIVE_CLI.md) でHTML・JavaScript・TypeScriptを検査し、共通ケースの判定・位置・SARIFをIDEと比較する。
+- [ ] IntelliJ IDEA UltimateでBlade有効時の画面を確認する。 [#34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)
+- [ ] 公式Plugin VerifierのXML依存解決が修正されたら両IDEの263系を再検証する。 [検証記録](DEVELOPMENT.md#plugin-verifier-1411での互換性検証)
 
-## Milestone 1 — HTML版を実用検証する（最優先）
+## Milestone 1 — HTML版を実用検証する
 
 ### 0. 開発者向けのローカルビルド・更新自動化
 
@@ -15,7 +17,7 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 - [x] PhpStorm/IntelliJ IDEAの選択、標準・カスタムプラグインディレクトリ、正常終了、バックアップ、失敗時復元、再起動後のログ確認に対応する。
 - [x] PhpStorm 2026.3.2を対象とした`--dry-run`で、既存IDEを変更せず一連の検証が成功する。
 - [x] v0.1.4-SNAPSHOTをPhpStorm 2026.3.2へインストールし、新しい起動ログでロードを確認する。
-- [ ] IntelliJ IDEAの実機で自動インストールを検証する。
+- [x] IntelliJ IDEAの隔離環境で `--no-restart` による自動インストールと復元を検証する。 [#11](https://github.com/AkitoTsukahara/csp-inspector/issues/11)
 
 ### 1. PhpStorm 2026.3.2とIntelliJ IDEAで動作確認
 
@@ -31,7 +33,7 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 
 - [x] JDK 21で `./gradlew test buildPlugin` が成功する。
 - [x] GitHub Actionsでビルドとテストが再現可能になる。
-- [ ] IntelliJ fixtureテストでHTML指摘を検証する。未確認部分は追加テストを書く。
+- [x] IntelliJ fixtureテストでHTML指摘を検証する。未確認部分は追加テストを書く。
 - [ ] Plugin Verifierで対象バージョン・依存関係を検証する。IU 261/262は互換。263系は、エイリアス解決を修正したVerifierで再検証する。
 
 ### 3. 設定変更・誤検知への対応
@@ -40,13 +42,13 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 - [ ] 階層設定の実IDE検証。親/子の優先順位、除外、不正な子設定の診断を確認する。
 
 - [x] 設定保存後にエディタを再検査し、次の一括スキャンで保存済みの設定を使うことをPhpStormで確認する。
-- [ ] 設定自体の問題を理解できる診断を用意する。
-- [ ] 許可対象、UNKNOWN、除外、設定なしの扱いを回帰テストで担保する。
+- [x] 設定自体の問題を理解できる診断を用意する。
+- [x] 許可対象、UNKNOWN、除外、設定なしの扱いを回帰テストで担保する。
 - [ ] CSP仕様の準拠範囲と未対応事項を文書化し、誤検知事例を優先的に修正する。
 
 ### 3a. 診断の視認性・言語選択（Issue #9）
 
-- [ ] SettingsからEnglish/日本語切替と導入候補の強調設定を変更し、検査結果が更新されることを実機で検証する。
+- [x] SettingsからEnglish/日本語切替と導入候補の強調設定を変更し、検査結果が更新されることを実機で検証する。
 
 ### 3b. 一括スキャンとレポート出力（Issue #10）
 
@@ -81,8 +83,8 @@ v0.1.5はHTML版の限定配布候補。初回一般公開までにJavaScript／
 ## Milestone 4 — 初回一般公開の準備
 
 - [ ] 実案件の試用で使い勝手、パフォーマンス、誤検知を評価し、配布・更新・検査・レポートの一連の操作を両IDEで確認する。
-- [ ] README、サンプル、対応ファイル、既知の制約と不具合報告方法を整備する。
-- [ ] OSSライセンス、作者・配布名、リリース方法を決め、ユーザーと合意する。
+- [x] README、サンプル、対応ファイル、既知の制約と不具合報告方法を整備する。
+- [x] CSP Inspector本体は[MIT](../LICENSE)、著作権表記は `Copyright (c) 2026 AkitoTsukahara`、初回配布先はGitHub Releasesとする。
 - [ ] 公開範囲と更新元を合意し、一般公開するリリースを作成する。 [Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 ## 運用方針（提案）

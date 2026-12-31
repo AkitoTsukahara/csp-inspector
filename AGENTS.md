@@ -15,7 +15,8 @@ CSP導入・運用中のWeb開発で、実行前にCSPとの衝突候補をJetBr
 
 ## 実装上のルール
 
-- Kotlin/JVM、JDK 21、Gradle Wrapper、IntelliJ Platform SDKを利用する。
+- IDEにはKotlin/JVM、JDK 21、Gradle Wrapper、IntelliJ Platform SDKを利用する。共通のCSP判定は `crates/csp-core` に置き、IDE・ファイル入出力への依存を持ち込まない。JNI境界は `crates/csp-jni`、CLIの抽出と入出力は `crates/csp-cli` に置く。
+- 判定の変更時はRustとKotlinフォールバックを同じ `fixtures/core/` で確認し、JNIとIDE・CLIの共通範囲も照合する。配布時は[署名付き配布候補の作成](docs/RUST_CORE.md#署名付き配布候補の作成)に従う。
 - `domain`、`application`、`adapter`、`ide` の依存を外側から内側へ向ける。IntelliJ SDKは `ide`、Gsonと日英のResourceBundleは `adapter` に置く。
 - `Observation`（抽出）、`Decision`（判定）、`Finding`（指摘）の処理をエディタと一括スキャンで共有する。用語と、ルール・言語・レポート形式・ソース式を追加する手順は [アーキテクチャ](docs/ARCHITECTURE.md) に従う。
 - CSP仕様やJetBrains APIの挙動は一次資料で確認する。セキュリティ上の意味を変える推測実装はしない。
@@ -39,10 +40,12 @@ CSP導入・運用中のWeb開発で、実行前にCSPとの衝突候補をJetBr
 ## 検証コマンド
 
 ```bash
+cargo test --workspace --locked --offline
+cargo build -p csp-cli --locked --offline
 ./gradlew test
 ./gradlew buildPlugin
 ./gradlew verifyPlugin
 ./gradlew runIde
 ```
 
-依存取得やGUI起動が失敗した場合も、実際に実行した範囲と結果だけを報告する。
+Cargoのオフライン実行には依存のローカルキャッシュが必要。依存取得やGUI起動が失敗した場合も、実際に実行した範囲と結果だけを報告する。
