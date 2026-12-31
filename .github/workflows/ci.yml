@@ -39,6 +39,7 @@ jobs:
           archives=(build/distributions/*.zip)
           test "${#archives[@]}" -eq 1
           unzip -p "${archives[0]}" csp-inspector/licenses/LICENSE | cmp LICENSE -
+          python3 scripts/verify-bundled-notices.py "${archives[0]}"
           for file in licenses/*; do
             unzip -p "${archives[0]}" "csp-inspector/$file" | cmp "$file" -
           done
@@ -56,6 +57,7 @@ jobs:
           cargo +1.100.0 build --locked --offline -p csp-cli
           ide_path="$(./gradlew -q printCspScanIdePath)"
           python3 scripts/test-native-cli-parity.py "$ide_path/bin/idea.sh" build/distributions/*.zip target/debug/csp-cli
+      - run: python3 scripts/test-verify-bundled-notices.py
       - run: python3 scripts/test-generate-plugin-repository.py
 
   installer:
