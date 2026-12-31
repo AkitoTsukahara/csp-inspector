@@ -643,15 +643,19 @@ fn cli_reports_invalid_script_separately_from_unknown_and_ignores_duplicate_acce
 }
 
 fn check_html_results(policy: &str, html: &str, exit: u8) -> Vec<(String, String, u64)> {
+    check_page(
+        serde_json::json!({"policy":policy,"reportUnknown":true}),
+        html,
+        exit,
+    )
+}
+
+fn check_page(config: serde_json::Value, html: &str, exit: u8) -> Vec<(String, String, u64)> {
     use csp_cli::{scan, Options};
-    use serde_json::{json, Value};
+    use serde_json::Value;
 
     let project = Project::new();
-    fs::write(
-        project.0.join("csp-inspector.json"),
-        json!({"policy":policy,"reportUnknown":true}).to_string(),
-    )
-    .unwrap();
+    fs::write(project.0.join("csp-inspector.json"), config.to_string()).unwrap();
     fs::write(project.0.join("page.html"), html).unwrap();
     let output = project.0.join("results.sarif");
     let summary = scan(Options {
@@ -680,6 +684,41 @@ fn check_html_results(policy: &str, html: &str, exit: u8) -> Vec<(String, String
             )
         })
         .collect()
+}
+
+#[test]
+fn relative_paths_preserve_origin_and_only_defer_path_dependent_decisions() {
+    let config: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../fixtures/cli-parity/relative/csp-inspector.json"
+    ))
+    .unwrap();
+    let page = include_str!("../../../fixtures/cli-parity/relative/index.html");
+    assert_eq!(
+        check_page(config.clone(), page, 1),
+        [
+            ("CSP009".into(), "blocked".into(), 1),
+            ("CSP011".into(), "unknown".into(), 3),
+            ("CSP011".into(), "unknown".into(), 4),
+            ("CSP009".into(), "blocked".into(), 5),
+        ]
+    );
+    for path in ["./site.js", "../app.js", "%2e%2E/site.js", "js//site.js"] {
+        let html = format!(r#"<script src="{path}"></script>"#);
+        assert_eq!(
+            check_page(config.clone(), &html, 1),
+            [("CSP009".into(), "blocked".into(), 1)],
+            "{path}"
+        );
+    }
+    let script = r#"<script src="./site.js"></script>"#;
+    let unknown = [("CSP009".into(), "unknown".into(), 1)];
+    assert_eq!(check_html_results("default-src 'none'", script, 0), unknown);
+    for html in [
+        r#"<base href="/other/"><script src="./site.js"></script>"#,
+        r#"<script src="../bad%xx.js"></script>"#,
+    ] {
+        assert_eq!(check_page(config.clone(), html, 0), unknown);
+    }
 }
 
 #[test]
