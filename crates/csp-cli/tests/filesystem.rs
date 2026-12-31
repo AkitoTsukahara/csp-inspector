@@ -683,3 +683,35 @@ eval('1');
     );
     assert_eq!(findings, [("CSP004".into(), "blocked".into(), 3)]);
 }
+
+#[test]
+fn strict_dynamic_uses_the_scripts_own_context() {
+    let policy = "script-src 'strict-dynamic' 'nonce-abc'";
+    let script = r#"<script src="https://example.test/app.js"></script>"#;
+    for sibling in [
+        "<svg></svg>",
+        "<svg/>",
+        "<iframe></iframe>",
+        "<template></template>",
+        "<div id=a id=b></div>",
+        "<noscript></noscript>",
+        "<math></math>",
+    ] {
+        for page in [format!("{script}{sibling}"), format!("{sibling}{script}")] {
+            assert_eq!(
+                check_html_results(policy, &page, 1),
+                [("CSP009".into(), "blocked".into(), 1)],
+                "{page}"
+            );
+        }
+    }
+    for uncertain in [
+        format!("<template><template></template>{script}</template>"),
+        r#"<script src="a.js" src="b.js"></script>"#.to_owned(),
+    ] {
+        assert_eq!(
+            check_html_results(policy, &uncertain, 0),
+            [("CSP009".into(), "unknown".into(), 1)]
+        );
+    }
+}

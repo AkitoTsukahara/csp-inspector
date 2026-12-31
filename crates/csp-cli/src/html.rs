@@ -19,7 +19,6 @@ struct HtmlScan<'text, 'policy> {
     origin: Option<&'policy UrlParts<'policy>>,
     adoption: bool,
     base_may_differ: bool,
-    parser_context_uncertain: bool,
     results: Vec<LocatedDecision>,
 }
 
@@ -37,27 +36,38 @@ pub(crate) fn inspect_html(
     let base_may_differ = tokens.iter().any(|token| {
         matches!(token, Token::StartTag(tag) if bytes(&tag.name) == "base" && attr(tag, "href").is_some())
     });
-    let parser_context_uncertain = tokens.iter().any(|token| match token {
-        Token::StartTag(tag) => matches!(
-            bytes(&tag.name),
-            "template" | "noscript" | "iframe" | "noframes" | "svg" | "math"
-        ),
-        Token::Error(error) => matches!(error.value, html5gum::Error::DuplicateAttribute),
-        _ => false,
-    });
     let mut scan = HtmlScan {
         source,
         policy,
         origin,
         adoption,
         base_may_differ,
-        parser_context_uncertain,
         results: Vec::new(),
     };
+    // Track only contexts that affect parser insertion. A sibling cannot change a script's status.
+    let mut uncertain_ancestors = Vec::new();
+    let mut duplicate_attribute = None;
     for (index, token) in tokens.iter().enumerate() {
+        match token {
+            Token::Error(error) if error.value == html5gum::Error::DuplicateAttribute => {
+                duplicate_attribute = Some(error.span.start);
+            }
+            Token::EndTag(end) if uncertain_ancestors.last() == Some(&bytes(&end.name)) => {
+                uncertain_ancestors.pop();
+            }
+            _ => {}
+        }
         if let Token::StartTag(tag) = token {
+            let duplicate = duplicate_attribute
+                .take()
+                .is_some_and(|offset| (tag.span.start..tag.span.end).contains(&offset));
             let position = tag.span.start + 1;
             let name = bytes(&tag.name);
+            match name {
+                "template" | "noscript" | "iframe" | "noframes" => uncertain_ancestors.push(name),
+                "svg" | "math" if !tag.self_closing => uncertain_ancestors.push(name),
+                _ => {}
+            }
             let raw_tag = source.get(tag.span.start..tag.span.end).unwrap_or_default();
             let generated = is_dynamic(raw_tag);
             let nonce = tag.attributes.get(&b"nonce"[..]).and_then(|attribute| {
@@ -76,7 +86,8 @@ pub(crate) fn inspect_html(
                     continue;
                 }
                 if name == "script" && attr(tag, "src").is_some() {
-                    let classic = !scan.parser_context_uncertain
+                    let classic = uncertain_ancestors.is_empty()
+                        && !duplicate
                         && !generated
                         && !tag.self_closing
                         && !tag_type.eq_ignore_ascii_case("module")
