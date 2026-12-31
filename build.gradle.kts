@@ -147,6 +147,9 @@ tasks.buildPlugin {
     from(layout.projectDirectory.dir("licenses")) {
         into("licenses")
     }
+    from(layout.projectDirectory.file("LICENSE")) {
+        into("licenses")
+    }
 }
 
 val signNativeRelease = tasks.named<SignPluginTask>("signPlugin")

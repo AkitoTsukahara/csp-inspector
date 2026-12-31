@@ -38,6 +38,7 @@ jobs:
         run: |
           archives=(build/distributions/*.zip)
           test "${#archives[@]}" -eq 1
+          unzip -p "${archives[0]}" csp-inspector/licenses/LICENSE | cmp LICENSE -
           for file in licenses/*; do
             unzip -p "${archives[0]}" "csp-inspector/$file" | cmp "$file" -
           done

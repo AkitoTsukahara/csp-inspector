@@ -141,7 +141,9 @@ Reference: [CSP Level 3](https://www.w3.org/TR/CSP3/) and [IntelliJ Platform SDK
 
 The plugin separates policy evaluation, scan models, reports, and IntelliJ integration. [Architecture](docs/ARCHITECTURE.md) · [Development notes](docs/DEVELOPMENT.md)
 
-License proposal: MIT. Confirm the license and project identity before publishing.
+## License
+
+CSP Inspector is licensed under the [MIT License](LICENSE). The distribution includes the [license notices for bundled third-party components](licenses/THIRD_PARTY_NOTICES.md).
 
 ## Report a problem
 

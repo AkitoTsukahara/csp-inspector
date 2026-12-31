@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "csp-cli"
-version = "0.1.6-SNAPSHOT"
+version = "0.1.6"
 dependencies = [
  "csp-core",
  "html5gum",
@@ -107,11 +107,11 @@ dependencies = [
 
 [[package]]
 name = "csp-core"
-version = "0.1.6-SNAPSHOT"
+version = "0.1.6"
 
 [[package]]
 name = "csp-jni"
-version = "0.1.6-SNAPSHOT"
+version = "0.1.6"
 dependencies = [
  "csp-core",
 ]
