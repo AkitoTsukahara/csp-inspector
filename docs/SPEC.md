@@ -62,6 +62,12 @@ JavaScript言語機能が有効な場合、HTMLとBladeのインライン `<scri
 
 対象はブラウザーで実行される種類のインラインスクリプトと、静的な標準イベント属性。外部 `src` 付きのスクリプト本文、JSONなどのデータブロック、展開が必要なBladeのスクリプト本文は、既存のHTML検査の範囲に従う。
 
+## 外部リソースのパスとスタイルシート
+
+`origin` は配信ページのディレクトリを指定しない。`images/p.png` のような文書相対URLの照合で、ホスト・スキーム・ポートが一致し、許可に配信先のパスが必要な場合はUNKNOWNとする。ホストだけで決まる場合や、ルート相対・絶対URLでは従来どおり照合する。 [HTMLの基底URL](https://html.spec.whatwg.org/multipage/urls-and-fetching.html#document-base-urls)
+
+外部スタイルシートは `style-src-elem` → `style-src` → `default-src` の順に設定を探す。静的なnonceが一致した場合は許可し、不一致や指定なしの場合はURLの照合を続ける。nonceによる許可の可能性があり値を確定できない場合はUNKNOWNとする。 [CSP Level 3のスタイルシート検査](https://www.w3.org/TR/CSP3/#style-src-elem-pre-request)
+
 ## strict-dynamic 下の外部スクリプト
 
 CSP009は、有効な `script-src-elem`、なければ `script-src`、最後に `default-src` を使う。このディレクティブに `'strict-dynamic'` がある場合、CSP Level 3ではホスト・スキームの指定や `'self'` でパーサー挿入のスクリプトを許可できない。外部スクリプトのリクエストは、まずnonceと整合性メタデータによる許可を確認する。 [CSP Level 3のリクエスト検査](https://www.w3.org/TR/CSP3/#script-directives-pre-request-check) [strict-dynamicの仕様](https://www.w3.org/TR/CSP3/#strict-dynamic-usage)

@@ -76,7 +76,7 @@ scripts/install-local-plugin.sh
 
 ## 検証対象
 
-開発版0.1.6-SNAPSHOTでは、IDEのJavaScriptプラグインが有効な場合に `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。`self.setTimeout` のような呼び出しも、IDEがブラウザー標準の宣言に解決できた場合に検査します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
+0.1.6では、IDEのJavaScriptプラグインが有効な場合に `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` を検査できます。組み込みの `eval`（CSP004）、`Function`（CSP005）、文字列を渡す `setTimeout`／`setInterval`（CSP006）の直接呼び出しを対象とし、`script-src`、なければ `default-src` を使用します。`self.setTimeout` のような呼び出しも、IDEがブラウザー標準の宣言に解決できた場合に検査します。エディタと一括スキャンで同じ判定を使い、スキャン結果はHTML、JSON、SARIFとして手元に保存できます。 [レポート仕様とローカルでの利用例](docs/SCAN_REPORT.md) [CSP Level 3の文字列コンパイル](https://www.w3.org/TR/CSP3/#can-compile-strings)
 
 HTMLとBladeでは、JavaScript言語機能が有効な場合、インライン `<script>` と標準イベント属性内のJavaScriptもHTML Inspectionで検査します。エディタとレポートは元ファイルの行・列を示します。 [対応範囲](docs/SPEC.md#テンプレート内のjavascript)
 
@@ -158,7 +158,7 @@ Settings → Tools → CSP Inspector で診断の言語を選択できます。�
 
 v0.1.2以前は `examples/` を独立したプロジェクトとして開く必要がありました。v0.1.3では親のリポジトリを開いた場合も同じサンプル設定が選ばれ、警告8件を期待します。
 
-Tools → CSP Inspector スキャンとレポートから、プロジェクト全体、ディレクトリ、ファイルを対象に一括検査できます。結果一覧からソースを開き、HTML、JSON、SARIFをローカルに保存できます。詳細は [一括スキャンとレポート](docs/SCAN_REPORT.md) を参照してください。 CIではIntelliJ IDEAをヘッドレスで起動し、同じ検査の結果をSARIFに保存できます。 [CIでのSARIF出力](docs/SCAN_REPORT.md#ciでsarifを生成する)
+Tools → CSP Inspector スキャンとレポートから、プロジェクト全体、ディレクトリ、ファイルを対象に一括検査できます。結果一覧からソースを開き、HTML、JSON、SARIFをローカルに保存できます。詳細は [一括スキャンとレポート](docs/SCAN_REPORT.md) を参照してください。 CIでは[Rust製CLI](docs/NATIVE_CLI.md)でUTF-8のHTML・JavaScript・TypeScriptを検査できます。名前解決はファイル内で行います。Bladeやプロジェクト全体の型解決が必要な場合は、対応する言語機能を有効にしてIDEをヘッドレスで実行してください。どちらも最寄りの設定と受容済みの指摘を反映し、SARIFを保存できます。 [CIでのSARIF出力](docs/SCAN_REPORT.md#ciでsarifを生成する)
 
 レビュー済みの指摘は、最寄りの `csp-inspector.json` の `acceptedFindings` に登録できます。エディタとレポートに受容済みと表示され、対象ファイルを編集すると再確認できるよう警告に戻ります。 [受容済みの指摘](docs/SCAN_REPORT.md#受容済みの指摘を記録する)
 

@@ -505,10 +505,24 @@ fn html_cli_detects_javascript_navigation_with_character_references() {
         .map(|result| &result["locations"][0]["physicalLocation"]["region"])
         .filter_map(|region| {
             let line = region["startLine"].as_u64()?;
-            (line >= 31).then(|| (line, region["startColumn"].as_u64().unwrap()))
+            Some((line, region["startColumn"].as_u64()?))
         })
         .collect();
-    assert_eq!(locations, [(31, 4), (32, 4), (36, 4), (37, 4)]);
+    assert_eq!(
+        locations,
+        [
+            (13, 4),
+            (14, 25),
+            (15, 9),
+            (17, 7),
+            (18, 11),
+            (21, 23),
+            (31, 4),
+            (32, 4),
+            (36, 4),
+            (37, 4)
+        ]
+    );
 }
 
 #[test]
@@ -625,5 +639,133 @@ fn cli_reports_invalid_script_separately_from_unknown_and_ignores_duplicate_acce
     assert_eq!(
         artifacts[1]["properties"]["failureReason"],
         "INVALID_ACCEPTANCE"
+    );
+}
+
+fn check_html_results(policy: &str, html: &str, exit: u8) -> Vec<(String, String, u64)> {
+    use csp_cli::{scan, Options};
+    use serde_json::{json, Value};
+
+    let project = Project::new();
+    fs::write(
+        project.0.join("csp-inspector.json"),
+        json!({"policy":policy,"reportUnknown":true}).to_string(),
+    )
+    .unwrap();
+    fs::write(project.0.join("page.html"), html).unwrap();
+    let output = project.0.join("results.sarif");
+    let summary = scan(Options {
+        root: &project.0,
+        selection: Path::new("page.html"),
+        output: &output,
+        exclude: Vec::new(),
+        fail_on_blocked: true,
+    })
+    .unwrap();
+    assert_eq!(summary.exit_code(true), exit);
+    let report: Value = serde_json::from_slice(&fs::read(output).unwrap()).unwrap();
+    report["runs"][0]["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let region = &finding["locations"][0]["physicalLocation"]["region"];
+            (
+                finding["ruleId"].as_str().unwrap().to_owned(),
+                finding["properties"]["verdict"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned(),
+                region["startLine"].as_u64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn template_literals_do_not_hide_other_javascript_calls() {
+    let findings = check_html_results(
+        "script-src 'unsafe-inline' https:",
+        r#"<script>
+const greeting = `Hello ${name}`;
+eval('1');
+</script>
+<script type="application/json">{"text":"eval('1')"}</script>
+<script src="https://example.test/script.js">eval('1')</script>
+<script>const example = `eval('1')`;</script>"#,
+        1,
+    );
+    assert_eq!(findings, [("CSP004".into(), "blocked".into(), 3)]);
+}
+
+#[test]
+fn strict_dynamic_uses_the_scripts_own_context() {
+    let policy = "script-src 'strict-dynamic' 'nonce-abc'";
+    let script = r#"<script src="https://example.test/app.js"></script>"#;
+    for sibling in [
+        "<svg></svg>",
+        "<svg/>",
+        "<iframe></iframe>",
+        "<template></template>",
+        "<div id=a id=b></div>",
+        "<noscript></noscript>",
+        "<math></math>",
+    ] {
+        for page in [format!("{script}{sibling}"), format!("{sibling}{script}")] {
+            assert_eq!(
+                check_html_results(policy, &page, 1),
+                [("CSP009".into(), "blocked".into(), 1)],
+                "{page}"
+            );
+        }
+    }
+    for uncertain in [
+        format!("<template><template></template>{script}</template>"),
+        r#"<script src="a.js" src="b.js"></script>"#.to_owned(),
+    ] {
+        assert_eq!(
+            check_html_results(policy, &uncertain, 0),
+            [("CSP009".into(), "unknown".into(), 1)]
+        );
+    }
+}
+
+#[test]
+fn stylesheet_nonce_matches_before_url_checks() {
+    let findings = check_html_results(
+        "style-src 'nonce-abc'",
+        r#"<link rel="stylesheet" nonce="abc" href="https://example.test/a.css">
+<link rel="stylesheet" nonce="{{ token }}" href="https://example.test/b.css">
+<link rel="stylesheet" nonce="Abc" href="https://example.test/c.css">
+<link rel="stylesheet" href="https://example.test/d.css">"#,
+        1,
+    );
+    assert_eq!(
+        findings,
+        [
+            ("CSP010".into(), "unknown".into(), 2),
+            ("CSP010".into(), "blocked".into(), 3),
+            ("CSP010".into(), "blocked".into(), 4)
+        ]
+    );
+}
+
+#[test]
+fn navigation_requires_a_submitting_control_or_frameset_parent() {
+    let results = check_html_results(
+        "script-src 'none'",
+        r#"<frameset><frame src="javascript:void(0)"></frameset>
+<frame src="javascript:void(0)">
+<form method="dialog">
+<button formmethod="get" formaction="javascript:void(0)">Send</button>
+<input type="submit" formaction="javascript:void(0)">
+</form>
+<input form="order" type="submit" formaction="javascript:void(0)">
+<button type="reset" form="order" formaction="javascript:void(0)">Reset</button>"#,
+        1,
+    );
+    assert_eq!(
+        results,
+        [1, 4, 7].map(|line| ("CSP003".into(), "blocked".into(), line))
     );
 }

@@ -19,7 +19,6 @@ struct HtmlScan<'text, 'policy> {
     origin: Option<&'policy UrlParts<'policy>>,
     adoption: bool,
     base_may_differ: bool,
-    parser_context_uncertain: bool,
     results: Vec<LocatedDecision>,
 }
 
@@ -37,27 +36,43 @@ pub(crate) fn inspect_html(
     let base_may_differ = tokens.iter().any(|token| {
         matches!(token, Token::StartTag(tag) if bytes(&tag.name) == "base" && attr(tag, "href").is_some())
     });
-    let parser_context_uncertain = tokens.iter().any(|token| match token {
-        Token::StartTag(tag) => matches!(
-            bytes(&tag.name),
-            "template" | "noscript" | "iframe" | "noframes" | "svg" | "math"
-        ),
-        Token::Error(error) => matches!(error.value, html5gum::Error::DuplicateAttribute),
-        _ => false,
-    });
     let mut scan = HtmlScan {
         source,
         policy,
         origin,
         adoption,
         base_may_differ,
-        parser_context_uncertain,
         results: Vec::new(),
     };
+    // Track only contexts that affect parser insertion. A sibling cannot change a script's status.
+    let mut uncertain_ancestors = Vec::new();
+    let mut duplicate_attribute = None;
+    let mut navigation = NavigationContext::default();
     for (index, token) in tokens.iter().enumerate() {
+        match token {
+            Token::Error(error) if error.value == html5gum::Error::DuplicateAttribute => {
+                duplicate_attribute = Some(error.span.start);
+            }
+            Token::EndTag(end) => {
+                let name = bytes(&end.name);
+                if uncertain_ancestors.last() == Some(&name) {
+                    uncertain_ancestors.pop();
+                }
+                navigation.close(name);
+            }
+            _ => {}
+        }
         if let Token::StartTag(tag) = token {
+            let duplicate = duplicate_attribute
+                .take()
+                .is_some_and(|offset| (tag.span.start..tag.span.end).contains(&offset));
             let position = tag.span.start + 1;
             let name = bytes(&tag.name);
+            match name {
+                "template" | "noscript" | "iframe" | "noframes" => uncertain_ancestors.push(name),
+                "svg" | "math" if !tag.self_closing => uncertain_ancestors.push(name),
+                _ => {}
+            }
             let raw_tag = source.get(tag.span.start..tag.span.end).unwrap_or_default();
             let generated = is_dynamic(raw_tag);
             let nonce = tag.attributes.get(&b"nonce"[..]).and_then(|attribute| {
@@ -65,7 +80,8 @@ pub(crate) fn inspect_html(
                 let nonce = bytes(&attribute.value);
                 (!is_dynamic(nonce) && !raw.contains('&')).then_some(nonce)
             });
-            scan.attributes(tag);
+            scan.attributes(tag, navigation.attribute(tag));
+            navigation.open(tag);
             if matches!(name, "script" | "style") {
                 let tag_type = attr(tag, "type").map_or("", |(value, _)| value.trim());
                 if name == "script" && !is_script_type(tag_type)
@@ -76,7 +92,8 @@ pub(crate) fn inspect_html(
                     continue;
                 }
                 if name == "script" && attr(tag, "src").is_some() {
-                    let classic = !scan.parser_context_uncertain
+                    let classic = uncertain_ancestors.is_empty()
+                        && !duplicate
                         && !generated
                         && !tag.self_closing
                         && !tag_type.eq_ignore_ascii_case("module")
@@ -119,8 +136,8 @@ pub(crate) fn inspect_html(
                                 dynamic: leading_dynamic,
                             },
                         );
-                        if name == "script" && !generated && !tag.self_closing && !is_dynamic(body)
-                        {
+                        // Let the JS parser distinguish template literals from invalid script bodies.
+                        if name == "script" && !generated && !tag.self_closing {
                             let module = tag_type.eq_ignore_ascii_case("module");
                             scan.script(body, tag.span.end, module, false);
                         }
@@ -156,7 +173,7 @@ pub(crate) fn inspect_html(
                     scan.external(
                         tag,
                         ("href", ExternalKind::Style, Rule::ExternalStylesheet),
-                        None,
+                        nonce.filter(|_| !duplicate),
                         false,
                     )
                 }
@@ -169,19 +186,8 @@ pub(crate) fn inspect_html(
 }
 
 impl HtmlScan<'_, '_> {
-    fn attributes(&mut self, tag: &StartTag<usize>) {
+    fn attributes(&mut self, tag: &StartTag<usize>, navigation: Option<&str>) {
         let element = bytes(&tag.name);
-        let navigation = match element {
-            "a" | "area" => Some("href"),
-            "iframe" if attr(tag, "srcdoc").is_none() => Some("src"),
-            "form"
-                if !attr(tag, "method")
-                    .is_some_and(|(method, _)| method.eq_ignore_ascii_case("dialog")) =>
-            {
-                Some("action")
-            }
-            _ => None,
-        };
         for (name, value) in &tag.attributes {
             let name = bytes(name);
             let content = bytes(&value.value);
@@ -285,7 +291,8 @@ impl HtmlScan<'_, '_> {
             raw,
             resolved,
             nonce,
-            has_nonce: kind == ExternalKind::Script && attr(tag, "nonce").is_some(),
+            has_nonce: matches!(kind, ExternalKind::Script | ExternalKind::Style)
+                && attr(tag, "nonce").is_some(),
             has_integrity: attr(tag, "integrity").is_some(),
             base_may_differ: self.base_may_differ,
             dynamic,
@@ -298,6 +305,86 @@ impl HtmlScan<'_, '_> {
             decision,
         });
     }
+}
+
+#[derive(Default)]
+struct NavigationContext<'a> {
+    forms: Vec<bool>,
+    frameset_content: Vec<&'a str>,
+}
+
+impl<'a> NavigationContext<'a> {
+    fn open(&mut self, tag: &'a StartTag<usize>) {
+        let name = bytes(&tag.name);
+        if name == "form" {
+            self.forms.push(!is_dialog(tag, "method"));
+        }
+        if name == "frameset"
+            || (!self.frameset_content.is_empty() && !tag.self_closing && !is_void(name))
+        {
+            self.frameset_content.push(name);
+        }
+    }
+
+    fn close(&mut self, name: &str) {
+        if name == "form" {
+            self.forms.pop();
+        }
+        if self.frameset_content.last() == Some(&name) {
+            self.frameset_content.pop();
+        }
+    }
+
+    fn attribute(&self, tag: &StartTag<usize>) -> Option<&'static str> {
+        match bytes(&tag.name) {
+            "a" | "area" => Some("href"),
+            "iframe" if attr(tag, "srcdoc").is_none() => Some("src"),
+            "frame" if self.frameset_content.last() == Some(&"frameset") => Some("src"),
+            "form" if !is_dialog(tag, "method") => Some("action"),
+            "button" | "input" if is_submit_control(tag) && self.navigates(tag) => {
+                Some("formaction")
+            }
+            _ => None,
+        }
+    }
+
+    fn navigates(&self, tag: &StartTag<usize>) -> bool {
+        if is_dialog(tag, "formmethod") {
+            return false;
+        }
+        if let Some((owner, _)) = attr(tag, "form") {
+            return !owner.trim().is_empty();
+        }
+        self.forms
+            .last()
+            .is_some_and(|navigates| *navigates || attr(tag, "formmethod").is_some())
+    }
+}
+
+fn is_void(name: &str) -> bool {
+    const VOID_ELEMENTS: &[&str] = &[
+        "area", "base", "br", "col", "embed", "frame", "hr", "img", "input", "link", "meta",
+        "param", "source", "track", "wbr",
+    ];
+    VOID_ELEMENTS.contains(&name)
+}
+
+fn is_dialog(tag: &StartTag<usize>, attribute: &str) -> bool {
+    attr(tag, attribute).is_some_and(|(value, _)| value.eq_ignore_ascii_case("dialog"))
+}
+
+fn is_submit_control(tag: &StartTag<usize>) -> bool {
+    let kind = attr(tag, "type").map_or("", |(value, _)| value);
+    if kind.eq_ignore_ascii_case("submit") {
+        return true;
+    }
+    if bytes(&tag.name) == "input" {
+        return kind.eq_ignore_ascii_case("image");
+    }
+    !kind.eq_ignore_ascii_case("button")
+        && !kind.eq_ignore_ascii_case("reset")
+        && attr(tag, "command").is_none()
+        && attr(tag, "commandfor").is_none()
 }
 
 fn handler_offset(source: &str, attribute_start: usize, decoded: &str) -> Option<usize> {

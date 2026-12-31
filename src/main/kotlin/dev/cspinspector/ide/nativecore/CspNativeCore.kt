@@ -236,6 +236,7 @@ internal object CspNativeCore {
             24 -> UnknownReason.SOURCE_EXPRESSION
             25 -> EvaluationReason.URL_BLOCKED
             26 -> EvaluationReason.URL_ALLOWED
+            27 -> EvaluationReason.STYLE_NONCE
             else -> return null
         }
         return Decision(verdict, directive, reason)

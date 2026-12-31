@@ -157,6 +157,7 @@ fn encode_decision(decision: Decision) -> i32 {
         Reason::SourceExpression => 24,
         Reason::UrlBlocked => 25,
         Reason::UrlAllowed => 26,
+        Reason::StyleNonce => 27,
     };
     directive << 16 | result << 8 | reason
 }
