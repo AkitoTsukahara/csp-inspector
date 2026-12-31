@@ -1,0 +1,14 @@
+<ol>
+  <li>Install CSP Inspector and open a project that contains HTML. You can start without a policy.</li>
+  <li>To check a specific policy, create <code>csp-inspector.json</code> in the project root or a subfolder. Try the <a href="https://akitotsukahara.github.io/csp-inspector/first-scan/">step-by-step example</a> in a separate folder to reproduce the <code>CSP002</code> warning on an inline click handler.</li>
+  <li>Choose <b>Tools → CSP Inspector Scan and Report</b>. Scan the folder and select <b>Save JSON</b> before editing the code.</li>
+  <li>Move the handler to an allowed external script. Scan the same folder with the same settings, select <b>Compare with JSON</b>, and open your saved report. Check the resolved finding and test the button in a browser.</li>
+</ol>
+
+<h3>日本語</h3>
+<ol>
+  <li>CSP Inspectorをインストールし、HTMLを含むプロジェクトを開きます。CSPが未設定でも検査を始められます。</li>
+  <li>特定のポリシーで検査するには、プロジェクト直下か対象フォルダーに <code>csp-inspector.json</code> を置きます。別のフォルダーで<a href="https://akitotsukahara.github.io/csp-inspector/ja/first-scan/">サンプル</a>を試すと、クリック処理に対する <code>CSP002</code> の警告を再現できます。</li>
+  <li><b>Tools → CSP Inspector スキャンとレポート</b>でフォルダーを検査し、修正前に<b>「JSONを保存」</b>を選びます。</li>
+  <li>クリック処理を許可済みの外部スクリプトに移します。同じ条件で再スキャンし、<b>「JSONと比較」</b>で修正前のレポートを開きます。指摘が解消したか確認し、ブラウザーでボタンの動作も試してください。</li>
+</ol>
