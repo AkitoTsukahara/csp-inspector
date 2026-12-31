@@ -93,7 +93,7 @@ Open **Settings → Tools → CSP Inspector**. Diagnostics follow the IDE displa
 
 Use **Tools → CSP Inspector Scan and Report** to scan the project, a folder, or a file. Select supported file extensions and optional exclusion globs, then browse findings, jump to source, or save an HTML, JSON, or SARIF report locally. Suggested filenames include the scan start time in UTC and receive a number when the name is already in use. The IDE offers HTML extensions and adds JavaScript and TypeScript extensions when the bundled language plugin is enabled. [Scan and report](docs/SCAN_REPORT.md)
 
-For CI, run the same scan with a headless IntelliJ IDEA instance and write SARIF locally. [Headless SARIF setup](docs/SCAN_REPORT.md#ciでsarifを生成する)
+For CI, the [Rust CLI](docs/NATIVE_CLI.md) scans UTF-8 HTML, JavaScript and TypeScript with file-level name resolution. Use a headless IDE with the relevant language plugins for Blade or project-wide type resolution. Both options read accepted findings from the nearest configuration and save SARIF locally. [Headless SARIF setup](docs/SCAN_REPORT.md#ciでsarifを生成する)
 
 Record reviewed findings in `acceptedFindings` in the nearest `csp-inspector.json`. Accepted findings remain visible in the editor and reports. Editing the source invalidates the acceptance, and the CI gate counts only unaccepted blocks. [Accepted findings](docs/SCAN_REPORT.md#受容済みの指摘を記録する)
 

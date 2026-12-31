@@ -124,7 +124,7 @@ macOSでは `.app/Contents/MacOS/idea` を指定します。起動スクリプ�
 
 ### IDEなしで実行する範囲
 
-JetBrainsのヘッドレス実行は、プロジェクトモデルとPSIをエディタと共有します。IDEを導入しない環境では、Rust製のCLIでUTF-8のHTMLをスキャンしてSARIFに保存できます。JavaScript／TypeScriptやBlade、受容済み設定を含むスキャンは既存のIDEヘッドレス実行を利用してください。 [CLIの利用手順と設計](NATIVE_CLI.md) [Library Firstへの移行 #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96)
+Rust製のCLIでは、IDEをインストールせずにUTF-8のHTML・JavaScript・TypeScriptをスキャンし、SARIFを保存できます。両方式とも最寄りの設定ファイルと受容済みの指摘を反映します。CLIはファイル内で名前を解決します。Bladeやプロジェクト全体の型解決が必要な場合は、対応する言語機能を有効にしてIDEのヘッドレス実行を利用してください。 [CLIの利用手順と設計](NATIVE_CLI.md) [Library Firstへの移行 #96](https://github.com/AkitoTsukahara/csp-inspector/issues/96)
 
 ## AIエージェントへの引き継ぎ
 
