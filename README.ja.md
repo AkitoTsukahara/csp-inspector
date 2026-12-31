@@ -2,7 +2,7 @@
 
 CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm・IntelliJ IDEA向けプラグインです。編集中に診断を確認し、プロジェクトをまとめてスキャンして、修正前後の結果を比較できます。
 
-[利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](docs/releases/0.1.6.md)
+[紹介サイト](https://akitotsukahara.github.io/csp-inspector/ja/) · [利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](docs/releases/0.1.6.md)
 
 ## インストールして試す
 

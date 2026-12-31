@@ -31,7 +31,7 @@
           <p class="platform">JetBrains IDE向けプラグイン</p>
           <h1>CSP対応を、<br><em>もっと簡単に。</em></h1>
           <p class="intro">Content Security Policy（CSP）を導入・見直しするとき、対応が必要なコードをJetBrains IDEで見つけられます。一括スキャンの結果をAIエージェントに渡して改善案を得られます。修正後は再スキャンで結果を確認できます。</p>
-          <div class="actions"><a class="button primary" href="#features">CSP対応の流れを見る</a><a class="button secondary" href="#agent">AIへの引き継ぎを見る <span aria-hidden="true">↓</span></a></div>
+          <div class="actions"><a class="button primary" href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">v0.1.6 をダウンロード</a><a class="button secondary" href="#install">インストールと更新 <span aria-hidden="true">↓</span></a></div>
           <ul class="formats" aria-label="できること"><li>HTML</li><li>JavaScript</li><li>TypeScript</li><li>Blade</li></ul>
         </div>
         <figure class="demo">
@@ -95,13 +95,15 @@
       </div>
     </section>
     <section id="install" class="section wrap split">
-      <h2>インストール手順</h2>
+      <h2>インストールと更新</h2>
       <ol class="install-list">
-          <li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#インストールと更新">インストールガイド</a>に沿って署名済みZIPと証明書を照合し、Settings → Plugins → 歯車 → Manage Plugin Certificates で証明書を登録します。</li>
+          <li>v0.1.6 の<a href="https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/csp-inspector-0.1.6.zip">署名済みZIP</a>、<a href="https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/csp-inspector-signing-cert.pem">公開証明書</a>、<a href="https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/SHA256SUMS">SHA256SUMS</a>を同じフォルダーに保存します。ZIPは展開しません。</li>
+          <li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.ja.md#インストールと更新">照合手順</a>に沿ってファイルのチェックサムと証明書の指紋を確認し、Settings → Plugins → 歯車 → Manage Plugin Certificates で証明書を登録します。</li>
           <li>Install Plugin from Disk でZIPを選び、案内があればIDEを再起動します。</li>
           <li>対象ファイルを開きます。設定済みのCSPで検査する場合は、プロジェクトルートか対象フォルダに <code>csp-inspector.json</code> を置きます。</li>
           <li>Tools → CSP Inspector スキャンとレポートから範囲を指定して一括スキャンします。</li>
       </ol>
+      <p class="update-guide"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.ja.md#対応環境と更新">更新元の登録手順</a>に沿って、IDEに更新一覧を一度登録します。0.1.6 の検証版をお使いの場合は、正式版のZIPを Install Plugin from Disk で入れ直してください。</p>
       <p class="guide-link"><a href="./first-scan/">最初のCSP指摘を直す <span aria-hidden="true">→</span></a></p>
     </section>
     <section id="faq" class="section faq">
@@ -113,7 +115,8 @@
           <details><summary>CSPを導入する前でも使えますか？</summary><p>はい。ポリシーを設定していない場合は、インラインスクリプトやイベント属性など、厳格なCSPを導入するときに見直しが必要になりそうな箇所を表示します。</p></details>
           <details><summary>「判定不能」はどう扱えばよいですか？</summary><p>実行時の値が必要な場合などに表示されます。<code>csp-inspector.json</code> で <code>reportUnknown</code> を有効にすると、該当箇所を確認できます。配信中の挙動はブラウザーで確認できます。</p></details>
           <details><summary>レポートには何が含まれますか？</summary><p>相対パス、行番号、ルールID、判定、適用ディレクティブが含まれます。ソース本文、ポリシー値、nonceの値、参照先URLそのものは出力されません。</p></details>
-          <details><summary>どうやってプラグインを更新しますか？</summary><p><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#インストールと更新">更新手順</a>に沿ってGitHub Releasesの更新一覧を一度登録し、Updates from で選ぶと、IDEで互換版を確認できます。</p></details>
+          <details><summary>オフラインでも使えますか？</summary><p>はい。コードの検査とレポートの保存は手元で完結します。プラグインのダウンロードや更新の確認にはインターネット接続が必要です。</p></details>
+          <details><summary>どうやってプラグインを更新しますか？</summary><p><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.ja.md#対応環境と更新">更新元を登録</a>し、Installed → CSP Inspector → Additional Info → Updates from で選びます。歯車メニューで Update Plugins Automatically を有効にすると、次回から互換性のある更新が再起動時に適用されます。</p></details>
         </div>
       </div>
     </section>

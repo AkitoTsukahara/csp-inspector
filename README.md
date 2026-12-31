@@ -2,7 +2,7 @@
 
 Find the code you need to review when introducing or maintaining Content Security Policy in PhpStorm and IntelliJ IDEA. See findings while editing, scan a whole project, and compare the results after a change.
 
-[User guide](docs/USER_GUIDE.md) · [日本語](README.ja.md) · [Release notes](docs/releases/0.1.6.md)
+[Website](https://akitotsukahara.github.io/csp-inspector/) · [User guide](docs/USER_GUIDE.md) · [日本語](README.ja.md) · [Release notes](docs/releases/0.1.6.md)
 
 ## Try CSP Inspector
 
