@@ -2,20 +2,17 @@
 
 CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm・IntelliJ IDEA向けプラグインです。編集中に診断を確認し、プロジェクトをまとめてスキャンして、修正前後の結果を比較できます。
 
-[利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](RELEASE_NOTES.md)
+[利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](docs/releases/0.1.6.md)
 
 ## インストールして試す
 
-CSP Inspectorは開発中です。提供された検証用ZIPを使うか、JDK 21で `./gradlew buildPlugin` を実行すると `build/distributions/` にZIPが生成されます。対象はHTMLと、IDEの言語機能が有効なJavaScript・TypeScript・Bladeです。
+1. 署名済みの0.1.6配布候補を使う場合は、[ファイルの照合と証明書の登録](docs/USER_GUIDE.ja.md#インストールと更新)を済ませます。**Settings → Plugins → 歯車 → Install Plugin from Disk** でZIPを選び、案内があればIDEを再起動します。
+2. [examples](examples/) をプロジェクトとして開き、`index.html` で **Security → Content Security Policy** の指摘を確認します。
+3. **Tools → CSP Inspector スキャンとレポート** で一括スキャンします。結果からソースを開いたり、HTMLレポートを保存したりできます。[指摘を1件直して修正前後を比較する手順](docs/SCAN_REPORT.md#最初の指摘を修正する)もあります。
 
-1. **PhpStorm 2026.3.2（PS-263.9005.83）** を第一の検証対象にしています。IntelliJ IDEA 2026.1〜2026.3でも試せるように互換範囲を261〜263系に設定しています。
-2. Settings → Plugins → 歯車 → Install Plugin from Disk を選択し、Gradleで `build/distributions/` に生成したプラグインZIP（または別途提供した検証用ZIP）を、展開せず指定する。開発用のGit bundleはインストールには使いません。
-3. 必要に応じてIDEを再起動。
-4. リポジトリのルート、または `examples/` ディレクトリをプロジェクトとして開く。
-5. `examples/index.html`（examplesを直接開いた場合は `index.html`）を開き、警告・Inspectionsの「Security → Content Security Policy」を確認する。
-6. **Tools → CSP Inspector スキャンとレポート** を開き、結果を確認します。まず一件だけ試すなら、[最初のCSP指摘を直す](docs/SCAN_REPORT.md#最初の指摘を修正する)を参照してください。
+署名済みZIPは対応環境で[Rustコア](docs/RUST_CORE.md)を使い、読み込めなければKotlinで検査します。ソースからKotlin版を試す場合は、JDK 21で `./gradlew buildPlugin` を実行し、`build/distributions/` のZIPを選んでください。
 
-v0.1.5-SNAPSHOTはPhpStormとIntelliJ IDEAの2026.3.2でZIPのインストール、一括スキャン、HTML保存を確認済みです。不具合を報告するときは、IDEの製品名とビルド番号、プラグインのバージョン、再現手順を記録してください。ログを添える場合は該当箇所から機密情報を除いてください。
+対応範囲は261〜263系です。PhpStormとIntelliJ IDEAの2026.3.2で動作を確認しています。JavaScript・TypeScriptの検査にはIDEのJavaScript機能が必要です。不具合の報告には、IDE名とビルド番号、プラグインのバージョン、再現手順を添え、ログから機密情報を除いてください。
 
 ## 開発版のBlade対応
 
@@ -23,7 +20,7 @@ IDEのBlade機能を有効にすると、`.blade.php` に書かれた静的なHT
 
 ## IDE標準のプラグイン更新
 
-配布元から案内された `updatePlugins.xml` のHTTPS URLを、**Settings → Plugins → 歯車 → Manage Plugin Repositories** に追加します。そこからCSP Inspectorをインストールすると、IDEが更新元を記録します。ZIPでインストール済みの場合は **Installed → CSP Inspector → Additional Info → Updates from** で同じリポジトリを選択してください。
+配布元から更新用の `updatePlugins.xml` が案内されている場合は、そのHTTPS URLを、**Settings → Plugins → 歯車 → Manage Plugin Repositories** に追加します。そこからCSP Inspectorをインストールすると、IDEが更新元を記録します。ZIPでインストール済みの場合は **Installed → CSP Inspector → Additional Info → Updates from** で同じリポジトリを選択してください。
 
 歯車メニューの **Update Plugins Automatically** を有効にすると、IDEが互換版をダウンロードし、次回の再起動時に適用します。すぐに確認する場合は、macOSのIDEメニューから **Check for Updates** を実行します。更新元に接続できない場合は **Settings → Plugins → 歯車 → Install Plugin from Disk** で、配布元が提供する新しい互換ZIPを選び、再起動してください。既存のプラグインに上書きで更新すると、診断言語と導入候補の強調設定が引き継がれます。
 
@@ -58,7 +55,7 @@ JDK 21をインストールして、リポジトリのルートで以下を実�
 ./gradlew verifyPlugin
 ```
 
-v0.1.5-SNAPSHOTはJDK 21でテスト54件と `buildPlugin` に成功しています。Plugin Verifier 1.411の結果と263系での原因は [開発メモ](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) に記録しています。
+Plugin Verifier 1.411の結果と263系での原因は [開発メモ](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) に記録しています。
 
 ### ローカルインストールの自動化（macOS）
 

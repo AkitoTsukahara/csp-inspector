@@ -6,7 +6,26 @@ CSPを導入する前の棚卸しや、設定済みのポリシーに合わせ�
 
 ## インストールと更新
 
-CSP Inspectorは開発中です。提供された検証用ZIPを使うか、[ソースから配布ZIPをビルド](DEVELOPMENT.md#ローカルプラグインの更新)してください。PhpStormまたはIntelliJ IDEAで **Settings → Plugins → 歯車 → Install Plugin from Disk** を開き、ZIPを選びます。IDEから案内されたら再起動します。
+### 署名済みZIPのインストール（0.1.6）
+
+1. 公開後は[GitHub Releases](https://github.com/AkitoTsukahara/csp-inspector/releases)の同じリリースから `csp-inspector-0.1.6.zip`、`csp-inspector-signing-cert.pem`、`SHA256SUMS` を入手します。ZIPは展開しません。公開前の検証にはプロジェクトから提供された3ファイルを使います。
+2. ZIPと証明書のチェックサムを照合します。自己署名証明書を登録する前に、証明書のSHA-256フィンガープリントも信頼できる場所から入手した本ガイドの値と照合してください。不一致があれば作業を中止します。macOSでは3ファイルの保存先で次のコマンドを実行します。
+
+```sh
+shasum -a 256 -c SHA256SUMS
+openssl x509 -in csp-inspector-signing-cert.pem -noout -fingerprint -sha256
+```
+
+```text
+16:CC:06:60:AB:42:4A:8F:3F:83:6C:26:BD:64:A0:64:24:C4:D2:58:46:02:04:D3:CD:E7:3E:00:EA:A7:9F:FB
+```
+
+3. **Settings → Plugins → 歯車 → Manage Plugin Certificates** で `csp-inspector-signing-cert.pem` を登録します。[JetBrainsの証明書登録手順](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html#using-self-signed-certificates)
+4. 歯車メニューの **Install Plugin from Disk** からZIPを選び、案内があればIDEを再起動します。
+
+[手元でビルドした開発版](../README.ja.md#インストールして試す)は、手順4で自分が作成したZIPを選びます。配布用証明書の登録は不要です。
+
+### 対応環境と更新
 
 対応ビルド範囲は261〜263系です。HTMLはIDEのHTML機能を使います。JavaScriptとTypeScriptはIDEのJavaScriptプラグイン、BladeはJetBrainsのBlade機能が必要です。IntelliJ IDEAでBladeを使うにはUltimateとPHP・Bladeプラグインを有効にしてください。検証したIDEと既知のVerifierの制約は [検証記録](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) を参照してください。
 

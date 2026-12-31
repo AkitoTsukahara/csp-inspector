@@ -25,7 +25,7 @@ PhpStorm 2026.3.2（PS-263.9005.83）で、合成サンプルの同じHTMLを使
 
 ## 公開前の確認
 
-- 作者・連絡先・本体ライセンス・公開範囲を確認する。OSSとして掲載する場合は一般利用者がアクセスできるソースコードへのリンクを用意する。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
-- サイトと不具合報告先のリンクは公開範囲に応じて設定する。 [案内サイト #35](https://github.com/AkitoTsukahara/csp-inspector/issues/35)
-- 配布ZIPのバージョン・ライセンス収録・対象IDEを確認し、公式Plugin Verifierの263系XML依存の状況を再確認する。 [互換性 #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
+- 初回配布先はGitHub Releases。本体は[MIT](../LICENSE)（`Copyright (c) 2026 AkitoTsukahara`）。プラグインIDは `dev.cspinspector`、記述子のvendorは `CSP Inspector contributors`。Marketplace申請時に掲載名とサポート連絡先を確認する。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+- [ソースコード](https://github.com/AkitoTsukahara/csp-inspector)と[不具合報告先](https://github.com/AkitoTsukahara/csp-inspector/issues)をログインせずに開けることを申請前に確認する。案内サイトのリンクはPages公開後に設定する。 [案内サイト #35](https://github.com/AkitoTsukahara/csp-inspector/issues/35)
+- IntelliJ IDEA UltimateのBlade画面検証（[#34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)）の状況と配布ZIPのバージョン・ライセンス収録・対象ビルド（261〜263）を確認し、公式Plugin Verifierの263系XML依存の状況を再確認する。 [互換性 #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
 - スクリーンショット、掲載文、承認済みZIPをそろえ、ユーザーが確認した版を申請する。 [審査基準](https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html) [掲載ガイド](https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html)

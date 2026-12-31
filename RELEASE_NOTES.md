@@ -1,3 +1,7 @@
+# CSP Inspector release notes
+
+[0.1.6 · Release candidate / 配布候補](docs/releases/0.1.6.md)
+
 # CSP Inspector 0.1.5
 
 ## 日本語

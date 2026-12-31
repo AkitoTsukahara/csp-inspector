@@ -1,6 +1,6 @@
 # CSP Inspectorの設計
 
-Ports & Adaptersの依存方向を採用する。ドメインのCSP判定、アプリケーションの検査方針、入出力処理、IDE統合を分ける。移行は7段階で行い、残りの機能実装は移行完了後に進める。[移行の追跡Issue #75](https://github.com/AkitoTsukahara/csp-inspector/issues/75)
+Ports & Adaptersの依存方向を採用する。ドメインのCSP判定、アプリケーションの検査方針、入出力処理、IDE統合を分ける。以下の表はIDE側の構成を示す。[移行の追跡Issue #75](https://github.com/AkitoTsukahara/csp-inspector/issues/75)
 
 | 層 | 責務 | 依存先 |
 | --- | --- | --- |
@@ -11,18 +11,22 @@ Ports & Adaptersの依存方向を採用する。ドメインのCSP判定、ア�
 
 SDKの型は `ide` に、Gsonの型は `adapter` に置く。依存規則の検査は通常のGradleテストに含め、依存方向の例外一覧は設けない。
 
-Rustライブラリ化は既存の境界を使って段階的に進める。移行する判定とホスト側に残す責務は [Rustコアへの段階的な移行](RUST_CORE.md) を参照。
+## IDEとCLIの共通判定
+
+- `crates/csp-core` はIDEやファイルシステムに依存せず、ポリシーと観測値を受け取る。判定、適用ディレクティブ、理由コードとポリシー診断の契約は [Rustコアの設計](RUST_CORE.md) を参照。
+- IDEでは `ide/nativecore/CspNativeCore.kt` が `crates/csp-jni` を介してコアを呼ぶ。`FindingPipeline` は判定を取得できない場合にKotlinの評価器を使う。ポリシー診断にもKotlinの代替経路がある。Rustが返した `UNKNOWN` は有効な判定として扱う。
+- [CLI](NATIVE_CLI.md) は `crates/csp-cli` でファイルを探索し、構文を解析してコアを直接呼ぶ。IDEのPSIとCLIの構文解析器は独立している。両者が扱う入力は `fixtures/cli-parity/` と `scripts/test-native-cli-parity.py` で位置・判定・SARIFを照合する。
 
 ## Gradleと配布
 
-単一Gradleモジュールを採用する。依存方向とパッケージの検査を通常のJUnitに含め、CIで検出する。配布ZIPには従来のプラグインJARと実行時依存を含める。
+単一Gradleモジュールを採用する。依存方向とパッケージの検査を通常のJUnitに含め、CIで検出する。通常の `buildPlugin` はKotlinで動作する。署名済み配布ZIPにはプラグインJAR、実行時依存、5環境分のネイティブライブラリとライセンス文書を含める。
 
 Gradleサブプロジェクトに分けると、コンパイル時に依存方向を制約でき、ドメインのテストをIDE SDKの取得と切り離せる。採用する場合は、IntelliJ Platform向けのJAR構成、任意依存の記述子、Blade fixture、検索可能な設定、両IDEでのロードを検証する。現時点では、この検証と配布変更のコストを避け、パッケージ分割と回帰テストで境界を維持する。IDEに依存しないCLIを配布する段階で再評価する。
 
 ## 検査と表示
 
 1. 言語別の抽出器がPSIから `Observation` を1件ずつ渡す。HTML、JavaScript／TypeScript、BladeはJetBrainsの拡張ポイントで登録する。
-2. ドメインが観測されたリソースとポリシーから `Decision` を返す。
+2. RustコアまたはKotlinの評価器が観測されたリソースとポリシーから `Decision` を返す。
 3. 共通のパイプラインが `Decision` と設定から `Finding` を作り、指摘種別と表示の有無を決める。
 4. エディタ、スキャン画面、レポートが共通のメッセージ目録で表示する。警告の強調とPSI上の範囲はIDE側で扱う。
 
@@ -41,6 +45,8 @@ Gradleサブプロジェクトに分けると、コンパイル時に依存方�
 - `previous` は、差分比較で選んだ前回のレポート。
 
 ## 拡張手順
+
+判定を変えるときは、まず仕様に基づく期待値を `fixtures/core/` に加える。Rustコアと以下のKotlin実装を合わせて変更する。JNIに渡す値や理由コードを追加する場合は `crates/csp-jni/src/lib.rs` と `CspNativeCore.kt` の対応を確認し、`experiments/jvm-bridge/pipeline/JniFindingPipelineTest.kt` で結合を検証する。CLIも対象なら抽出とSARIFの比較ケースを追加する。
 
 | 変更 | 主な作業と回帰確認 |
 | --- | --- |

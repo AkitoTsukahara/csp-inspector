@@ -2,16 +2,15 @@
 
 Find the code you need to review when introducing or maintaining Content Security Policy in PhpStorm and IntelliJ IDEA. See findings while editing, scan a whole project, and compare the results after a change.
 
-[User guide](docs/USER_GUIDE.md) · [日本語](README.ja.md) · [Release notes](RELEASE_NOTES.md)
+[User guide](docs/USER_GUIDE.md) · [日本語](README.ja.md) · [Release notes](docs/releases/0.1.6.md)
 
 ## Try CSP Inspector
 
-1. Get a test ZIP from the project or build one with JDK 21 using `./gradlew buildPlugin`. The generated ZIP is in `build/distributions/`.
-2. Open **Settings → Plugins → gear → Install Plugin from Disk** and select the ZIP. Restart the IDE if prompted.
-3. Open [examples](examples/) as a project, then run **Tools → CSP Inspector Scan and Report**. Select a finding to jump to source, or save an offline HTML report.
-4. Pick one issue to fix using the [first-finding exercise](docs/USER_GUIDE.md#fix-one-finding). Save the original results as JSON so you can compare them after the change.
+1. For the signed 0.1.6 candidate, [verify the files and add the signing certificate](docs/USER_GUIDE.md#install-and-update). Open **Settings → Plugins → gear → Install Plugin from Disk**, choose the ZIP, and restart if prompted.
+2. Open [examples](examples/) as a project. In `index.html`, check the highlights under **Security → Content Security Policy**.
+3. Run **Tools → CSP Inspector Scan and Report**. Jump to a finding, save an offline HTML report or [fix one finding](docs/USER_GUIDE.md#fix-one-finding) and compare the results using JSON.
 
-The plugin is in development. The [user guide](docs/USER_GUIDE.md) covers updates, project configuration, and the available report formats.
+The signed ZIP uses the [Rust core](docs/RUST_CORE.md) on supported platforms and falls back to Kotlin if loading fails. To try the Kotlin implementation from source, run `./gradlew buildPlugin` with JDK 21 and install the ZIP from `build/distributions/`.
 
 ## Supported IDEs and files
 
