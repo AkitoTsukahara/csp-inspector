@@ -4,3 +4,4 @@ resolver = "2"
 
 [workspace.package]
 version = "0.1.6"
+license = "MIT"

@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/native-release-package.yml"
       - ".github/workflows/linux-native-release.yml"
+      - "LICENSE"
+      - "licenses/**"
       - "Cargo.lock"
       - "crates/csp-core/**"
       - "crates/csp-jni/**"
@@ -136,6 +138,7 @@ jobs:
           ./gradlew --no-daemon signReleasePlugin -PcspNativeReleaseDirectory=build/native-release
           archives=(build/distributions/*-signed.zip)
           test "${#archives[@]}" -eq 1
+          unzip -p "${archives[0]}" csp-inspector/licenses/LICENSE | cmp LICENSE -
           while IFS= read -r file; do
             relative="${file#build/native-release/}"
             case "$relative" in

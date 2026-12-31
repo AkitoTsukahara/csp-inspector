@@ -40,7 +40,7 @@ git remote remove origin
 git log --oneline
 ```
 
-ここで削除する origin はローカルのbundleを指すリモート設定です。ファイルや履歴は削除されません。将来GitHubを使う場合は、空の非公開リポジトリを作成してから、そのURLを origin として追加できます。公開前にライセンスと作者表記を確認してください。
+ここで削除する origin はローカルのbundleを指すリモート設定です。ファイルや履歴は削除されません。将来GitHubを使う場合は、空の非公開リポジトリを作成してから、そのURLを origin として追加できます。
 
 ## 開発環境の起動
 
@@ -134,9 +134,13 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 ## 次のステップ
 
 1. 修正版のPlugin Verifierが公開されたら、両製品の263系を再検証する。
-2. ライセンス、配布名、配布範囲を合意し、公開候補のZIPを検証する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+2. GitHub Releasesの公開候補と公開前の確認事項を確認する。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 仕様の詳細と制約は `README.md`、`docs/DEVELOPMENT.md` を参照してください。
+
+## ライセンス
+
+CSP Inspectorは [MIT License](LICENSE) で提供されます。配布ZIPには [同梱する第三者コンポーネントのライセンス通知](licenses/THIRD_PARTY_NOTICES.md) も収録しています。
 
 ## 不具合の報告
 
