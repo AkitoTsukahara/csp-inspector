@@ -2,6 +2,23 @@
 
 表示名は **CSP Inspector**、プラグインIDは `dev.cspinspector`。概要は英語を先に掲載し、日本語の案内を添える。IDEと掲載ページの説明文は [plugin.xml](../src/main/resources/META-INF/plugin.xml) を使用する。
 
+## 申請フォームの入力案
+
+| 項目 | 内容 |
+| --- | --- |
+| Name / Plugin ID | CSP Inspector / `dev.cspinspector` |
+| License / Source code | [MIT](../LICENSE) / [公開リポジトリ](https://github.com/AkitoTsukahara/csp-inspector) |
+| Documentation | [English](https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md) · [日本語](https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md) |
+| Support | [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues) |
+| Vendor | 記述子は `CSP Inspector contributors`。申請アカウントの表示名、サイト、受信可能なメールアドレスは申請者の確認が必要。 |
+| Privacy | コード解析とレポート生成はローカルで実行。プラグインは解析対象を外部送信しない。利用者がレポートを外部に共有するときの注意は[利用ガイド](USER_GUIDE.ja.md#aiエージェントに調査を依頼する)を参照。 |
+
+[登録手順](https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html)に沿って、申請時にライセンス欄、公開リポジトリへのリンク、サポート窓口を再確認する。GitHub Releases用の証明書登録手順はMarketplaceの説明文に含めない。
+
+## ロゴ
+
+[ライトテーマ](../src/main/resources/META-INF/pluginIcon.svg) と [ダークテーマ](../src/main/resources/META-INF/pluginIcon_dark.svg) は40×40のSVG。案内サイトに合わせて、紺とミントの配色でCとチェックマークを組み合わせた。[JetBrainsのロゴ仕様](https://plugins.jetbrains.com/docs/intellij/plugin-icon-file.html) に従い、配布ZIP内の本体JARの `META-INF/` に両ファイルがあること、プラグイン一覧の40pxと詳細の80pxの両方で識別できることを確認する。
+
 ## Getting Started
 
 1. Install CSP Inspector and open an HTML file. Start with the first-scan example for a single finding you can reproduce.
@@ -21,7 +38,7 @@ PhpStorm 2026.3.2（PS-263.9005.83）で、合成サンプルの同じHTMLを使
 | [一括スキャンで対象ファイルの判定と適用ディレクティブを確認](marketplace/scan.jpg) | Scan the scope you choose and save the findings locally. |
 | [修正前のJSONとの比較で `CSP002` が解消](marketplace/comparison.jpg) | Rescan and see which findings were resolved. |
 
-収録時のJPEGを保存している。比較画面にはスキャン時刻、エディタ画面には合成サンプルの一時ディレクトリ名が表示される。掲載時はギャラリーのプレビューで診断IDと判定の読みやすさを確認する。
+JPEGの原寸はエディタ2800×2000、一括スキャン1848×1172、差分1968×1046。推奨の1280×800に縦横比を合わせる際は、診断が読めるように切り出し範囲を確認する。比較画面にはスキャン時刻、エディタ画面には合成サンプルの一時ディレクトリ名が表示される。掲載時はギャラリーのプレビューで診断IDと判定の読みやすさを確認する。
 
 ## 公開前の確認
 

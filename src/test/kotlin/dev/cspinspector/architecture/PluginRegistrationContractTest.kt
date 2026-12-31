@@ -12,6 +12,16 @@ class PluginRegistrationContractTest {
     private val resources = Path.of("src/main/resources")
     private val descriptors = resources.resolve("META-INF")
 
+    @Test fun pluginLogosHaveTheExpectedCanvasForBothThemes() {
+        for (name in listOf("pluginIcon.svg", "pluginIcon_dark.svg")) {
+            val icon = readDescriptor(name)
+            assertEquals("svg", icon.tagName)
+            assertEquals("40", icon.getAttribute("width"))
+            assertEquals("40", icon.getAttribute("height"))
+            assertEquals("0 0 40 40", icon.getAttribute("viewBox"))
+        }
+    }
+
     @Test fun pluginAndEntryPointIdsStayStable() {
         val plugin = readDescriptor("plugin.xml")
         assertEquals("dev.cspinspector", plugin.elements("id").single().textContent)
