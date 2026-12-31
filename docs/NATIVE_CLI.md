@@ -14,6 +14,7 @@ cargo run --locked --offline -p csp-cli -- /path/to/project /path/to/result.sari
 `--scope` を省略するとプロジェクトルート全体を対象にする。対応するファイルまたはディレクトリをプロジェクト相対パスで指定できる。繰り返し指定できる `--exclude` はプロジェクトルート基準。設定ファイル内の `exclude` はその設定ファイルのディレクトリ基準。SARIFの出力先は新しいファイル名を指定する。
 
 - UTF-8の `.html` と `.htm` を検査する。標準イベント属性、インラインscript・style、style属性、静的な `javascript:` URL、基本的な外部リソースを対象とする。実行時の本文が確定せず、ポリシーのハッシュを照合できない場合は判定不能とする。
+- 例えば、設定に `origin` があり、基底URLを変える `base` 要素がない場合、`./site.js` や `../site.css` は `default-src 'self'` で許可、`default-src 'none'` で拒否となる。配信ページのディレクトリが不明で、許可にパスの照合が必要な場合は判定不能とする。[URLの照合範囲](SPEC.md)
 - `.js`、`.mjs`、`.cjs`、`.jsx`、`.ts`、`.tsx` では、`eval`、`Function`、文字列タイマー、静的な `fetch` を調べる。HTML内の静的なスクリプトと、ソースの位置を保てるイベント属性でも同じルールを適用する。CLIはファイル内のスコープを解析する。プロジェクト全体のTypeScript型解決、Blade、文字参照でJavaScriptの位置が変わるイベント属性は追跡対象とする。
 - 設定の `policy`、`origin`、`reportUnknown`、`exclude`、`acceptedFindings` と、ルートの `includeDefaultExcluded` を読める。受容済みは、最寄り設定からの相対パス・ルールID・行・UTF-16列・正規化したソースのSHA-256がすべて一致したときに適用する。SARIFに受容状態を記録し、ソースのハッシュと受容理由は出力しない。
 - globはリテラル、`*`、`**`、`?` をサポートする。無効な受容設定、未対応のglobやorigin、解析できない単独のJavaScript／TypeScriptは検査失敗としてSARIFと終了コードに記録する。

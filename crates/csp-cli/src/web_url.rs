@@ -92,17 +92,11 @@ pub(crate) fn resolve_relative<'path>(
     resolved_path: &'path str,
 ) -> Option<UrlParts<'path>> {
     let origin = origin?;
-    if raw.scheme.is_some()
-        || raw.path.split('/').any(|part| {
-            matches!(
-                part.to_ascii_lowercase().as_str(),
-                "." | ".." | "%2e" | "%2e%2e" | ".%2e" | "%2e."
-            )
-        })
-        || resolved_path.contains("//")
-    {
+    if raw.scheme.is_some() {
         return None;
     }
+    // Dot segments and repeated slashes can make the path uncertain without
+    // changing the origin. The core checks the raw path for path-bound sources.
     Some(UrlParts {
         scheme: origin.scheme,
         host: raw.host.or(origin.host),

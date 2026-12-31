@@ -84,6 +84,10 @@ def compare(project, ide, archive, cli, workspace):
         raise AssertionError("SARIF findings differ")
     # Require the expected decisions even if both implementations omit the same finding.
     expected = {
+        ("relative/index.html", 1, "CSP009", "blocked"),
+        ("relative/index.html", 3, "CSP011", "unknown"),
+        ("relative/index.html", 4, "CSP011", "unknown"),
+        ("relative/index.html", 5, "CSP009", "blocked"),
         ("review/resources.html", 1, "CSP011", "unknown"),
         ("review/resources.html", 3, "CSP011", "blocked"),
         ("review/resources.html", 4, "CSP009", "blocked"),
