@@ -1,0 +1,20 @@
+<p>Find CSP issues while writing your code. CSP Inspector flags code your Content Security Policy (CSP) may block and shows which directive applies.</p>
+<p>For example, if your policy blocks inline event handlers, the editor marks the <code>onclick</code> attribute. Move the handler to an allowed script, rescan, and compare the results with your saved JSON report.</p>
+<ul>
+  <li>Before you set a policy, find code that may need to change for a stricter CSP.</li>
+  <li>Scan a project, folder, or file using the nearest <code>csp-inspector.json</code>. Jump from a finding to its source.</li>
+  <li>Save HTML, JSON, or SARIF reports locally. Compare scans to see new, resolved, and continuing findings.</li>
+</ul>
+<p>Checks cover HTML, JavaScript, TypeScript, and static parts of Blade templates when the corresponding language support is enabled. Analysis runs locally. Check runtime behavior in a browser.</p>
+<p><a href="https://akitotsukahara.github.io/csp-inspector/first-scan/">Fix your first finding</a> · <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md">User guide</a> · <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">Report an issue</a></p>
+
+<h3>日本語</h3>
+<p>CSP Inspectorは、Content Security Policy（CSP）でブロックされる可能性があるコードと、判定に使ったディレクティブをエディタに表示します。</p>
+<p>たとえば、ボタンに直接書いたクリック処理が許可されていないと、<code>onclick</code> 属性に警告が出ます。処理を許可済みの外部スクリプトに移したら、再スキャンして修正前のJSONと比較し、指摘が解消したか確認できます。</p>
+<ul>
+  <li>CSPを設定する前でも、厳しいポリシーの導入に向けて見直したい箇所を探せます。</li>
+  <li>プロジェクト、フォルダー、ファイルを指定して一括スキャンできます。ファイルごとに最寄りの <code>csp-inspector.json</code> を使い、結果から該当箇所に移動できます。</li>
+  <li>HTML、JSON、SARIFでレポートを保存できます。修正前後の結果を比べると、新規・解消・継続の指摘が分かります。</li>
+</ul>
+<p>対象はHTML、JavaScript、TypeScript、Bladeの静的に判定できる部分です。各言語に対応するIDE機能を有効にしてください。解析は手元で完結します。実行時の挙動はブラウザーで確認してください。</p>
+<p><a href="https://akitotsukahara.github.io/csp-inspector/ja/first-scan/">最初の指摘を直す</a> · <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md">利用ガイド</a> · <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">不具合を報告する</a></p>
