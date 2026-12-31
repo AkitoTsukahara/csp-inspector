@@ -129,7 +129,7 @@ footer { border-top: 1px solid var(--line); }
 }
 
 .prompt-download { color: #d7e5ff; font-size: .84rem; }
-.guide-link { align-self: start; grid-column: 2; }
+.update-guide, .guide-link { align-self: start; grid-column: 2; }
 .guide-link a { font-weight: 700; }
 .guide { max-width: 54rem; padding-block: clamp(2rem, 5vw, 4.5rem); }
 .guide header p { color: var(--muted); font-size: 1.1rem; margin-top: .7rem; }
@@ -143,5 +143,5 @@ footer { border-top: 1px solid var(--line); }
 .guide > .guide-link { margin-top: 2rem; }
 
 @media (max-width: 620px) {
-  .guide-link { grid-column: 1; }
+  .update-guide, .guide-link { grid-column: 1; }
 }

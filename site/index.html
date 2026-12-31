@@ -31,7 +31,7 @@
           <p class="platform">Plugin for JetBrains IDEs</p>
           <h1>Make CSP adoption<br><em>easier.</em></h1>
           <p class="intro">Find what needs attention as you roll out or tighten your Content Security Policy in a JetBrains IDE. Ask your coding agent to review the findings, then rescan after applying the changes you choose.</p>
-          <div class="actions"><a class="button primary" href="#features">See how it works</a><a class="button secondary" href="#agent">Hand off to an agent <span aria-hidden="true">↓</span></a></div>
+          <div class="actions"><a class="button primary" href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">Download v0.1.6</a><a class="button secondary" href="#install">Install and update <span aria-hidden="true">↓</span></a></div>
           <ul class="formats" aria-label="Features"><li>HTML</li><li>JavaScript</li><li>TypeScript</li><li>Blade</li></ul>
         </div>
         <figure class="demo">
@@ -95,13 +95,15 @@ Review the specified project in read-only mode and propose changes to improve CS
       </div>
     </section>
     <section id="install" class="section wrap split">
-      <h2>Installation</h2>
+      <h2>Install and update</h2>
       <ol class="install-list">
-          <li>Follow the <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#install-and-update">installation guide</a> to verify the signed ZIP and add its certificate under Settings → Plugins → gear → Manage Plugin Certificates.</li>
+          <li>Download the v0.1.6 <a href="https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/csp-inspector-0.1.6.zip">signed ZIP</a>, <a href="https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/csp-inspector-signing-cert.pem">public certificate</a>, and <a href="https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/SHA256SUMS">SHA256SUMS</a> to the same folder. Leave the ZIP intact.</li>
+          <li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.md#install-and-update">Verify the checksums and certificate fingerprint</a>, then add the certificate under Settings → Plugins → gear → Manage Plugin Certificates.</li>
           <li>Choose Install Plugin from Disk, select the ZIP and restart if prompted.</li>
           <li>Open a supported file. To scan against a specific policy, place <code>csp-inspector.json</code> at the project root or in the relevant directory.</li>
           <li>Open Tools → CSP Inspector Scan and Report to select a scope and scan.</li>
       </ol>
+      <p class="update-guide"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.md#compatibility-and-updates">Register the update repository</a> once in your IDE. If you tested a build numbered 0.1.6, reinstall the release ZIP using Install Plugin from Disk.</p>
       <p class="guide-link"><a href="./first-scan/">Fix your first CSP finding <span aria-hidden="true">→</span></a></p>
     </section>
     <section id="faq" class="section faq">
@@ -113,7 +115,8 @@ Review the specified project in read-only mode and propose changes to improve CS
           <details><summary>Can I use it before adopting CSP?</summary><p>Yes. Without a configured policy, the plugin identifies code such as inline scripts and event handlers that may need changes for a strict CSP.</p></details>
           <details><summary>How should I handle unknowns?</summary><p>Unknowns need runtime information or another check outside the supported static analysis. Set <code>reportUnknown</code> in <code>csp-inspector.json</code> to see them. Test the deployed policy in a browser to review actual behavior.</p></details>
           <details><summary>What does a report contain?</summary><p>Reports include relative paths, line numbers, rule IDs, verdicts, and the applied directive. They omit raw source, policy values, nonce values, and the resource URLs being checked.</p></details>
-          <details><summary>How do I update the plugin?</summary><p>Follow the <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#install-and-update">update guide</a> to add the GitHub Releases repository once and select it under Updates from. The IDE can then check for compatible versions.</p></details>
+          <details><summary>Can I work offline?</summary><p>Yes. Code analysis and report generation run locally. Downloading the plugin and checking for updates require an internet connection.</p></details>
+          <details><summary>How do I update the plugin?</summary><p><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.md#compatibility-and-updates">Add the update repository</a> and select it under Installed → CSP Inspector → Additional Info → Updates from. Enable Update Plugins Automatically in the gear menu to apply future compatible updates on restart.</p></details>
         </div>
       </div>
     </section>

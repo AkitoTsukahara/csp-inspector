@@ -80,7 +80,7 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 英語は `site/index.html`、日本語は `site/ja/index.html` を編集する。両ページが同じCSSを使う。ローカルで見るにはリポジトリルートから `python3 -m http.server --bind 127.0.0.1 --directory site 8000` を実行し、`http://127.0.0.1:8000/` を開く。
 
-公開範囲の合意後に、リポジトリの **Settings → Pages → Build and deployment** で **GitHub Actions** を選ぶ。既定ブランチから **Publish CSP Inspector site** を手動実行すると、`site/` だけが配布される。実行結果のURLで日英両ページと切り替えを確認する。 [GitHub Pagesの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+[英語版](https://akitotsukahara.github.io/csp-inspector/)と[日本語版](https://akitotsukahara.github.io/csp-inspector/ja/)はGitHub Actions経由で公開する。リリース時には両ページのバージョン、配布ファイル、インストール・更新ガイドのリンクを確認する。既定ブランチから **Publish CSP Inspector site** を手動実行すると、`site/` だけが配布される。実行結果のURLで日英両ページと切り替えを確認する。 [GitHub Pagesの公開元設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## プラグイン版と対応IDE
 
