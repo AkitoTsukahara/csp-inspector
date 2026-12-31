@@ -627,3 +627,59 @@ fn cli_reports_invalid_script_separately_from_unknown_and_ignores_duplicate_acce
         "INVALID_ACCEPTANCE"
     );
 }
+
+fn check_html_results(policy: &str, html: &str, exit: u8) -> Vec<(String, String, u64)> {
+    use csp_cli::{scan, Options};
+    use serde_json::{json, Value};
+
+    let project = Project::new();
+    fs::write(
+        project.0.join("csp-inspector.json"),
+        json!({"policy":policy,"reportUnknown":true}).to_string(),
+    )
+    .unwrap();
+    fs::write(project.0.join("page.html"), html).unwrap();
+    let output = project.0.join("results.sarif");
+    let summary = scan(Options {
+        root: &project.0,
+        selection: Path::new("page.html"),
+        output: &output,
+        exclude: Vec::new(),
+        fail_on_blocked: true,
+    })
+    .unwrap();
+    assert_eq!(summary.exit_code(true), exit);
+    let report: Value = serde_json::from_slice(&fs::read(output).unwrap()).unwrap();
+    report["runs"][0]["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let region = &finding["locations"][0]["physicalLocation"]["region"];
+            (
+                finding["ruleId"].as_str().unwrap().to_owned(),
+                finding["properties"]["verdict"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned(),
+                region["startLine"].as_u64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn template_literals_do_not_hide_other_javascript_calls() {
+    let findings = check_html_results(
+        "script-src 'unsafe-inline' https:",
+        r#"<script>
+const greeting = `Hello ${name}`;
+eval('1');
+</script>
+<script type="application/json">{"text":"eval('1')"}</script>
+<script src="https://example.test/script.js">eval('1')</script>
+<script>const example = `eval('1')`;</script>"#,
+        1,
+    );
+    assert_eq!(findings, [("CSP004".into(), "blocked".into(), 3)]);
+}

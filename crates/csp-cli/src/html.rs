@@ -119,8 +119,8 @@ pub(crate) fn inspect_html(
                                 dynamic: leading_dynamic,
                             },
                         );
-                        if name == "script" && !generated && !tag.self_closing && !is_dynamic(body)
-                        {
+                        // Let the JS parser distinguish template literals from invalid script bodies.
+                        if name == "script" && !generated && !tag.self_closing {
                             let module = tag_type.eq_ignore_ascii_case("module");
                             scan.script(body, tag.span.end, module, false);
                         }
