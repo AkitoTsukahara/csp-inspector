@@ -10,7 +10,8 @@
             <li>Save HTML, JSON, or SARIF locally and compare with an earlier JSON report.</li>
         </ul>
         <p>Checks cover HTML, JavaScript, TypeScript, and Blade when the corresponding IDE language support is enabled. Code analysis and report generation run locally. Use browser testing to check the deployed policy.</p>
-        <p>日本語でも利用できます。CSPの導入・見直しで対応が必要な箇所を見つけ、修正後の結果を差分で確認できます。</p>
+        <p><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md">User guide</a> · <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">Report an issue</a></p>
+        <p>日本語でも利用できます。CSPの導入・見直しで対応が必要な箇所を見つけ、修正前後の結果を比較できます。<a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md">日本語の利用ガイド</a></p>
     ]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
