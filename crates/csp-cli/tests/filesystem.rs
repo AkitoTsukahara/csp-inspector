@@ -337,7 +337,7 @@ fn html_cli_scans_and_saves_a_private_relative_sarif() {
         .unwrap();
     assert_eq!(
         event["locations"][0]["physicalLocation"]["region"],
-        serde_json::json!({"startLine":2,"startColumn":11})
+        serde_json::json!({"startLine":2,"startColumn":11,"endLine":2,"endColumn":12})
     );
     assert_eq!(event["properties"]["directive"], "script-src-attr");
     assert_eq!(event["properties"]["reason"], "INLINE_BLOCKED");
@@ -472,7 +472,10 @@ fn html_cli_uses_ide_columns_when_a_utf8_bom_is_present() {
     assert_eq!(summary.blocked, 1);
     let report: serde_json::Value = serde_json::from_slice(&fs::read(output).unwrap()).unwrap();
     let region = &report["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"];
-    assert_eq!(*region, serde_json::json!({"startLine":1,"startColumn":11}));
+    assert_eq!(
+        *region,
+        serde_json::json!({"startLine":1,"startColumn":11,"endLine":1,"endColumn":12})
+    );
 }
 
 #[test]
@@ -582,7 +585,7 @@ fn accepted_js_finding_requires_matching_location_and_source() {
         assert_eq!(
             finding["locations"][0]["physicalLocation"]["region"],
             json!({
-                "startLine":1,"startColumn":21
+                "startLine":1,"startColumn":21,"endLine":1,"endColumn":22
             })
         );
         if accepted {

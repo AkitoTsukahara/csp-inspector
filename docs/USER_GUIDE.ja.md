@@ -8,7 +8,7 @@ CSPを導入する前の棚卸しや、設定済みのポリシーに合わせ�
 
 ### 署名済みZIPのインストール（0.1.6）
 
-1. 公開後は[GitHub Releases](https://github.com/AkitoTsukahara/csp-inspector/releases)の同じリリースから `csp-inspector-0.1.6.zip`、`csp-inspector-signing-cert.pem`、`SHA256SUMS` を入手します。ZIPは展開しません。公開前の検証にはプロジェクトから提供された3ファイルを使います。
+1. [GitHub Releasesのv0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) から `csp-inspector-0.1.6.zip`、`csp-inspector-signing-cert.pem`、`SHA256SUMS` を入手します。ZIPは展開しません。
 2. ZIPと証明書のチェックサムを照合します。自己署名証明書を登録する前に、証明書のSHA-256フィンガープリントも信頼できる場所から入手した本ガイドの値と照合してください。不一致があれば作業を中止します。macOSでは3ファイルの保存先で次のコマンドを実行します。
 
 ```sh
@@ -29,7 +29,13 @@ openssl x509 -in csp-inspector-signing-cert.pem -noout -fingerprint -sha256
 
 対応ビルド範囲は261〜263系です。HTMLはIDEのHTML機能を使います。JavaScriptとTypeScriptはIDEのJavaScriptプラグイン、BladeはJetBrainsのBlade機能が必要です。IntelliJ IDEAでBladeを使うにはUltimateとPHP・Bladeプラグインを有効にしてください。検証したIDEと既知のVerifierの制約は [検証記録](DEVELOPMENT.md#plugin-verifier-1411での互換性検証) を参照してください。
 
-配布元からHTTPSの更新一覧を案内された場合は、**Settings → Plugins → 歯車 → Manage Plugin Repositories** で登録します。ZIPからインストール済みの場合は **Installed → CSP Inspector → Additional Info → Updates from** で同じ配布元を選びます。IDEが互換版を確認し、再起動時に更新を適用できます。同じ配布元の新しい互換ZIPを使って更新することもできます。 [JetBrainsのプラグイン更新手順](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins)
+**Settings → Plugins → 歯車 → Manage Plugin Repositories** で **+** を押し、次のURLを一度登録してください。
+
+`https://github.com/AkitoTsukahara/csp-inspector/releases/latest/download/updatePlugins.xml`
+
+ZIPからインストールすると、IDEに更新元が未設定と表示されることがあります。**Installed → CSP Inspector → Additional Info → Updates from** で登録した更新元を選びます。歯車メニューの **Update Plugins Automatically** を有効にすると、次回からIDEが互換版を取得し、再起動時に適用します。 [JetBrainsのプラグイン更新手順](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins)
+
+同じバージョン番号の0.1.6検証版をお使いの場合は、正式版のZIPを **Install Plugin from Disk** で入れ直してください。
 
 ## 最初のスキャン
 

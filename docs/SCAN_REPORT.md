@@ -95,7 +95,7 @@ JSONの `schemaVersion` は1。ファイルごとの `status` で設定済み（
 jq -r '.files[] as $file | $file.findings[] | [$file.path, .line, .column, .ruleId, .verdict] | @tsv' csp-inspector-report.json
 ```
 
-SARIFの `results` では拒否を `fail`（警告）、導入候補を `review`、判定不能を `open` として出力する。ファイルごとの検査状況と非表示の判定不能件数は `artifacts[].properties` に記録し、設定不正または検査失敗がある場合は `invocations[].executionSuccessful` を `false` にする。結果パスはURIエンコードした相対参照で、ビューアーやCIが必要とする場合は `SRCROOT` を読み込み先のプロジェクトルートとして指定する。 [OASIS SARIF 2.1.0仕様](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) [公式JSONスキーマ](https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json)
+SARIFの `results` では拒否を `fail`（警告）、導入候補を `review`、判定不能を `open` として出力する。ファイルごとの検査状況と非表示の判定不能件数は `artifacts[].properties` に記録し、設定不正または検査失敗がある場合は `invocations[].executionSuccessful` を `false` にする。IDEとCLIはQodanaでの表示に必要な範囲として、指摘の先頭1文字を示す `startLine`・`startColumn` と `endLine`・`endColumn` を出力する。列は1始まりのUTF-16単位で、終了列はその文字の直後。結果パスはURIエンコードした相対参照で、ビューアーやCIが必要とする場合は `SRCROOT` を読み込み先のプロジェクトルートとして指定する。 [OASIS SARIF 2.1.0仕様](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) [公式JSONスキーマ](https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json)
 
 既定名は `csp-inspector-report-20261230-023549Z.html` の形式です。同じフォルダに同名のファイルがあると `-2`、`-3` のように拡張子の前に連番を付けます。同じスキャン結果から続けて保存すると、前回選んだフォルダを初期表示します。既存のファイル名を指定した場合は保存を中止し、別名を求めます。どの形式もローカルで保存でき、レポートには相対ファイル名・相対設定パスと診断メッセージが含まれる。CIや別ツールではその範囲のデータを読み込む。外部サービスへの転送は利用者の環境で別途管理する。
 

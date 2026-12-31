@@ -73,7 +73,10 @@ internal object SarifReportWriter : ReportWriter {
             "message" to message(finding.message),
             "locations" to listOf(mapOf("physicalLocation" to mapOf(
                 "artifactLocation" to artifact,
-                "region" to mapOf("startLine" to finding.line, "startColumn" to finding.column)
+                "region" to mapOf(
+                    "startLine" to finding.line, "startColumn" to finding.column,
+                    "endLine" to finding.line, "endColumn" to finding.column + finding.anchorWidth
+                )
             ))),
             "suppressions" to if (finding.accepted) listOf(mapOf("kind" to "external", "status" to "accepted")) else null,
             "properties" to mapOf("verdict" to verdict(finding), "directive" to finding.directive)

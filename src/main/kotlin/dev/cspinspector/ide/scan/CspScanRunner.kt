@@ -129,9 +129,9 @@ internal class CspScanRunner(private val project: Project, private val root: Vir
                                 finding.decision.unknownReason?.let { hiddenUnknownReasons.merge(it, 1, Int::plus) }
                                 return@visitor
                             }
-                            val (line, column) = finding.location.positionIn(document)
+                            val (line, column, anchorWidth) = finding.location.positionIn(document)
                             findings.add(ScanFinding(finding.rule.id, line, column, finding.kind,
-                                finding.decision.directive, renderSourceDiagnostic(finding, language), finding.accepted))
+                                finding.decision.directive, renderSourceDiagnostic(finding, language), finding.accepted, anchorWidth))
                         }
                         psi.visitSubtree(visitor)
                         val status = if (check.config.adoption) ScanFileStatus.ADOPTION else ScanFileStatus.POLICY

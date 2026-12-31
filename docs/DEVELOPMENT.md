@@ -92,17 +92,17 @@ SDKと依存関係を取得済みの作業ディレクトリでは、`./gradlew 
 
 ## 配布版の更新リポジトリ
 
-限定配布にはIDE標準のカスタムプラグインリポジトリ方式を使う。更新元は、対象利用者のIDEが `updatePlugins.xml` とZIPの両方を取得できるHTTPS配信先とする。Private GitHub Releaseの配布URLを使う場合も、ブラウザーのログインとは別に、IDEが必要なアクセス権を持つことを確認する。配信先とアクセス方法は配布承認時に決める。 [公開準備 Issue #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+GitHub Releasesの各正式版に署名済みZIPと `updatePlugins.xml` を添付する。IDEには最新の正式版を指す固定URL `https://github.com/AkitoTsukahara/csp-inspector/releases/latest/download/updatePlugins.xml` を登録する。
 
 1. JDK 21でテストとビルドを実行し、承認済みの配布ZIPを用意する。
 2. Python 3.9以上でZIPから一覧を生成する。第2引数はZIPを置くHTTPSディレクトリのURL。プラグインID、バージョン、対応ビルドはZIP内の `plugin.xml` から取得する。
 
    ```sh
-   python3 scripts/generate-plugin-repository.py build/distributions/csp-inspector-0.1.6-SNAPSHOT.zip \
-     https://updates.example.com/csp-inspector/ > updatePlugins.xml
+   python3 scripts/generate-plugin-repository.py csp-inspector-0.1.6.zip \
+     https://github.com/AkitoTsukahara/csp-inspector/releases/download/v0.1.6/ > updatePlugins.xml
    ```
 
-3. 照合済みのZIPを先に配信先へ配置し、対象利用者と同じ権限で取得できることを確認してから、`updatePlugins.xml` を同じディレクトリに反映する。クライアントには一覧XMLのURLを案内する。複数の配布範囲を運用する場合は、範囲ごとに一覧URLを用意する。
+3. XMLのZIP名がリリース添付名と一致することを確認し、両方を下書きに添付する。公開後に固定URLから認証なしでXMLとその参照先のZIPを取得し、署名済みZIPと照合する。
 
 更新の取得・適用はIDEが担う。公開時はリリース版のバージョンに対応するZIPを用いる。 [JetBrainsのカスタムリポジトリ仕様](https://plugins.jetbrains.com/docs/intellij/custom-plugin-repository.html)
 

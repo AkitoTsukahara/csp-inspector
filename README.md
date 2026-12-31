@@ -6,7 +6,7 @@ Find the code you need to review when introducing or maintaining Content Securit
 
 ## Try CSP Inspector
 
-1. For the signed 0.1.6 candidate, [verify the files and add the signing certificate](docs/USER_GUIDE.md#install-and-update). Open **Settings → Plugins → gear → Install Plugin from Disk**, choose the ZIP, and restart if prompted.
+1. Download [CSP Inspector 0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) and [verify the files and add the signing certificate](docs/USER_GUIDE.md#install-and-update). Open **Settings → Plugins → gear → Install Plugin from Disk**, choose the ZIP, and restart if prompted.
 2. Open [examples](examples/) as a project. In `index.html`, check the highlights under **Security → Content Security Policy**.
 3. Run **Tools → CSP Inspector Scan and Report**. Jump to a finding, save an offline HTML report or [fix one finding](docs/USER_GUIDE.md#fix-one-finding) and compare the results using JSON.
 
@@ -80,7 +80,11 @@ IntelliJ IDEA can be selected with `--ide idea`; use `--app PATH` or `--plugins-
 
 ## Install and update in the IDE
 
-For a managed distribution, add the HTTPS URL of the supplied `updatePlugins.xml` in **Settings → Plugins → gear → Manage Plugin Repositories**. Install CSP Inspector from that repository to register its update source. If you already installed it from ZIP, open **Installed → CSP Inspector → Additional Info** and select the same repository under **Updates from**.
+In **Settings → Plugins → gear → Manage Plugin Repositories**, click **+** and add this URL once.
+
+`https://github.com/AkitoTsukahara/csp-inspector/releases/latest/download/updatePlugins.xml`
+
+After a ZIP install the IDE may report an unknown update source. Select the registered repository under **Installed → CSP Inspector → Additional Info → Updates from**.
 
 Enable **Update Plugins Automatically** in the Plugins gear menu to have the IDE download compatible updates and apply them on the next restart. Use **Check for Updates** from the IDE menu on macOS to check immediately. If the repository is unavailable, use **Settings → Plugins → gear → Install Plugin from Disk** with the newer compatible ZIP from your distributor, then restart. Installing an update over the existing plugin preserves its preferences.
 
