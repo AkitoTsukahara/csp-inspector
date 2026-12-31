@@ -74,6 +74,8 @@ macOS上のPhpStormへの検証版インストールは、対象IDEとは別の�
 
 配布ZIPの `csp-inspector/licenses/` には、リポジトリの [MIT License](../LICENSE) と、同梱ライブラリの一覧・ライセンス文書が入る。依存ライブラリを更新した場合は、`buildPlugin` で生成したZIPの `lib/` と [第三者ライブラリの一覧](../licenses/THIRD_PARTY_NOTICES.md) を照合し、配布元のライセンスと表示要件を確認する。
 
+`python3 scripts/verify-bundled-notices.py <配布ZIP>` は、ZIP内の一覧から `group:artifact` とバージョンを読み取り、本体と検索用JARを除いた `lib/` のファイル名と照合する。通常版と署名版のCIで実行する。ライセンス本文や表示要件の確認は別途必要。
+
 ## GitHub Pagesの案内サイト
 
 英語は `site/index.html`、日本語は `site/ja/index.html` を編集する。両ページが同じCSSを使う。ローカルで見るにはリポジトリルートから `python3 -m http.server --bind 127.0.0.1 --directory site 8000` を実行し、`http://127.0.0.1:8000/` を開く。

@@ -15,6 +15,7 @@ on:
       - "src/main/java/dev/cspinspector/adapter/nativecore/**"
       - "src/main/kotlin/dev/cspinspector/ide/nativecore/**"
       - "scripts/collect-rust-runtime-notices.py"
+      - "scripts/verify-bundled-notices.py"
       - "scripts/test-native-plugin.sh"
       - "scripts/stage-native-release.sh"
   workflow_dispatch:
@@ -139,6 +140,7 @@ jobs:
           archives=(build/distributions/*-signed.zip)
           test "${#archives[@]}" -eq 1
           unzip -p "${archives[0]}" csp-inspector/licenses/LICENSE | cmp LICENSE -
+          python3 scripts/verify-bundled-notices.py "${archives[0]}"
           while IFS= read -r file; do
             relative="${file#build/native-release/}"
             case "$relative" in
