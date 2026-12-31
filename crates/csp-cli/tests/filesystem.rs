@@ -505,10 +505,24 @@ fn html_cli_detects_javascript_navigation_with_character_references() {
         .map(|result| &result["locations"][0]["physicalLocation"]["region"])
         .filter_map(|region| {
             let line = region["startLine"].as_u64()?;
-            (line >= 31).then(|| (line, region["startColumn"].as_u64().unwrap()))
+            Some((line, region["startColumn"].as_u64()?))
         })
         .collect();
-    assert_eq!(locations, [(31, 4), (32, 4), (36, 4), (37, 4)]);
+    assert_eq!(
+        locations,
+        [
+            (13, 4),
+            (14, 25),
+            (15, 9),
+            (17, 7),
+            (18, 11),
+            (21, 23),
+            (31, 4),
+            (32, 4),
+            (36, 4),
+            (37, 4)
+        ]
+    );
 }
 
 #[test]
@@ -733,5 +747,25 @@ fn stylesheet_nonce_matches_before_url_checks() {
             ("CSP010".into(), "blocked".into(), 3),
             ("CSP010".into(), "blocked".into(), 4)
         ]
+    );
+}
+
+#[test]
+fn navigation_requires_a_submitting_control_or_frameset_parent() {
+    let results = check_html_results(
+        "script-src 'none'",
+        r#"<frameset><frame src="javascript:void(0)"></frameset>
+<frame src="javascript:void(0)">
+<form method="dialog">
+<button formmethod="get" formaction="javascript:void(0)">Send</button>
+<input type="submit" formaction="javascript:void(0)">
+</form>
+<input form="order" type="submit" formaction="javascript:void(0)">
+<button type="reset" form="order" formaction="javascript:void(0)">Reset</button>"#,
+        1,
+    );
+    assert_eq!(
+        results,
+        [1, 4, 7].map(|line| ("CSP003".into(), "blocked".into(), line))
     );
 }
