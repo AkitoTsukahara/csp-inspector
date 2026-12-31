@@ -83,7 +83,7 @@ internal class CspHtmlAnalysis : CspSourceAnalyzer {
                     val url = attr.value.orEmpty()
                     if (url.isBlank() && !dynamic) return
                     val externalNonce = literalNonce?.takeUnless {
-                        kind == ResourceKind.SCRIPT_ELEMENT &&
+                        (kind == ResourceKind.SCRIPT_ELEMENT || kind == ResourceKind.STYLE_ELEMENT) &&
                             ('&' in it || tag.attributes.count { attribute -> attribute.name.equals("nonce", true) } > 1)
                     }
                     report(attr, ExternalResource(

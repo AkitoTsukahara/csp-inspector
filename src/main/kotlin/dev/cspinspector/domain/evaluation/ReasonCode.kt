@@ -14,5 +14,6 @@ enum class EvaluationReason : ReasonCode {
     SCRIPT_NONCE,
     PARSER_INSERTED_SCRIPT_BLOCKED,
     URL_ALLOWED,
-    URL_BLOCKED
+    URL_BLOCKED,
+    STYLE_NONCE
 }

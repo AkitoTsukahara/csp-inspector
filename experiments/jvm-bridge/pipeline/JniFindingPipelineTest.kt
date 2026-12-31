@@ -159,7 +159,7 @@ class JniFindingPipelineTest {
             UnknownReason.MISSING_ORIGIN, UnknownReason.DOCUMENT_BASE, UnknownReason.DYNAMIC_URL,
             UnknownReason.INTEGRITY, UnknownReason.BROWSER_URL, UnknownReason.FETCH_URL,
             UnknownReason.JAVASCRIPT_URL, UnknownReason.OBJECT_URL, UnknownReason.SOURCE_EXPRESSION,
-            EvaluationReason.URL_BLOCKED, EvaluationReason.URL_ALLOWED
+            EvaluationReason.URL_BLOCKED, EvaluationReason.URL_ALLOWED, EvaluationReason.STYLE_NONCE
         )
         return Decision(verdicts[(packed ushr 8) and 0xff], directives[packed ushr 16], reasons[packed and 0xff])
     }

@@ -74,12 +74,20 @@ pub fn evaluate_external(
         })
         .peekable();
     let has_nonces = nonces.peek().is_some();
-    if script && nonces.any(|nonce| Some(nonce) == observation.nonce) {
-        return decision(Verdict::Allowed, Reason::ScriptNonce);
+    let style = observation.kind == ExternalKind::Style;
+    if (script || style) && nonces.any(|nonce| Some(nonce) == observation.nonce) {
+        let reason = if script {
+            Reason::ScriptNonce
+        } else {
+            Reason::StyleNonce
+        };
+        return decision(Verdict::Allowed, reason);
     }
-    if observation.has_nonce
+    if (script || style)
+        && observation.has_nonce
         && has_nonces
-        && (observation.nonce.is_none() || !strict_dynamic || !observation.parser_inserted_classic)
+        && (observation.nonce.is_none()
+            || (script && (!strict_dynamic || !observation.parser_inserted_classic)))
     {
         return unknown(Reason::Nonce);
     }

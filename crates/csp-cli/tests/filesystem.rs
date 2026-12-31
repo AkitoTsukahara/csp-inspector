@@ -715,3 +715,23 @@ fn strict_dynamic_uses_the_scripts_own_context() {
         );
     }
 }
+
+#[test]
+fn stylesheet_nonce_matches_before_url_checks() {
+    let findings = check_html_results(
+        "style-src 'nonce-abc'",
+        r#"<link rel="stylesheet" nonce="abc" href="https://example.test/a.css">
+<link rel="stylesheet" nonce="{{ token }}" href="https://example.test/b.css">
+<link rel="stylesheet" nonce="Abc" href="https://example.test/c.css">
+<link rel="stylesheet" href="https://example.test/d.css">"#,
+        1,
+    );
+    assert_eq!(
+        findings,
+        [
+            ("CSP010".into(), "unknown".into(), 2),
+            ("CSP010".into(), "blocked".into(), 3),
+            ("CSP010".into(), "blocked".into(), 4)
+        ]
+    );
+}

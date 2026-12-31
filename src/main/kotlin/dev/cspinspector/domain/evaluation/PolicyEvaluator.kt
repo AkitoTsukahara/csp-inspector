@@ -64,10 +64,11 @@ class PolicyEvaluator(private val policy: Policy, private val origin: URI? = nul
         val scriptElement = resource.kind == ResourceKind.SCRIPT_ELEMENT
         val strictDynamic = scriptElement && directive.has(SourceKeyword.STRICT_DYNAMIC)
         val nonces = directive.nonces
-        if (scriptElement && resource.nonce in nonces)
-            return result(directive, Verdict.ALLOWED, SCRIPT_NONCE)
-        if (resource.hasNonce && nonces.isNotEmpty() &&
-            (resource.nonce == null || !strictDynamic || !resource.parserInsertedClassic))
+        val styleElement = resource.kind == ResourceKind.STYLE_ELEMENT
+        if ((scriptElement || styleElement) && resource.nonce in nonces)
+            return result(directive, Verdict.ALLOWED, if (scriptElement) SCRIPT_NONCE else STYLE_NONCE)
+        if ((scriptElement || styleElement) && resource.hasNonce && nonces.isNotEmpty() &&
+            (resource.nonce == null || scriptElement && (!strictDynamic || !resource.parserInsertedClassic)))
             return unknown(directive, UnknownReason.NONCE)
         if (resource.hasIntegrity && directive.hashes.isNotEmpty() && scriptElement)
             return unknown(directive, UnknownReason.INTEGRITY)

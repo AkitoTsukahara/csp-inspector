@@ -32,3 +32,9 @@ document-relative-host-mismatch	img-src https://cdn.test/images/	IMAGE	https|exa
 document-relative-other-source	img-src https://example.test/images/ 'self'	IMAGE	https|example.test|-|/|a	images/p.png	-|-|-|images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	ALLOWED	URL_ALLOWED
 root-relative-prefix	img-src https://example.test/images/	IMAGE	https|example.test|-|/|a	/images/p.png	-|-|-|/images/p.png|-	https|example.test|-|/images/p.png|a	-	-	img-src	ALLOWED	URL_ALLOWED
 scheme-relative-prefix	img-src https://cdn.test/images/	IMAGE	https|example.test|-|/|a	//cdn.test/images/p.png	-|cdn.test|-|/images/p.png|a	https|cdn.test|-|/images/p.png|a	-	-	img-src	ALLOWED	URL_ALLOWED
+style-nonce-match	style-src 'nonce-abc'	STYLE	-	https://cdn.test/a.css	https|cdn.test|-|/a.css|a	-	nonce	abc	style-src	ALLOWED	STYLE_NONCE
+style-nonce-elem	style-src-elem 'nonce-abc'	STYLE	-	https://cdn.test/a.css	https|cdn.test|-|/a.css|a	-	nonce	abc	style-src-elem	ALLOWED	STYLE_NONCE
+style-nonce-fallback	default-src 'nonce-abc'	STYLE	-	https://cdn.test/a.css	https|cdn.test|-|/a.css|a	-	nonce	abc	default-src	ALLOWED	STYLE_NONCE
+style-nonce-mismatch	style-src 'nonce-abc'	STYLE	-	https://cdn.test/a.css	https|cdn.test|-|/a.css|a	-	nonce	Abc	style-src	BLOCKED	URL_BLOCKED
+style-nonce-missing	style-src 'nonce-abc'	STYLE	-	https://cdn.test/a.css	https|cdn.test|-|/a.css|a	-	-	-	style-src	BLOCKED	URL_BLOCKED
+style-nonce-dynamic	style-src 'nonce-abc'	STYLE	-	https://cdn.test/a.css	https|cdn.test|-|/a.css|a	-	nonce	-	style-src	UNKNOWN	NONCE

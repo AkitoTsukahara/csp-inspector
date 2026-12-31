@@ -167,7 +167,7 @@ pub(crate) fn inspect_html(
                     scan.external(
                         tag,
                         ("href", ExternalKind::Style, Rule::ExternalStylesheet),
-                        None,
+                        nonce.filter(|_| !duplicate),
                         false,
                     )
                 }
@@ -296,7 +296,8 @@ impl HtmlScan<'_, '_> {
             raw,
             resolved,
             nonce,
-            has_nonce: kind == ExternalKind::Script && attr(tag, "nonce").is_some(),
+            has_nonce: matches!(kind, ExternalKind::Script | ExternalKind::Style)
+                && attr(tag, "nonce").is_some(),
             has_integrity: attr(tag, "integrity").is_some(),
             base_may_differ: self.base_may_differ,
             dynamic,
