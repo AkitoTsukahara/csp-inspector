@@ -97,7 +97,7 @@ dependencies = [
 name = "csp-cli"
 version = "0.1.6"
 dependencies = [
- "csp-core",
+ "csp-inspector-core",
  "html5gum",
  "oxc",
  "serde_core",
@@ -106,14 +106,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "csp-core"
+name = "csp-inspector-core"
 version = "0.1.6"
 
 [[package]]
 name = "csp-jni"
 version = "0.1.6"
 dependencies = [
- "csp-core",
+ "csp-inspector-core",
+]
+
+[[package]]
+name = "csp-wasm"
+version = "0.1.6"
+dependencies = [
+ "csp-inspector-core",
 ]
 
 [[package]]

@@ -1,0 +1,12 @@
+[package]
+name = "csp-wasm"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+csp-core = { package = "csp-inspector-core", path = "../csp-core" }
