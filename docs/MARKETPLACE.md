@@ -51,7 +51,7 @@
 
 ## 引き続き確認すること
 
-- [ ] ローカルのPlugin Verifier 1.411はIntelliJ IDEA 261・262で互換。263系では両IDEにXML依存の解決失敗1件と互換性の指摘候補2件が残る。Marketplaceの結果と照合し、[Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)に記録する。
+- [ ] ローカルのPlugin Verifier 1.411はIntelliJ IDEA 261・262で互換。263系では両IDEにXML依存の解決失敗1件と互換性の指摘候補2件が残る。[Marketplaceの検査4件](https://github.com/AkitoTsukahara/csp-inspector/issues/12#issuecomment-8276032195)はすべて互換。ローカルでの再検証を継続する。
 - [ ] BladeはPhpStormの画面とIntelliJ IDEAのfixtureで検証済み。IntelliJ IDEA Ultimateの[画面確認 #34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)を継続する。
 - [ ] 編集可能になったら日英の追加原稿と、Documentation URL、Bugtracker、著作権表記を登録し、プレビューで確認する。
 - [ ] 審査結果を記録し、掲載後に両IDEで検索・インストール・更新元を確認する。GitHub Releases版と併せて[利用ガイド](USER_GUIDE.ja.md)を更新する。

@@ -112,7 +112,9 @@ PhpStorm PS-263.9005.83とIntelliJ IDEA IU-263.9005.84の検証用プロファ�
 
 ## Plugin Verifier 1.411での互換性検証
 
-v0.1.6の署名済み配布候補（#161 取り込み後）では、IU 261・262が互換、PS・IU 263は各1件のXML依存未解決と2件の互換性候補。終了コードは0でも263系を合格扱いにしない。 [対象ZIPと再検証結果](https://github.com/AkitoTsukahara/csp-inspector/issues/12#issuecomment-8245447849)
+2027年1月1日、Marketplaceに提出した署名済みv0.1.6は、PhpStorm 2026.3.2、IntelliJ IDEA 2026.3.2・2026.2.7・2026.1.5.3の4件すべてで「Compatible」と判定された。[対象ZIPとMarketplaceの検証結果](https://github.com/AkitoTsukahara/csp-inspector/issues/12#issuecomment-8276032195)。掲載の承認は別途審査される。
+
+ローカルでのv0.1.6の署名済み配布候補（#161 取り込み後）の検証では、IU 261・262が互換、PS・IU 263は各1件のXML依存未解決と2件の互換性候補。終了コードは0でも263系を合格扱いにしない。 [対象ZIPと再検証結果](https://github.com/AkitoTsukahara/csp-inspector/issues/12#issuecomment-8245447849)
 
 以下はv0.1.5-SNAPSHOTをJDK 21でオフライン検証した結果。実IDEの列は、インストール後に `examples/index.html` を検査した結果を示す。
 

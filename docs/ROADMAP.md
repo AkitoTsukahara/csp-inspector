@@ -37,7 +37,7 @@
 - [x] JDK 21で `./gradlew test buildPlugin` が成功する。
 - [x] GitHub Actionsでビルドとテストが再現可能になる。
 - [x] IntelliJ fixtureテストでHTML指摘を検証する。未確認部分は追加テストを書く。
-- [ ] Plugin Verifierで対象バージョン・依存関係を検証する。IU 261/262は互換。263系は、エイリアス解決を修正したVerifierで再検証する。
+- [ ] Marketplaceの検査は4件とも互換。ローカルでの263系のXMLエイリアス解決を修正版のVerifierで再検証する。
 
 ### 3. 設定変更・誤検知への対応
 
