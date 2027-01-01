@@ -30,20 +30,12 @@ fn main() {
 
 ## Node.js · [JavaScript & TypeScript](../packages/csp-inspector/README.md)
 
-To try the npm candidate locally, build the archive from a clean checkout of main with Rust 1.100+, Node.js 22+, npm and the TypeScript compiler. The compiler is used only in the consumer test.
+Install [the package from npm](https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6) in a Node.js 22+ project. Save this example as `check.mjs` and run `node check.mjs`. The WebAssembly module and TypeScript declarations are included.
 
-npm公開前のパッケージは、mainのソースから作成できます。Rust 1.100以降、Node.js 22以降、npm、利用側のテスト用にTypeScriptコンパイラを用意してください。
-
-```sh
-rustup target add wasm32-unknown-unknown
-cargo fetch --locked
-scripts/test-library-packages.sh
-```
-
-Install the tested archive in a sibling Node project. 生成したtgzを別のNode.jsプロジェクトに導入します。
+Node.js 22以降のプロジェクトに[npmパッケージ](https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6)をインストールし、例を `check.mjs` に保存して `node check.mjs` を実行します。WebAssemblyとTypeScriptの型定義は同梱されています。
 
 ```sh
-npm install --offline ../csp-inspector/target/library-packages/akito_tsukahara-csp-inspector-0.1.6.tgz
+npm install @akito_tsukahara/csp-inspector@0.1.6
 ```
 
 ```js
