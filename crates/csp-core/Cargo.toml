@@ -1,6 +1,14 @@
 [package]
-name = "csp-core"
+name = "csp-inspector-core"
 version.workspace = true
 license.workspace = true
 edition = "2021"
-publish = false
+rust-version = "1.100"
+description = "Evaluate Content Security Policy observations and review individual CSP policies offline"
+repository = "https://github.com/AkitoTsukahara/csp-inspector"
+homepage = "https://akitotsukahara.github.io/csp-inspector/"
+readme = "README.md"
+keywords = ["csp", "web", "security", "policy", "analysis"]
+categories = ["web-programming", "parser-implementations"]
+include = ["src/**/*.rs", "LICENSE", "README.md"]
+publish = ["crates-io"]

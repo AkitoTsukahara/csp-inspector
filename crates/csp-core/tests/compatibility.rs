@@ -1,4 +1,4 @@
-use csp_core::{evaluate_string_compilation, Policy, PolicyParseError};
+use csp_inspector_core::{evaluate_string_compilation, Policy, PolicyParseError};
 
 #[test]
 fn string_compilation_matches_shared_contract() {
@@ -54,7 +54,7 @@ fn invalid_policies_have_fixed_errors() {
 
 #[test]
 fn policy_review_matches_shared_contract() {
-    use csp_core::{inspect_policy, PolicyFindingKind};
+    use csp_inspector_core::{inspect_policy, PolicyFindingKind};
     let cases = include_str!("../../../fixtures/core/policy-review.tsv");
     for line in cases.lines().skip(1) {
         let fields: Vec<_> = line.split('\t').collect();
@@ -84,7 +84,7 @@ fn policy_review_matches_shared_contract() {
 
 #[test]
 fn inline_matches_shared_contract() {
-    use csp_core::{evaluate_inline, HashAlgorithm, InlineKind, InlineObservation};
+    use csp_inspector_core::{evaluate_inline, HashAlgorithm, InlineKind, InlineObservation};
 
     let cases = include_str!("../../../fixtures/core/inline.tsv");
     for line in cases.lines().skip(1) {
@@ -125,7 +125,7 @@ fn inline_matches_shared_contract() {
 
 #[test]
 fn unavailable_inline_digest_is_unknown_and_input_is_normalized() {
-    use csp_core::{
+    use csp_inspector_core::{
         evaluate_inline, HashAlgorithm, InlineKind, InlineObservation, Reason, Verdict,
     };
 

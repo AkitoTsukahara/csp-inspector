@@ -1,4 +1,4 @@
-use csp_core::{classify_finding, FindingDisposition, Rule, Verdict};
+use csp_inspector_core::{classify_finding, FindingDisposition, Rule, Verdict};
 
 #[test]
 fn rules_match_the_shared_id_registry() {

@@ -7,7 +7,7 @@ rust-version = "1.100"
 publish = false
 
 [dependencies]
-csp-core = { path = "../csp-core" }
+csp-core = { package = "csp-inspector-core", path = "../csp-core" }
 html5gum = "0.9.2"
 oxc = { version = "0.165.1", default-features = false, features = ["semantic"] }
 serde_core = "1.0"

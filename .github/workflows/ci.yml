@@ -101,3 +101,14 @@ jobs:
       - run: rustup toolchain install 1.100.0 --profile minimal
       - run: cargo +1.100.0 fetch --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked --offline
+      - name: Prepare library package tests
+        run: rustup target add wasm32-unknown-unknown --toolchain 1.100.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Test Rust, Node.js and TypeScript consumers offline
+        run: |
+          npm install --prefix "$RUNNER_TEMP/consumer" --ignore-scripts --no-audit --no-fund typescript@5.9.3
+          export TSC="$RUNNER_TEMP/consumer/node_modules/.bin/tsc"
+          RUSTUP_TOOLCHAIN=1.100.0 scripts/test-library-packages.sh

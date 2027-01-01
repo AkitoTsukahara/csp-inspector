@@ -12,7 +12,7 @@ crate-type = ["rlib", "staticlib"]
 probe = []
 
 [dependencies]
-csp-core = { path = "../csp-core" }
+csp-core = { package = "csp-inspector-core", path = "../csp-core" }
 
 [[bin]]
 name = "csp-jni-probe-worker"

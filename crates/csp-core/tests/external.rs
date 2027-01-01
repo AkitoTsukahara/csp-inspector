@@ -1,4 +1,4 @@
-use csp_core::{evaluate_external, ExternalKind, ExternalObservation, Policy, UrlParts};
+use csp_inspector_core::{evaluate_external, ExternalKind, ExternalObservation, Policy, UrlParts};
 
 #[test]
 fn external_matches_shared_contract() {

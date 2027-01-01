@@ -1,0 +1,16 @@
+{
+  "name": "@akito_tsukahara/csp-inspector",
+  "version": "0.1.6",
+  "description": "Check Content Security Policy observations and review policies offline in Node.js with Rust and WebAssembly",
+  "type": "module",
+  "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
+  "types": "./index.d.ts",
+  "files": ["index.js", "index.d.ts", "csp.wasm", "LICENSE", "README.md"],
+  "engines": { "node": ">=22" },
+  "keywords": ["csp", "content-security-policy", "webassembly", "security"],
+  "repository": { "type": "git", "url": "git+https://github.com/AkitoTsukahara/csp-inspector.git", "directory": "packages/csp-inspector" },
+  "bugs": "https://github.com/AkitoTsukahara/csp-inspector/issues",
+  "homepage": "https://akitotsukahara.github.io/csp-inspector/",
+  "license": "MIT",
+  "private": true
+}
