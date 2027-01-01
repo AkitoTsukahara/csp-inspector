@@ -24,7 +24,7 @@ The signed ZIP uses the [Rust core](docs/RUST_CORE.md) on supported platforms an
 
 CSP Inspector declares compatibility with IDE builds 261–263. It checks HTML, JavaScript and TypeScript when the IDE’s JavaScript support is available, and Blade when the corresponding JetBrains plugins are enabled. The Gradle build targets IntelliJ IDEA 2026.1. PhpStorm and IntelliJ IDEA 2026.3.2 were used for installation, scan and HTML export verification.
 
-Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 262. On both 263 IDEs it reports an unresolved `com.intellij.modules.xml` dependency. The [verification record](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) lists the IDE builds, results and cause.
+JetBrains Marketplace’s Plugin Verifier 1.411 rated v0.1.6 compatible with PhpStorm 2026.3.2 and IntelliJ IDEA 2026.3.2, 2026.2.7 and 2026.1.5.3. Local checks still report an unresolved `com.intellij.modules.xml` dependency on build 263. The [verification record](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) lists the IDE builds, results and cause.
 
 ## What it checks
 

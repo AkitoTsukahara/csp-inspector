@@ -125,7 +125,7 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 
 - PhpStorm `PS-263.9005.83` で8件の検出、日本語HTMLの保存、ソースへの移動、実行中のキャンセルを確認しました。 [Issue #10](https://github.com/AkitoTsukahara/csp-inspector/issues/10)
 - IntelliJ IDEA `IU-263.9005.84` で8件の検出、英語HTMLの保存、ソースへの移動を確認しました。サンプルの設定を変えるとCSP002だけが消えて7件になりました。 [Issue #4](https://github.com/AkitoTsukahara/csp-inspector/issues/4)
-- Plugin Verifier 1.411では、IntelliJ IDEA 261/262は互換と判定され、両製品の263系ではXMLエイリアス解決エラーが残っています。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
+- MarketplaceのPlugin Verifier 1.411はv0.1.6をPhpStorm 2026.3.2とIntelliJ IDEA 2026.3.2・2026.2.7・2026.1.5.3で互換と判定しました。ローカル検証では両製品の263系にXMLエイリアス解決エラーが残っています。 [Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)
 
 ## 次のステップ
 
