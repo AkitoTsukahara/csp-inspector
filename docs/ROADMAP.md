@@ -5,7 +5,8 @@
 [日英リリースノート](releases/0.1.6.md) に検査範囲と既知の制約をまとめた。[GitHub Releases](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6)で配布中。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
 - [ ] [Marketplaceへの申請と掲載後の確認](MARKETPLACE.md) · [#41](https://github.com/AkitoTsukahara/csp-inspector/issues/41)
-- [ ] [Rust・Node.jsの配布と取得確認](LIBRARIES.md) · [#173](https://github.com/AkitoTsukahara/csp-inspector/issues/173)
+- [x] [Rustコア0.1.6](https://crates.io/crates/csp-inspector-core/0.1.6)を公開し、レジストリからの導入と[APIドキュメント](https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/)を確認。
+- [ ] [Node.jsの配布と取得確認](LIBRARIES.md) · [#173](https://github.com/AkitoTsukahara/csp-inspector/issues/173)
 - [x] [IDE側の4層化](ARCHITECTURE.md) と [Rustコアの共通化](RUST_CORE.md)。署名済みZIPに5環境分のJNIを同梱し、ロード失敗時はKotlinで検査する。
 - [x] [CLI](NATIVE_CLI.md) でHTML・JavaScript・TypeScriptを検査し、共通ケースの判定・位置・SARIFをIDEと比較する。
 - [ ] IntelliJ IDEA UltimateでBlade有効時の画面を確認する。 [#34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)

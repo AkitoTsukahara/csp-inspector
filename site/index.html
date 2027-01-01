@@ -127,11 +127,29 @@ Review the specified project in read-only mode and propose changes to improve CS
     </section>
     <section id="libraries" class="section wrap libraries">
       <div><h2>Use the same checks in your tools</h2><p class="section-intro">Pass one policy and an observation to the Rust core or its Node.js binding. For example, check whether a script may compile a string. Use the CLI to scan files in CI.</p>
-        <p class="library-links"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">Try Rust or Node.js locally</a>
-          <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI / SARIF</a>
-          <a href="https://github.com/AkitoTsukahara/csp-inspector/issues/173">Package availability</a></p>
+        <p class="library-links"><a href="https://crates.io/crates/csp-inspector-core/0.1.6">crates.io · 0.1.6</a>
+          <a href="https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/">Rust API</a>
+          <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">Rust &amp; Node.js guide</a>
+          <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI / SARIF</a></p>
       </div>
-      <figure class="guide-code"><figcaption>Node.js · JavaScript / TypeScript</figcaption>
+      <div class="library-examples">
+        <div class="stages" role="group" aria-label="Choose a code example" hidden>
+          <button type="button" aria-controls="rust-example">Rust</button>
+          <button type="button" aria-controls="node-example">Node.js</button>
+        </div>
+        <figure class="guide-code" id="rust-example"><figcaption>Rust 1.100+ · crates.io</figcaption>
+          <pre><code>cargo add csp-inspector-core@0.1.6</code></pre>
+          <pre><code>use csp_inspector_core::{
+    evaluate_string_compilation, Policy, Verdict,
+};
+
+fn main() {
+    let policy = Policy::parse("script-src 'none'").unwrap();
+    let result = evaluate_string_compilation(&amp;policy, false);
+    assert_eq!(result.verdict, Verdict::Blocked);
+}</code></pre>
+        </figure>
+        <figure class="guide-code" id="node-example"><figcaption>Node.js 22+ · Local package</figcaption>
         <pre><code>import { evaluateStringCompilation }
   from '@akito_tsukahara/csp-inspector'
 
@@ -140,7 +158,8 @@ const check = evaluateStringCompilation(policy)
 
 check.verdict    // BLOCKED
 check.directive  // script-src</code></pre>
-      </figure>
+        </figure>
+      </div>
     </section>
     <section id="faq" class="section faq">
       <div class="wrap split">

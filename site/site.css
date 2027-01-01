@@ -160,3 +160,7 @@ footer { border-top: 1px solid var(--line); }
   .gallery, .libraries { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .menu { order: 1; width: 100%; gap: .45rem 1rem; }
 }
+.library-examples .stages { grid-template-columns: 1fr 1fr; margin: 0 0 .6rem; background: var(--night); }
+.library-examples pre + pre { border-top: 1px solid var(--night-line); }
+.library-examples #rust-example pre:first-of-type { color: var(--mint); }
+.library-examples figure + figure { margin-top: .6rem; }

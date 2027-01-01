@@ -8,7 +8,7 @@ CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm
 | --- | --- |
 | 編集中に指摘を確認する | [署名済みプラグインを入手](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) · [最初の指摘を直す](https://akitotsukahara.github.io/csp-inspector/ja/first-scan/) |
 | CIでスキャンする | [Rust CLIとSARIF出力](docs/NATIVE_CLI.md) |
-| 自作ツールでCSPを判定する | [Rust・Node.jsの組み込み例](docs/LIBRARIES.md) · [配布状況](https://github.com/AkitoTsukahara/csp-inspector/issues/173) |
+| 自作ツールでCSPを判定する | [crates.io](https://crates.io/crates/csp-inspector-core/0.1.6) · [Rust API](https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/) · [Rust・Node.jsの組み込み例](docs/LIBRARIES.md) · [配布状況](https://github.com/AkitoTsukahara/csp-inspector/issues/173) |
 
 [![PhpStormでCSPに抵触する可能性のあるコードを一覧表示し、行と列から該当箇所へ移動](docs/marketplace/scan-ja.png)](https://akitotsukahara.github.io/csp-inspector/ja/#screens)
 
