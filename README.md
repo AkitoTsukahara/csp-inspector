@@ -4,6 +4,14 @@ Find the code you need to review when introducing or maintaining Content Securit
 
 [Website](https://akitotsukahara.github.io/csp-inspector/) · [User guide](docs/USER_GUIDE.md) · [日本語](README.ja.md) · [Release notes](docs/releases/0.1.6.md)
 
+| What do you want to do? | Get started |
+| --- | --- |
+| Find issues as you edit | [Download the signed plugin](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) · [Fix your first finding](https://akitotsukahara.github.io/csp-inspector/first-scan/) |
+| Run checks in CI | [Rust CLI and SARIF output](docs/NATIVE_CLI.md) |
+| Evaluate CSP in your own tools | [Rust and Node.js examples](docs/LIBRARIES.md) · [Distribution status](https://github.com/AkitoTsukahara/csp-inspector/issues/173) |
+
+[![PhpStorm scan results with the rule, source location and directive for each finding](docs/marketplace/scan-en.png)](https://akitotsukahara.github.io/csp-inspector/#screens)
+
 ## Try CSP Inspector
 
 1. Download [CSP Inspector 0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) and [verify the files and add the signing certificate](docs/USER_GUIDE.md#install-and-update). Open **Settings → Plugins → gear → Install Plugin from Disk**, choose the ZIP, and restart if prompted.
@@ -16,7 +24,7 @@ The signed ZIP uses the [Rust core](docs/RUST_CORE.md) on supported platforms an
 
 CSP Inspector declares compatibility with IDE builds 261–263. It checks HTML, JavaScript and TypeScript when the IDE’s JavaScript support is available, and Blade when the corresponding JetBrains plugins are enabled. The Gradle build targets IntelliJ IDEA 2026.1. PhpStorm and IntelliJ IDEA 2026.3.2 were used for installation, scan and HTML export verification.
 
-Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 262. On both 263 IDEs it reports an unresolved `com.intellij.modules.xml` dependency. The [verification record](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) lists the IDE builds, results and cause. The plugin is still in development.
+Plugin Verifier 1.411 reports compatibility with IntelliJ IDEA builds 261 and 262. On both 263 IDEs it reports an unresolved `com.intellij.modules.xml` dependency. The [verification record](docs/DEVELOPMENT.md#plugin-verifier-1411での互換性検証) lists the IDE builds, results and cause.
 
 ## What it checks
 
@@ -148,7 +156,9 @@ The plugin separates policy evaluation, scan models, reports, and IntelliJ integ
 
 CSP Inspector is licensed under the [MIT License](LICENSE). The distribution includes the [license notices for bundled third-party components](licenses/THIRD_PARTY_NOTICES.md).
 
-## Report a problem
+## Feedback
+
+Please [open an issue](https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose) for bugs and suggestions. Only collaborators can open pull requests. [Reporting guide](CONTRIBUTING.md)
 
 Include the IDE name and build number from **About**, the CSP Inspector version, the rule ID if shown, and the steps with the expected and actual outcomes. For scan performance, include the selected scope, file types, approximate file count, and elapsed time. Use a small synthetic example and remove private paths, URLs, policy values, and nonces from any attached logs or reports. [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues)
 

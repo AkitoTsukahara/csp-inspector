@@ -4,6 +4,14 @@ CSPの導入や運用で、見直しが必要なコードを見つけるPhpStorm
 
 [紹介サイト](https://akitotsukahara.github.io/csp-inspector/ja/) · [利用ガイド](docs/USER_GUIDE.ja.md) · [English](README.md) · [リリースノート](docs/releases/0.1.6.md)
 
+| やりたいこと | 使い方 |
+| --- | --- |
+| 編集中に指摘を確認する | [署名済みプラグインを入手](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) · [最初の指摘を直す](https://akitotsukahara.github.io/csp-inspector/ja/first-scan/) |
+| CIでスキャンする | [Rust CLIとSARIF出力](docs/NATIVE_CLI.md) |
+| 自作ツールでCSPを判定する | [Rust・Node.jsの組み込み例](docs/LIBRARIES.md) · [配布状況](https://github.com/AkitoTsukahara/csp-inspector/issues/173) |
+
+[![PhpStormでCSPに抵触する可能性のあるコードを一覧表示し、行と列から該当箇所へ移動](docs/marketplace/scan-ja.png)](https://akitotsukahara.github.io/csp-inspector/ja/#screens)
+
 ## インストールして試す
 
 1. [CSP Inspector 0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) をダウンロードし、[ファイルの照合と証明書の登録](docs/USER_GUIDE.ja.md#インストールと更新)を済ませます。**Settings → Plugins → 歯車 → Install Plugin from Disk** でZIPを選び、案内があればIDEを再起動します。
@@ -29,19 +37,6 @@ ZIPからインストールすると、IDEに更新元が未設定と表示さ�
 歯車メニューの **Update Plugins Automatically** を有効にすると、IDEが互換版をダウンロードし、次回の再起動時に適用します。すぐに確認する場合は、macOSのIDEメニューから **Check for Updates** を実行します。更新元に接続できない場合は **Settings → Plugins → 歯車 → Install Plugin from Disk** で、配布元が提供する新しい互換ZIPを選び、再起動してください。既存のプラグインに上書きで更新すると、診断言語と導入候補の強調設定が引き継がれます。
 
 [JetBrains公式の更新手順](https://www.jetbrains.com/help/idea/managing-plugins.html#update-plugins) · [更新リポジトリの作り方](docs/DEVELOPMENT.md#配布版の更新リポジトリ)
-
-## 開発用リポジトリの復元
-
-Git bundleには前回のプロトタイプと今回の互換性対応の履歴が入っています。GitHubは不要です。ダウンロード先で次を実行します。
-
-```sh
-git clone csp-inspector-0.1.1.bundle csp-inspector
-cd csp-inspector
-git remote remove origin
-git log --oneline
-```
-
-ここで削除する origin はローカルのbundleを指すリモート設定です。ファイルや履歴は削除されません。将来GitHubを使う場合は、空の非公開リポジトリを作成してから、そのURLを origin として追加できます。
 
 ## 開発環境の起動
 
@@ -143,7 +138,9 @@ UNKNOWNはデフォルトでは表示しません。実行時のCSP動作やア�
 
 CSP Inspectorは [MIT License](LICENSE) で提供されます。配布ZIPには [同梱する第三者コンポーネントのライセンス通知](licenses/THIRD_PARTY_NOTICES.md) も収録しています。
 
-## 不具合の報告
+## 不具合の報告・改善提案
+
+外部からのフィードバックは[Issue](https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose)で受け付けています。PRを作成できるのは共同開発者のみです。[報告時のお願い](CONTRIBUTING.md)
 
 **About** に表示されるIDEの製品名とビルド番号、CSP Inspectorのバージョン、表示されたルールID、再現手順と期待結果・実際の結果を記載してください。スキャンが遅い場合は、範囲、ファイル形式、おおよその件数と所要時間も添えてください。再現には小さな合成サンプルを使い、ログやレポートを添える場合は非公開のパス、URL、ポリシー値、nonceを除いてください。 [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues)
 

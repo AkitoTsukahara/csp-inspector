@@ -1,9 +1,11 @@
 # CSP Inspector — 開発ロードマップ
 
-## 0.1.6 配布候補
+## 0.1.6 公開後の作業
 
-[日英リリースノート](releases/0.1.6.md) に検査範囲と既知の制約をまとめた。タグ作成と正式公開は承認待ち。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
+[日英リリースノート](releases/0.1.6.md) に検査範囲と既知の制約をまとめた。[GitHub Releases](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6)で配布中。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
+- [ ] [Marketplaceへの申請と掲載後の確認](MARKETPLACE.md) · [#41](https://github.com/AkitoTsukahara/csp-inspector/issues/41)
+- [ ] [Rust・Node.jsの配布と取得確認](LIBRARIES.md) · [#173](https://github.com/AkitoTsukahara/csp-inspector/issues/173)
 - [x] [IDE側の4層化](ARCHITECTURE.md) と [Rustコアの共通化](RUST_CORE.md)。署名済みZIPに5環境分のJNIを同梱し、ロード失敗時はKotlinで検査する。
 - [x] [CLI](NATIVE_CLI.md) でHTML・JavaScript・TypeScriptを検査し、共通ケースの判定・位置・SARIFをIDEと比較する。
 - [ ] IntelliJ IDEA UltimateでBlade有効時の画面を確認する。 [#34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)
