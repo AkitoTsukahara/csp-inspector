@@ -129,6 +129,7 @@ Review the specified project in read-only mode and propose changes to improve CS
       <div><h2>Use the same checks in your tools</h2><p class="section-intro">Pass one policy and an observation to the Rust core or its Node.js binding. For example, check whether a script may compile a string. Use the CLI to scan files in CI.</p>
         <p class="library-links"><a href="https://crates.io/crates/csp-inspector-core/0.1.6">crates.io · 0.1.6</a>
           <a href="https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/">Rust API</a>
+          <a href="https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6">npm · 0.1.6</a>
           <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">Rust &amp; Node.js guide</a>
           <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI / SARIF</a></p>
       </div>
@@ -149,7 +150,8 @@ fn main() {
     assert_eq!(result.verdict, Verdict::Blocked);
 }</code></pre>
         </figure>
-        <figure class="guide-code" id="node-example"><figcaption>Node.js 22+ · Local package</figcaption>
+        <figure class="guide-code" id="node-example"><figcaption>Node.js 22+ · npm</figcaption>
+        <pre><code>npm install @akito_tsukahara/csp-inspector@0.1.6</code></pre>
         <pre><code>import { evaluateStringCompilation }
   from '@akito_tsukahara/csp-inspector'
 

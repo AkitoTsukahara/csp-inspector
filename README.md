@@ -8,7 +8,7 @@ Find the code you need to review when introducing or maintaining Content Securit
 | --- | --- |
 | Find issues as you edit | [Download the signed plugin](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) · [Fix your first finding](https://akitotsukahara.github.io/csp-inspector/first-scan/) |
 | Run checks in CI | [Rust CLI and SARIF output](docs/NATIVE_CLI.md) |
-| Evaluate CSP in your own tools | [crates.io](https://crates.io/crates/csp-inspector-core/0.1.6) · [Rust API](https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/) · [Rust and Node.js examples](docs/LIBRARIES.md) · [Distribution status](https://github.com/AkitoTsukahara/csp-inspector/issues/173) |
+| Evaluate CSP in your own tools | [crates.io](https://crates.io/crates/csp-inspector-core/0.1.6) · [npm](https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6) · [Rust API](https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/) · [Rust and Node.js examples](docs/LIBRARIES.md) · [Distribution status](https://github.com/AkitoTsukahara/csp-inspector/issues/173) |
 
 [![PhpStorm scan results with the rule, source location and directive for each finding](docs/marketplace/scan-en.png)](https://akitotsukahara.github.io/csp-inspector/#screens)
 
