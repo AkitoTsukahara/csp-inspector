@@ -4,7 +4,7 @@
 
 [日英リリースノート](releases/0.1.6.md) に検査範囲と既知の制約をまとめた。[GitHub Releases](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6)で配布中。 [公開準備 #2](https://github.com/AkitoTsukahara/csp-inspector/issues/2)
 
-- [ ] [Marketplaceへの申請と掲載後の確認](MARKETPLACE.md) · [#41](https://github.com/AkitoTsukahara/csp-inspector/issues/41)
+- [ ] [Marketplaceの審査結果と掲載後の確認](MARKETPLACE.md) · [#41](https://github.com/AkitoTsukahara/csp-inspector/issues/41)
 - [x] [Rustコア0.1.6](https://crates.io/crates/csp-inspector-core/0.1.6)を公開し、レジストリからの導入と[APIドキュメント](https://docs.rs/csp-inspector-core/0.1.6/csp_inspector_core/)を確認。
 - [x] [Node.js版0.1.6](https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6)を公開し、取得したパッケージの整合性とJavaScript・TypeScriptからの利用を確認。 · [#173](https://github.com/AkitoTsukahara/csp-inspector/issues/173)
 - [x] [IDE側の4層化](ARCHITECTURE.md) と [Rustコアの共通化](RUST_CORE.md)。署名済みZIPに5環境分のJNIを同梱し、ロード失敗時はKotlinで検査する。

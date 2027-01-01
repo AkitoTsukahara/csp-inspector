@@ -1,16 +1,18 @@
-# CSP Inspector の Marketplace 掲載準備
+# CSP Inspector の Marketplace 掲載状況
 
-**未申請** · 対象は [v0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) · [進捗 #41](https://github.com/AkitoTsukahara/csp-inspector/issues/41)
+**審査中** · 対象は [v0.1.6](https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6) · [進捗 #41](https://github.com/AkitoTsukahara/csp-inspector/issues/41)
 
-## 掲載原稿
+2027年1月1日に [CSP Inspector](https://plugins.jetbrains.com/plugin/38071-csp-inspector) を申請し、バージョン画面で「Under review」を確認。Marketplaceでの公開前は申請者以外がページを開けない場合がある。現在のインストール方法は[GitHub Releasesからの導入](USER_GUIDE.ja.md)を参照。
+
+## 申請時の表示と追加原稿
 
 | 入力欄 | 原稿と使い方 |
 | --- | --- |
 | Description | [英語・日本語のHTML](marketplace/description.html)を順番どおりに使用。冒頭の英語は “Find CSP issues while writing your code.” |
 | Getting Started | [日英の手順](marketplace/getting-started.html)。設定、修正前のJSON保存、再スキャン、比較、ブラウザーでの動作確認までを案内。 |
-| Media | 下記の英語版3枚を順番に登録する案。日本語版は日本語向けの案内にも利用できる。 |
+| Media | 下記の英語版3枚を順番に登録済み。日本語版は日本語向けの案内にも利用できる。 |
 
-[掲載ガイド](https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html)に沿って英語の要約を最初の40文字に収めた。既定の説明は配布ZIP内の[プラグイン記述子](../src/main/resources/META-INF/plugin.xml)から取得される。今回の原稿はMarketplaceの管理画面で編集するための案。採用する場合は説明の取得元を掲載ページに設定し、以降の更新で上書きされないことを確認する。既存の署名済みZIPは変更しない。
+[掲載ガイド](https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html)に沿って英語の要約を最初の40文字に収めた。既定の説明は配布ZIP内の[プラグイン記述子](../src/main/resources/META-INF/plugin.xml)から取得される。申請時のプレビューには英語の説明と日本語の概要、日英の利用ガイド、Issueへのリンクが表示された。DescriptionとGetting Startedの編集ボタンは無効で、上記の追加原稿は未反映。編集可能になったら説明の取得元と、次回更新時に掲載文を維持する設定を確認する。
 
 ## スクリーンショットとキャプション
 
@@ -26,30 +28,32 @@
 2. HTML 3ファイルとJavaScript 1ファイルをスキャンし、修正前のJSONを保存する。判定不能・除外・失敗は各0件。
 3. 2つの `onclick` を削除し、同一オリジンの `draft.js` で `addEventListener` を使って登録する。ポリシーとスキャン条件を維持し、再スキャンしてJSONと比較する。解消2、継続7、新規0、比較不能0を日英で確認した。
 
-## 申請フォームの入力案
+## 申請情報と関連リンク
 
 | 項目 | 内容 |
 | --- | --- |
 | Name / Plugin ID | CSP Inspector / `dev.cspinspector` |
-| Vendor | 個人 `AkitoTsukahara`。公開版の記述子は `CSP Inspector contributors`。申請画面でプロフィールとの対応を確認する。 |
+| Vendor | 個人 `AkitoTsukahara`。公開版の記述子は `CSP Inspector contributors`。 |
 | Website | [English](https://akitotsukahara.github.io/csp-inspector/) · [日本語](https://akitotsukahara.github.io/csp-inspector/ja/) |
 | Documentation | [User guide](https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md) · [利用ガイド](https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md) |
 | Support | [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues) |
 | License / Source code | [MIT](../LICENSE) · `Copyright (c) 2026 AkitoTsukahara` · [公開ソース](https://github.com/AkitoTsukahara/csp-inspector) |
 | Distribution | 無料、一般公開。GitHub Releasesでの配布は継続。 |
-| Tags | コード検査とWeb開発に該当するタグを申請時の候補から選択する。 |
+| Tags | Inspection、Security、Static Analysis |
 | Privacy | 検査とレポート生成はローカルで実行。プラグインは解析対象を送信しない。利用者が外部へ共有する場合は、レポートの相対パスや診断内容を確認する。 |
 | Logo | [ライト](../src/main/resources/META-INF/pluginIcon.svg) · [ダーク](../src/main/resources/META-INF/pluginIcon_dark.svg) の40×40 SVGを本体JARに収録。 |
 
-## 申請までに残る作業
+## 申請記録
 
-- [x] 個人名義、無料・一般公開、MIT、GitHub配布の継続を決定。
-- [ ] **申請者の確認**　プロフィールと受信可能な連絡先を確認する。初回登録時に申請者がDeveloper Agreementを確認し、ライセンスとソースURLを登録する。メールアドレスは公開Issueに記載しない。[登録手順](https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html) · [審査基準](https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html)
-- [ ] **互換性**　対応宣言は261〜263系。Plugin Verifier 1.411はIntelliJ IDEA 261・262で互換。263系はPhpStorm・IntelliJ IDEAともにXML依存の解決失敗1件と互換性の指摘候補2件が残る。実行確認の記録とともに[Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)で追跡し、修正版での再検証またはJetBrainsへの照会方針を決める。確認なく対応範囲を変更しない。
-- [ ] **Blade**　PhpStormの画面とIntelliJ IDEAのfixtureは検証済み。IntelliJ IDEA Ultimateでの[画面確認 #34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)は未完了。紹介文は対応する言語機能が必要なことを明記している。
-- [ ] **申請の承認**　原稿、画像、対象バージョン、掲載先について所有者の最終確認を得る。候補はv0.1.6の署名済みプラグインZIP（SHA-256 `7654031e81b7001e8f42d0f56c96b53801bdc689eed61f289743a0c1e936cbe0`）。素材一式や秘密鍵はアップロード対象に含めない。
+- 署名済みのGitHub Releases版 `csp-inspector-0.1.6.zip` をStableに提出。SHA-256 は `7654031e81b7001e8f42d0f56c96b53801bdc689eed61f289743a0c1e936cbe0`。
+- 管理画面でPlugin ID、MIT、ソースURL、無料配布、バージョン、対応範囲 `261.0 — 263.*` を確認。英語版の実画面3枚は保存後に再読み込みして順序を照合した。
+- [Marketplaceの検証一覧](https://plugins.jetbrains.com/plugin/38071-csp-inspector/versions#verification-results) にIntelliJ IDEAの自動検査と、追加依頼したPhpStorm 2026.3.2の検査が登録された。検査結果と掲載承認は別に追跡する。
 
-### 承認後にMarketplaceで確認すること
+## 引き続き確認すること
 
-- [ ] 登録画面で対象製品、バージョン、ライセンス、ソース、タグ、サポート先を照合する。Mediaに画像を追加し、カードの冒頭、説明文の取得元、日英の改行とリンク、ギャラリーでの可読性を確認する。
-- [ ] 審査結果を記録し、掲載後に両IDEでMarketplaceからの検索・インストールを確認する。GitHub Releasesの手動導入版との更新元の違いを確認し、[利用ガイド](USER_GUIDE.ja.md)に反映する。[署名の仕組み](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)
+- [ ] ローカルのPlugin Verifier 1.411はIntelliJ IDEA 261・262で互換。263系では両IDEにXML依存の解決失敗1件と互換性の指摘候補2件が残る。Marketplaceの結果と照合し、[Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)に記録する。
+- [ ] BladeはPhpStormの画面とIntelliJ IDEAのfixtureで検証済み。IntelliJ IDEA Ultimateの[画面確認 #34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)を継続する。
+- [ ] 編集可能になったら日英の追加原稿と、Documentation URL、Bugtracker、著作権表記を登録し、プレビューで確認する。
+- [ ] 審査結果を記録し、掲載後に両IDEで検索・インストール・更新元を確認する。GitHub Releases版と併せて[利用ガイド](USER_GUIDE.ja.md)を更新する。
+
+[登録手順](https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html) · [審査基準](https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html) · [署名の仕組み](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)
