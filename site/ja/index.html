@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Content Security Policy（CSP）を導入・見直しするとき、対応が必要なコードをJetBrains IDEで見つけられます。一括スキャンの結果をAIエージェントに渡して改善案を得られます。修正後は再スキャンで結果を確認できます。">
+  <meta name="description" content="Content Security Policy（CSP）を適用すると、どの処理が止まる可能性があるのか。編集中に該当箇所を見つけ、プロジェクト全体をスキャンして修正前後を比べられます。">
   <title>CSP Inspector — CSP対応を、もっと簡単に。</title>
   <link rel="alternate" hreflang="en" href="../">
   <link rel="alternate" hreflang="ja" href="../ja/">
@@ -16,7 +16,7 @@
     <div class="wrap top-inner">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">C</span>CSP Inspector</a>
       <nav class="menu" aria-label="ページ内メニュー">
-        <a href="#features">できること</a><a href="#agent">AI引き継ぎ</a><a href="#faq">よくある質問</a>
+        <a href="#features">できること</a><a href="#libraries">ライブラリ</a><a href="#agent">AI引き継ぎ</a><a href="#faq">よくある質問</a>
       </nav>
       <nav class="languages" aria-label="言語">
         <a href="../" lang="en" hreflang="en">English</a>
@@ -28,10 +28,11 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="lead">
-          <p class="platform">JetBrains IDE向けプラグイン</p>
+          <p class="platform">JetBrainsプラグイン · CLI · Rust / Node.js</p>
           <h1>CSP対応を、<br><em>もっと簡単に。</em></h1>
-          <p class="intro">Content Security Policy（CSP）を導入・見直しするとき、対応が必要なコードをJetBrains IDEで見つけられます。一括スキャンの結果をAIエージェントに渡して改善案を得られます。修正後は再スキャンで結果を確認できます。</p>
+          <p class="intro">Content Security Policy（CSP）を適用すると、どの処理が止まる可能性があるのか。編集中に該当箇所を見つけ、プロジェクト全体をスキャンして修正前後を比べられます。</p>
           <div class="actions"><a class="button primary" href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">v0.1.6 をダウンロード</a><a class="button secondary" href="#install">インストールと更新 <span aria-hidden="true">↓</span></a></div>
+          <a class="see-screens" href="#screens">PhpStormでの操作を見る ↓</a>
           <ul class="formats" aria-label="できること"><li>HTML</li><li>JavaScript</li><li>TypeScript</li><li>Blade</li></ul>
         </div>
         <figure class="demo">
@@ -60,6 +61,24 @@
           <article><h3>いまのポリシーで確認できる</h3><p>ファイルごとに最寄りの<code>csp-inspector.json</code>を使用します。動的な値など、実行時にしか分からないものは判定不能として扱います。</p></article>
           <article><h3>修正の結果を差分で確認できる</h3><p>HTML、JSON、SARIFで結果を保存できます。修正前後のJSONを比較して、解消・継続した指摘や、新たに生じた指摘を確認できます。</p></article>
       </div>
+    </section>
+    <section id="screens" class="wrap gallery">
+      <div><h2>PhpStormで修正前後を比べる</h2><p class="section-intro">サンプルアプリの2つのクリック処理を見直します。画像を選ぶと原寸で確認できます。</p>
+        <div class="stages" role="group" aria-label="PhpStormでの操作を見る" hidden>
+          <button type="button" aria-controls="screen-0">エディタ</button>
+          <button type="button" aria-controls="screen-1">スキャン結果</button>
+          <button type="button" aria-controls="screen-2">修正後の差分</button>
+        </div>
+      </div>
+      <figure id="screen-0"><a href="../screens/editor-ja.png"><img src="../screens/editor-ja.png" alt="PhpStorm · エディタ" loading="lazy" width="1280" height="800"></a>
+        <figcaption>13行目と14行目の onclick に指摘が付きます。どちらも script-src-attr がインライン処理を拒否しています。</figcaption>
+      </figure>
+      <figure id="screen-1"><a href="../screens/scan-ja.png"><img src="../screens/scan-ja.png" alt="PhpStorm · スキャン結果" loading="lazy" width="1280" height="800"></a>
+        <figcaption>4ファイルをまとめて検査し、修正前の指摘9件をJSONで保存します。</figcaption>
+      </figure>
+      <figure id="screen-2"><a href="../screens/comparison-ja.png"><img src="../screens/comparison-ja.png" alt="PhpStorm · 修正後の差分" loading="lazy" width="1280" height="800"></a>
+        <figcaption>2つの処理を許可済みのスクリプトに移して再検査。保存したJSONと比べると、解消2件、継続7件、新規0件です。</figcaption>
+      </figure>
     </section>
     <section id="agent" class="section handoff">
       <div class="wrap">
@@ -106,6 +125,23 @@
       <p class="update-guide"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.ja.md#対応環境と更新">更新元の登録手順</a>に沿って、IDEに更新一覧を一度登録します。0.1.6 の検証版をお使いの場合は、正式版のZIPを Install Plugin from Disk で入れ直してください。</p>
       <p class="guide-link"><a href="./first-scan/">最初のCSP指摘を直す <span aria-hidden="true">→</span></a></p>
     </section>
+    <section id="libraries" class="section wrap libraries">
+      <div><h2>自作ツールでも同じ基準で判定</h2><p class="section-intro">RustとNode.jsから、CSPと検査対象を渡して判定できます。例では、文字列をコードとして実行できるかを調べます。CIでファイルを検査する場合はCLIを使います。</p>
+        <p class="library-links"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">Rust・Node.jsをローカルで試す</a>
+          <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI / SARIF</a>
+          <a href="https://github.com/AkitoTsukahara/csp-inspector/issues/173">パッケージの配布状況</a></p>
+      </div>
+      <figure class="guide-code"><figcaption>Node.js · JavaScript / TypeScript</figcaption>
+        <pre><code>import { evaluateStringCompilation }
+  from '@akito_tsukahara/csp-inspector'
+
+const policy = "script-src 'none'"
+const check = evaluateStringCompilation(policy)
+
+check.verdict    // BLOCKED
+check.directive  // script-src</code></pre>
+      </figure>
+    </section>
     <section id="faq" class="section faq">
       <div class="wrap split">
         <h2>よくある質問</h2>
@@ -126,7 +162,7 @@
       <strong>CSP Inspector</strong>
       <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md">利用ガイド</a>
       <a href="https://github.com/AkitoTsukahara/csp-inspector">GitHubリポジトリ</a>
-      <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">不具合を報告</a>
+      <a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">不具合を報告</a>
     </div>
   </footer>
 </body>

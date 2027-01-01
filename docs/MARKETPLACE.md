@@ -31,19 +31,20 @@
 | 項目 | 内容 |
 | --- | --- |
 | Name / Plugin ID | CSP Inspector / `dev.cspinspector` |
-| Vendor | 記述子は `CSP Inspector contributors`。Marketplaceのプロフィール名と連絡用メールは未確定。 |
+| Vendor | 個人 `AkitoTsukahara`。公開版の記述子は `CSP Inspector contributors`。申請画面でプロフィールとの対応を確認する。 |
 | Website | [English](https://akitotsukahara.github.io/csp-inspector/) · [日本語](https://akitotsukahara.github.io/csp-inspector/ja/) |
 | Documentation | [User guide](https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md) · [利用ガイド](https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md) |
 | Support | [GitHub Issues](https://github.com/AkitoTsukahara/csp-inspector/issues) |
 | License / Source code | [MIT](../LICENSE) · `Copyright (c) 2026 AkitoTsukahara` · [公開ソース](https://github.com/AkitoTsukahara/csp-inspector) |
-| Distribution | 無料、一般公開を提案。GitHub Releasesでの配布は継続。 |
+| Distribution | 無料、一般公開。GitHub Releasesでの配布は継続。 |
 | Tags | コード検査とWeb開発に該当するタグを申請時の候補から選択する。 |
 | Privacy | 検査とレポート生成はローカルで実行。プラグインは解析対象を送信しない。利用者が外部へ共有する場合は、レポートの相対パスや診断内容を確認する。 |
 | Logo | [ライト](../src/main/resources/META-INF/pluginIcon.svg) · [ダーク](../src/main/resources/META-INF/pluginIcon_dark.svg) の40×40 SVGを本体JARに収録。 |
 
 ## 申請までに残る作業
 
-- [ ] **申請者の確認**　掲載主体、プロフィールの表示名、サイト、連絡を受け取れるメール、無料・一般公開の範囲を確定する。初回登録時に申請者がDeveloper Agreementを確認し、ライセンスとソースURLを登録する。メールアドレスは公開Issueに記載しない。[登録手順](https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html) · [審査基準](https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html)
+- [x] 個人名義、無料・一般公開、MIT、GitHub配布の継続を決定。
+- [ ] **申請者の確認**　プロフィールと受信可能な連絡先を確認する。初回登録時に申請者がDeveloper Agreementを確認し、ライセンスとソースURLを登録する。メールアドレスは公開Issueに記載しない。[登録手順](https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html) · [審査基準](https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html)
 - [ ] **互換性**　対応宣言は261〜263系。Plugin Verifier 1.411はIntelliJ IDEA 261・262で互換。263系はPhpStorm・IntelliJ IDEAともにXML依存の解決失敗1件と互換性の指摘候補2件が残る。実行確認の記録とともに[Issue #12](https://github.com/AkitoTsukahara/csp-inspector/issues/12)で追跡し、修正版での再検証またはJetBrainsへの照会方針を決める。確認なく対応範囲を変更しない。
 - [ ] **Blade**　PhpStormの画面とIntelliJ IDEAのfixtureは検証済み。IntelliJ IDEA Ultimateでの[画面確認 #34](https://github.com/AkitoTsukahara/csp-inspector/issues/34)は未完了。紹介文は対応する言語機能が必要なことを明記している。
 - [ ] **申請の承認**　原稿、画像、対象バージョン、掲載先について所有者の最終確認を得る。候補はv0.1.6の署名済みプラグインZIP（SHA-256 `7654031e81b7001e8f42d0f56c96b53801bdc689eed61f289743a0c1e936cbe0`）。素材一式や秘密鍵はアップロード対象に含めない。

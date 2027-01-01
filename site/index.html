@@ -16,7 +16,7 @@
     <div class="wrap top-inner">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">C</span>CSP Inspector</a>
       <nav class="menu" aria-label="On this page">
-        <a href="#features">Features</a><a href="#agent">AI handoff</a><a href="#faq">Q&A</a>
+        <a href="#features">Features</a><a href="#libraries">Libraries</a><a href="#agent">AI handoff</a><a href="#faq">Q&A</a>
       </nav>
       <nav class="languages" aria-label="Language">
         <a href="./" lang="en" hreflang="en" aria-current="page">English</a>
@@ -28,10 +28,11 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="lead">
-          <p class="platform">Plugin for JetBrains IDEs</p>
+          <p class="platform">JetBrains plugin · CLI · Rust & Node.js</p>
           <h1>Make CSP adoption<br><em>easier.</em></h1>
           <p class="intro">Find what needs attention as you roll out or tighten your Content Security Policy in a JetBrains IDE. Ask your coding agent to review the findings, then rescan after applying the changes you choose.</p>
           <div class="actions"><a class="button primary" href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">Download v0.1.6</a><a class="button secondary" href="#install">Install and update <span aria-hidden="true">↓</span></a></div>
+          <a class="see-screens" href="#screens">See the plugin in PhpStorm ↓</a>
           <ul class="formats" aria-label="Features"><li>HTML</li><li>JavaScript</li><li>TypeScript</li><li>Blade</li></ul>
         </div>
         <figure class="demo">
@@ -60,6 +61,24 @@
           <article><h3>Check against your current policy</h3><p>Each file uses the closest <code>csp-inspector.json</code>. Findings that depend on runtime details are kept separate as unknown.</p></article>
           <article><h3>See what your changes resolved</h3><p>Save results as HTML, JSON, or SARIF. Compare scans using JSON to see which findings are new, continued, or resolved.</p></article>
       </div>
+    </section>
+    <section id="screens" class="wrap gallery">
+      <div><h2>Follow one fix in PhpStorm</h2><p class="section-intro">Start with two inline handlers in a sample app. Select a screenshot to see it at full size.</p>
+        <div class="stages" role="group" aria-label="See the plugin in PhpStorm" hidden>
+          <button type="button" aria-controls="screen-0">In the editor</button>
+          <button type="button" aria-controls="screen-1">Scan results</button>
+          <button type="button" aria-controls="screen-2">After the fix</button>
+        </div>
+      </div>
+      <figure id="screen-0"><a href="./screens/editor-en.png"><img src="./screens/editor-en.png" alt="PhpStorm · In the editor" loading="lazy" width="1280" height="800"></a>
+        <figcaption>Two onclick handlers are flagged at lines 13 and 14 because script-src-attr blocks them.</figcaption>
+      </figure>
+      <figure id="screen-1"><a href="./screens/scan-en.png"><img src="./screens/scan-en.png" alt="PhpStorm · Scan results" loading="lazy" width="1280" height="800"></a>
+        <figcaption>Scan four files and save the nine findings as JSON before editing.</figcaption>
+      </figure>
+      <figure id="screen-2"><a href="./screens/comparison-en.png"><img src="./screens/comparison-en.png" alt="PhpStorm · After the fix" loading="lazy" width="1280" height="800"></a>
+        <figcaption>Move both handlers to an allowed script. Compare with the saved report to see two resolved findings, seven continuing and none new.</figcaption>
+      </figure>
     </section>
     <section id="agent" class="section handoff">
       <div class="wrap">
@@ -106,6 +125,23 @@ Review the specified project in read-only mode and propose changes to improve CS
       <p class="update-guide"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/v0.1.6/docs/USER_GUIDE.md#compatibility-and-updates">Register the update repository</a> once in your IDE. If you tested a build numbered 0.1.6, reinstall the release ZIP using Install Plugin from Disk.</p>
       <p class="guide-link"><a href="./first-scan/">Fix your first CSP finding <span aria-hidden="true">→</span></a></p>
     </section>
+    <section id="libraries" class="section wrap libraries">
+      <div><h2>Use the same checks in your tools</h2><p class="section-intro">Pass one policy and an observation to the Rust core or its Node.js binding. For example, check whether a script may compile a string. Use the CLI to scan files in CI.</p>
+        <p class="library-links"><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">Try Rust or Node.js locally</a>
+          <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI / SARIF</a>
+          <a href="https://github.com/AkitoTsukahara/csp-inspector/issues/173">Package availability</a></p>
+      </div>
+      <figure class="guide-code"><figcaption>Node.js · JavaScript / TypeScript</figcaption>
+        <pre><code>import { evaluateStringCompilation }
+  from '@akito_tsukahara/csp-inspector'
+
+const policy = "script-src 'none'"
+const check = evaluateStringCompilation(policy)
+
+check.verdict    // BLOCKED
+check.directive  // script-src</code></pre>
+      </figure>
+    </section>
     <section id="faq" class="section faq">
       <div class="wrap split">
         <h2>Q&A</h2>
@@ -126,7 +162,7 @@ Review the specified project in read-only mode and propose changes to improve CS
       <strong>CSP Inspector</strong>
       <a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md">User guide</a>
       <a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub repository</a>
-      <a href="https://github.com/AkitoTsukahara/csp-inspector/issues">Report an issue</a>
+      <a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">Report an issue</a>
     </div>
   </footer>
 </body>

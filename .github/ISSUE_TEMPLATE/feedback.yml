@@ -1,0 +1,37 @@
+name: Feedback / 不具合・改善提案
+description: Report a problem or suggest an improvement. 日本語でもご記入いただけます。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use synthetic data only. No secrets, real policies, private URLs, patches, or vulnerability details.
+        公開されます。架空の例を使い、秘密情報、実際のCSP、非公開URL、パッチ、脆弱性の詳細は記載しないでください。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 対象
+      options:
+        - IDE plugin / IDEプラグイン
+        - CLI / CI
+        - Rust
+        - JavaScript / TypeScript (Node.js)
+        - Documentation / ドキュメント
+        - Other / その他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment / 製品バージョンと利用環境
+      placeholder: CSP Inspector 0.1.6, PhpStorm 2026.3.2, macOS
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What did you observe or want to do? / 現象や実現したいこと
+      description: Include a rule ID and minimal steps when relevant. 該当する場合はルールIDと最小限の再現手順を添えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected outcome / 期待する結果
