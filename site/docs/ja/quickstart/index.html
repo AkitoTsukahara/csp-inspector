@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="最初の指摘を再現し、修正して同じ条件で再検査します。">
+<title>クイックスタート · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../quickstart/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="index.html" aria-current="page">クイックスタート</a></li><li><a href="../configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="../usage/index.html">機能別ガイド</a></li><li><a href="../reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>クイックスタート</h1><p class="lead">最初の指摘を再現し、修正して同じ条件で再検査します。</p>
+<section id="section-1"><h2>IDEで最初のスキャン</h2>
+<p>空のフォルダーを作成し、次の2ファイルを保存してIDEでプロジェクトとして開きます。</p>
+<div class="code-block"><div class="code-head"><span>csp-inspector.json</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-json">{
+  &quot;policy&quot;: &quot;default-src &#39;self&#39;; script-src-attr &#39;none&#39;&quot;,
+  &quot;origin&quot;: &quot;https://example.test&quot;,
+  &quot;exclude&quot;: [&quot;generated/**&quot;],
+  &quot;reportUnknown&quot;: true
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span>index.html</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+&lt;button id=&quot;save&quot; onclick=&quot;this.textContent=&#39;Saved&#39;&quot;&gt;Save&lt;/button&gt;</code></pre></div>
+<ul><li>index.html を開き CSP002（インラインイベントハンドラー）を確認します。表示されない場合は Security → Content Security Policy の検査を有効にします。</li><li>Tools → CSP Inspector スキャンとレポート を開き、プロジェクトをスキャンしてJSONを保存します。</li><li>index.html を変更して app.js を追加します。ポリシーとスキャン条件は変えません。</li></ul>
+<div class="code-block"><div class="code-head"><span>index.html</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+&lt;button id=&quot;save&quot;&gt;Save&lt;/button&gt;
+&lt;script src=&quot;./app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>app.js</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">const button = document.getElementById(&#39;save&#39;);
+button.addEventListener(&#39;click&#39;, () =&gt; {
+  button.textContent = &#39;Saved&#39;;
+});</code></pre></div>
+<p>再スキャンし、JSONと比較 で CSP002 の解消を確認します。実際に配信したページとブラウザー上のCSPでボタンが機能することも確認してください。静的検査だけでは実行時の挙動は保証できません。</p></section>
+<section id="section-2"><h2>CLIで付属サンプルを検査</h2>
+<p>新しい作業フォルダーと新しい出力ファイル名を指定します（POSIXシェル）。初回の依存取得には通信が必要ですが、検査自体はオフラインです。</p>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">git clone --branch v0.1.6 https://github.com/AkitoTsukahara/csp-inspector.git csp-cli-demo
+cd csp-cli-demo
+cargo fetch --locked
+cargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked</code></pre></div>
+<p>CSP002を含む拒否のSARIFが保存され、--fail-on-blocked の終了コードは1になります。2は引数・検査・保存の失敗です。レポートがないことを成功としないでください。</p></section>
+<section id="section-3"><h2>Rustで判定</h2>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">cargo new --bin csp-rust-demo
+cd csp-rust-demo
+cargo add csp-inspector-core@0.1.6</code></pre></div>
+<div class="code-block"><div class="code-head"><span>src/main.rs</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-rust">use csp_inspector_core::{evaluate_string_compilation, Policy, Verdict};
+
+fn main() {
+    let policy = Policy::parse(&quot;script-src &#39;none&#39;&quot;).unwrap();
+    let check = evaluate_string_compilation(&amp;policy, false);
+    assert_eq!(check.verdict, Verdict::Blocked);
+    println!(&quot;{}&quot;, check.reason.code());
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span>実行</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">cargo run</code></pre></div>
+<div class="code-block"><div class="code-head"><span>期待する出力</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">STRING_EVALUATION_BLOCKED</code></pre></div></section>
+<section id="section-4"><h2>Node.jsで判定</h2>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">mkdir csp-node-demo
+cd csp-node-demo
+npm init -y
+npm install @akito_tsukahara/csp-inspector@0.1.6</code></pre></div>
+<div class="code-block"><div class="code-head"><span>check.mjs</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">import { evaluateStringCompilation } from &#39;@akito_tsukahara/csp-inspector&#39;;
+
+const result = evaluateStringCompilation(&quot;script-src &#39;none&#39;&quot;);
+console.log(result.verdict, result.directive, result.reason);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>実行</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">node check.mjs</code></pre></div>
+<div class="code-block"><div class="code-head"><span>期待する出力</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">BLOCKED script-src STRING_EVALUATION_BLOCKED</code></pre></div></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../index.html">前へ：インストール</a><a rel="next" href="../configuration/index.html">次へ：設定</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#section-1">IDEで最初のスキャン</a></li><li><a href="#section-2">CLIで付属サンプルを検査</a></li><li><a href="#section-3">Rustで判定</a></li><li><a href="#section-4">Node.jsで判定</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>

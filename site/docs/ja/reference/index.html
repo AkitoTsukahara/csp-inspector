@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="診断結果を次の確認に利用します。検査不能や未実施を合格として扱いません。">
+<title>リファレンス・トラブル対応 · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../reference/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="../quickstart/index.html">クイックスタート</a></li><li><a href="../configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="../usage/index.html">機能別ガイド</a></li><li><a href="index.html" aria-current="page">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>リファレンス・トラブル対応</h1><p class="lead">診断結果を次の確認に利用します。検査不能や未実施を合格として扱いません。</p>
+<section id="section-1"><h2>結果の読み方</h2>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">結果</th><th scope="col">次の行動</th></tr></thead><tbody><tr><th scope="row">BLOCKED</th><td>コードと適用ディレクティブを確認し、修正して再検査。</td></tr><tr><th scope="row">ALLOWED</th><td>対応する静的観測の範囲で許可。</td></tr><tr><th scope="row">UNKNOWN</th><td>実行時の値、生成HTML等の不足情報を確認。</td></tr><tr><th scope="row">導入候補</th><td>導入予定のポリシーに沿って検討。</td></tr><tr><th scope="row">受容済み・検査失敗</th><td>受容判断を確認、または原因を解消。合格と区別。</td></tr></tbody></table></div></section>
+<section id="section-2"><h2>うまくいかないとき</h2>
+<ul><li>エディターに出ない：検査プロファイル、言語プラグイン、最寄りの有効な設定を確認。</li><li>ファイルが対象外：コンテンツルート、拡張子、範囲、相対除外条件を確認。</li><li>設定が反映されない：保存・再読み込みし再スキャン。</li><li>保存できない：書き込み可能な場所に新しい名前で保存。</li><li>署名・チェックサムの不一致：導入を中止し、信頼できる配布版・対応IDEを確認。</li></ul>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#うまくいかないとき">詳しいトラブル対応</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md">製品仕様</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md">レポート仕様</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">Issueで報告（合成例のみ）</a></li></ul></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../usage/index.html">前へ：機能別ガイド</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#section-1">結果の読み方</a></li><li><a href="#section-2">うまくいかないとき</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>

@@ -1,0 +1,1046 @@
+{
+  "name": "CSP Inspector",
+  "version": "0.1.6",
+  "repo": "https://github.com/AkitoTsukahara/csp-inspector",
+  "release": "https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6",
+  "langs": {
+    "en": [
+      {
+        "id": "",
+        "title": "Installation",
+        "lead": "Choose the interface that fits your task. The same CSP decision core is used across the supported interfaces; their source extraction and runtime coverage differ.",
+        "sections": [
+          {
+            "title": "Choose your interface",
+            "blocks": [
+              {
+                "type": "table",
+                "head": [
+                  "Interface",
+                  "Use it for",
+                  "Availability"
+                ],
+                "rows": [
+                  [
+                    "PhpStorm / IntelliJ IDEA",
+                    "Editor diagnostics and project scans",
+                    "Signed v0.1.6 ZIP; IDE builds 261–263. Marketplace submission pending."
+                  ],
+                  [
+                    "Native CLI",
+                    "Offline HTML / JavaScript / TypeScript scan and SARIF in CI",
+                    "Build from v0.1.6 source; Rust 1.100+ and Git."
+                  ],
+                  [
+                    "Rust",
+                    "Evaluate a supplied policy and observation",
+                    "crates.io; Rust 1.100+."
+                  ],
+                  [
+                    "Node.js",
+                    "Evaluate a supplied policy and observation",
+                    "npm; Node.js 22+; bundled Wasm."
+                  ]
+                ]
+              },
+              {
+                "type": "p",
+                "text": "The libraries do not scan project files or execute a browser. Blade inspection needs the IDE's Blade support; the native CLI is not a Blade analyzer. The scanner does not fetch a deployed CSP."
+              }
+            ]
+          },
+          {
+            "title": "Install the IDE plugin",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "On the release page download csp-inspector-0.1.6.zip, csp-inspector-signing-cert.pem and SHA256SUMS. Keep the ZIP intact. Verify the checksum and the signing certificate fingerprint using the detailed guide before registering the certificate. Stop on a mismatch."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6",
+                    "Release and signed files"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#install-and-update",
+                    "Verification and installation steps"
+                  ]
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Settings → Plugins → gear → Manage Plugin Certificates: add the verified certificate.",
+                  "Choose Install Plugin from Disk, select the ZIP, and restart if prompted.",
+                  "Enable the supported language plugins. Blade in IntelliJ IDEA requires Ultimate and PHP/Blade support."
+                ]
+              },
+              {
+                "type": "p",
+                "text": "Marketplace is not yet the installation path described here. To update, register the documented release update repository; use a trusted matching release ZIP if needed."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#compatibility-and-updates",
+                    "Compatibility and updating"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Install a library",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Run one of these commands inside your own project. They install the published version rather than cloning the plugin repository."
+              },
+              {
+                "type": "code",
+                "label": "Rust",
+                "lang": "sh",
+                "code": "cargo add csp-inspector-core@0.1.6"
+              },
+              {
+                "type": "code",
+                "label": "Node.js",
+                "lang": "sh",
+                "code": "npm install @akito_tsukahara/csp-inspector@0.1.6"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://crates.io/crates/csp-inspector-core/0.1.6",
+                    "crates.io"
+                  ],
+                  [
+                    "https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6",
+                    "npm"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md",
+                    "Library guide"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "CLI and next steps",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Use the native CLI from a checkout of the release; native CLI is not the published core crate. Follow Quickstart for a working scan and the expected exit code."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "Native CLI scope and options"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quickstart",
+        "title": "Quickstart",
+        "lead": "Start with one reproducible finding, then fix it and check the same conditions again.",
+        "sections": [
+          {
+            "title": "First IDE scan",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Create a new empty folder, save these two files, and open the folder as a project in the installed IDE."
+              },
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"policy\": \"default-src 'self'; script-src-attr 'none'\",\n  \"origin\": \"https://example.test\",\n  \"exclude\": [\"generated/**\"],\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "code",
+                "label": "index.html",
+                "lang": "html",
+                "code": "<!doctype html>\n<button id=\"save\" onclick=\"this.textContent='Saved'\">Save</button>"
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Open index.html and confirm CSP002 (inline event handler). If no diagnostic appears, enable Security → Content Security Policy inspections.",
+                  "Open Tools → CSP Inspector Scan and Report, scan the project, and save a JSON baseline.",
+                  "Replace index.html and add app.js as shown. Keep the same policy and scan scope."
+                ]
+              },
+              {
+                "type": "code",
+                "label": "index.html",
+                "lang": "html",
+                "code": "<!doctype html>\n<button id=\"save\">Save</button>\n<script src=\"./app.js\" defer></script>"
+              },
+              {
+                "type": "code",
+                "label": "app.js",
+                "lang": "js",
+                "code": "const button = document.getElementById('save');\nbutton.addEventListener('click', () => {\n  button.textContent = 'Saved';\n});"
+              },
+              {
+                "type": "p",
+                "text": "Rescan, choose Compare with JSON, and check that CSP002 is resolved. Confirm the button still works in the actual served page and its browser CSP; this static result alone is not proof of runtime behavior."
+              }
+            ]
+          },
+          {
+            "title": "Scan the release sample with the CLI",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Use a fresh checkout and a new output filename (POSIX shell). Initial dependency retrieval needs network access; the analysis itself does not."
+              },
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "git clone --branch v0.1.6 https://github.com/AkitoTsukahara/csp-inspector.git csp-cli-demo\ncd csp-cli-demo\ncargo fetch --locked\ncargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked"
+              },
+              {
+                "type": "p",
+                "text": "Expect a SARIF report with blocked findings, including CSP002, and exit 1 with --fail-on-blocked. Exit 2 indicates an argument, scan or output failure. Inspect the report rather than treating a missing report as success."
+              }
+            ]
+          },
+          {
+            "title": "Use the Rust library",
+            "blocks": [
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "cargo new --bin csp-rust-demo\ncd csp-rust-demo\ncargo add csp-inspector-core@0.1.6"
+              },
+              {
+                "type": "code",
+                "label": "src/main.rs",
+                "lang": "rust",
+                "code": "use csp_inspector_core::{evaluate_string_compilation, Policy, Verdict};\n\nfn main() {\n    let policy = Policy::parse(\"script-src 'none'\").unwrap();\n    let check = evaluate_string_compilation(&policy, false);\n    assert_eq!(check.verdict, Verdict::Blocked);\n    println!(\"{}\", check.reason.code());\n}"
+              },
+              {
+                "type": "code",
+                "label": "Run",
+                "lang": "sh",
+                "code": "cargo run"
+              },
+              {
+                "type": "code",
+                "label": "Expected output",
+                "lang": "text",
+                "code": "STRING_EVALUATION_BLOCKED"
+              }
+            ]
+          },
+          {
+            "title": "Use Node.js",
+            "blocks": [
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "mkdir csp-node-demo\ncd csp-node-demo\nnpm init -y\nnpm install @akito_tsukahara/csp-inspector@0.1.6"
+              },
+              {
+                "type": "code",
+                "label": "check.mjs",
+                "lang": "js",
+                "code": "import { evaluateStringCompilation } from '@akito_tsukahara/csp-inspector';\n\nconst result = evaluateStringCompilation(\"script-src 'none'\");\nconsole.log(result.verdict, result.directive, result.reason);"
+              },
+              {
+                "type": "code",
+                "label": "Run",
+                "lang": "sh",
+                "code": "node check.mjs"
+              },
+              {
+                "type": "code",
+                "label": "Expected output",
+                "lang": "text",
+                "code": "BLOCKED script-src STRING_EVALUATION_BLOCKED"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "configuration",
+        "title": "Configuration",
+        "lead": "Use the policy that the deployed application intends to enforce. Static checks do not automatically obtain production headers.",
+        "sections": [
+          {
+            "title": "Project settings",
+            "blocks": [
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"policy\": \"default-src 'self'; script-src-attr 'none'\",\n  \"origin\": \"https://example.test\",\n  \"exclude\": [\"generated/**\"],\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "table",
+                "head": [
+                  "Key",
+                  "Meaning"
+                ],
+                "rows": [
+                  [
+                    "policy",
+                    "One CSP header value."
+                  ],
+                  [
+                    "origin",
+                    "Application origin for resolving applicable self checks."
+                  ],
+                  [
+                    "exclude",
+                    "Globs relative to this configuration file."
+                  ],
+                  [
+                    "reportUnknown",
+                    "Show findings that require additional runtime facts."
+                  ],
+                  [
+                    "includeDefaultExcluded",
+                    "At the root, opt managed files into the normally excluded directories."
+                  ],
+                  [
+                    "acceptedFindings",
+                    "Record reviewed findings; matching location and source hash are required."
+                  ]
+                ]
+              },
+              {
+                "type": "p",
+                "text": "Only the nearest configuration applies; parent and child policy files are not merged. Scan form globs are relative to the project root. Save changes, then rescan."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md#設定探索",
+                    "Exact configuration contract"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#受容済みの指摘を記録する",
+                    "Review accepted findings"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Before a policy is deployed",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "With no discovered policy, IDE findings can identify adoption candidates. A candidate is not the same as a violation of a configured policy. Review generated HTML and runtime facts before changing production settings."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "usage",
+        "title": "Feature guides",
+        "lead": "Choose a task, and follow the linked detailed procedure when the result depends on IDE or browser behavior.",
+        "sections": [
+          {
+            "title": "Editor and scans",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "Use the editor to inspect supported HTML, JS/TS and Blade with the required language plugins.",
+                  "Select Tools → CSP Inspector Scan and Report for a file, directory or project; use consistent exclusions and scope.",
+                  "For HTML/JS/TS scans without IDE, use the native CLI. Use the IDE headless path when supported Blade or project type resolution is needed."
+                ]
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md",
+                    "IDE user guide"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "Native CLI"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "Reports and CI"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Refine a policy safely",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Inline handlers (CSP002), string evaluation (CSP004–006), external resource findings and CSP configuration diagnostics are different checks. Do not weaken production CSP just to hide findings. Prefer behavior-preserving fixes and verify runtime behavior."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md",
+                    "Rules and supported observations"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#最初の指摘を修正する",
+                    "Fix and compare example"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Review and compare",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Save HTML for reading, JSON for same-scope comparison and SARIF for compatible tools. Inspect new, continued, resolved and incomparable findings. Accept a finding only after review. Reports contain relative paths and diagnostics: review them before sharing, including with an AI agent."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "Report formats, comparisons and SARIF"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/site/csp-review.md",
+                    "Read-only agent review prompt"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md",
+                    "Data handling"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reference",
+        "title": "Reference & troubleshooting",
+        "lead": "Use the diagnostic result to plan the next check; do not treat an incomplete scan as a pass.",
+        "sections": [
+          {
+            "title": "Read a result",
+            "blocks": [
+              {
+                "type": "table",
+                "head": [
+                  "Result",
+                  "Action"
+                ],
+                "rows": [
+                  [
+                    "BLOCKED",
+                    "Review the observed code and effective directive; fix and retest."
+                  ],
+                  [
+                    "ALLOWED",
+                    "Only the supported static observation is allowed."
+                  ],
+                  [
+                    "UNKNOWN",
+                    "Obtain runtime values, generated markup or other missing evidence."
+                  ],
+                  [
+                    "Adoption candidate",
+                    "Review in the context of the future policy."
+                  ],
+                  [
+                    "Accepted / scan failure",
+                    "Review the acceptance or resolve the reported failure; keep separate from pass."
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Troubleshooting",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "No editor finding: check the inspection profile, language plugin and nearest valid CSP configuration.",
+                  "Missing files: confirm content roots, supported extensions, selected scope and relative exclusions.",
+                  "No updated result: save/reload configuration and run the scan again.",
+                  "Cannot save: choose a writable folder and new output name.",
+                  "Plugin warning or checksum mismatch: stop installation; check the verified release and IDE compatibility."
+                ]
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#troubleshooting",
+                    "More troubleshooting"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md",
+                    "Specification"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "Report reference"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md",
+                    "Support"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose",
+                    "Report an issue (synthetic examples only)"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "ja": [
+      {
+        "id": "",
+        "title": "インストール",
+        "lead": "利用したい検査経路を選びます。同じCSP判定コアを使いますが、ファイルの抽出方法・対応範囲は経路によって異なります。",
+        "sections": [
+          {
+            "title": "利用経路を選ぶ",
+            "blocks": [
+              {
+                "type": "table",
+                "head": [
+                  "経路",
+                  "用途",
+                  "導入状況"
+                ],
+                "rows": [
+                  [
+                    "PhpStorm / IntelliJ IDEA",
+                    "エディター診断・プロジェクト一括スキャン",
+                    "署名済み v0.1.6 ZIP。IDE 261～263系。Marketplace審査中。"
+                  ],
+                  [
+                    "ネイティブCLI",
+                    "CIでHTML・JavaScript・TypeScriptを検査しSARIF出力",
+                    "v0.1.6のソースからビルド。Rust 1.100以上・Git。"
+                  ],
+                  [
+                    "Rust",
+                    "ポリシーと抽出済み観測値を判定",
+                    "crates.io公開版。Rust 1.100以上。"
+                  ],
+                  [
+                    "Node.js",
+                    "ポリシーと抽出済み観測値を判定",
+                    "npm公開版。Node.js 22以上。Wasm同梱。"
+                  ]
+                ]
+              },
+              {
+                "type": "p",
+                "text": "ライブラリはファイル探索やブラウザー実行をしません。Bladeの検査はIDEのBlade機能が必要です。ネイティブCLIはBladeの解析対象外です。配信中のCSPは自動取得しません。"
+              }
+            ]
+          },
+          {
+            "title": "IDEプラグインを導入する",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "リリースページから csp-inspector-0.1.6.zip、csp-inspector-signing-cert.pem、SHA256SUMS を取得します。ZIPは展開せず、利用ガイドの手順でチェックサムと証明書のフィンガープリントを照合してください。不一致なら中止します。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6",
+                    "署名済み配布ファイル"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#インストールと更新",
+                    "照合と証明書登録の手順"
+                  ]
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Settings → Plugins → 歯車 → Manage Plugin Certificates で確認済み証明書を登録。",
+                  "Install Plugin from Disk でZIPを選び、必要ならIDEを再起動。",
+                  "対象の言語プラグインを有効化。IntelliJ IDEAのBlade検査にはUltimateとPHP・Blade機能が必要。"
+                ]
+              },
+              {
+                "type": "p",
+                "text": "Marketplace掲載後の手順とは区別します。更新元の登録手順と対応IDEを確認して更新してください。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#対応環境と更新",
+                    "対応環境と更新"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "ライブラリを導入する",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "自分のプロジェクトでいずれかのコマンドを実行します。プラグインのソース取得は不要です。"
+              },
+              {
+                "type": "code",
+                "label": "Rust",
+                "lang": "sh",
+                "code": "cargo add csp-inspector-core@0.1.6"
+              },
+              {
+                "type": "code",
+                "label": "Node.js",
+                "lang": "sh",
+                "code": "npm install @akito_tsukahara/csp-inspector@0.1.6"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://crates.io/crates/csp-inspector-core/0.1.6",
+                    "crates.io"
+                  ],
+                  [
+                    "https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6",
+                    "npm"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md",
+                    "ライブラリガイド"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "CLIと次のステップ",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "ネイティブCLIは公開コアクレートとは別です。リリースのソースを取得し、クイックスタートでスキャンと終了コードを確認します。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "CLIの対応範囲とオプション"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quickstart",
+        "title": "クイックスタート",
+        "lead": "最初の指摘を再現し、修正して同じ条件で再検査します。",
+        "sections": [
+          {
+            "title": "IDEで最初のスキャン",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "空のフォルダーを作成し、次の2ファイルを保存してIDEでプロジェクトとして開きます。"
+              },
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"policy\": \"default-src 'self'; script-src-attr 'none'\",\n  \"origin\": \"https://example.test\",\n  \"exclude\": [\"generated/**\"],\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "code",
+                "label": "index.html",
+                "lang": "html",
+                "code": "<!doctype html>\n<button id=\"save\" onclick=\"this.textContent='Saved'\">Save</button>"
+              },
+              {
+                "type": "list",
+                "items": [
+                  "index.html を開き CSP002（インラインイベントハンドラー）を確認します。表示されない場合は Security → Content Security Policy の検査を有効にします。",
+                  "Tools → CSP Inspector スキャンとレポート を開き、プロジェクトをスキャンしてJSONを保存します。",
+                  "index.html を変更して app.js を追加します。ポリシーとスキャン条件は変えません。"
+                ]
+              },
+              {
+                "type": "code",
+                "label": "index.html",
+                "lang": "html",
+                "code": "<!doctype html>\n<button id=\"save\">Save</button>\n<script src=\"./app.js\" defer></script>"
+              },
+              {
+                "type": "code",
+                "label": "app.js",
+                "lang": "js",
+                "code": "const button = document.getElementById('save');\nbutton.addEventListener('click', () => {\n  button.textContent = 'Saved';\n});"
+              },
+              {
+                "type": "p",
+                "text": "再スキャンし、JSONと比較 で CSP002 の解消を確認します。実際に配信したページとブラウザー上のCSPでボタンが機能することも確認してください。静的検査だけでは実行時の挙動は保証できません。"
+              }
+            ]
+          },
+          {
+            "title": "CLIで付属サンプルを検査",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "新しい作業フォルダーと新しい出力ファイル名を指定します（POSIXシェル）。初回の依存取得には通信が必要ですが、検査自体はオフラインです。"
+              },
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "git clone --branch v0.1.6 https://github.com/AkitoTsukahara/csp-inspector.git csp-cli-demo\ncd csp-cli-demo\ncargo fetch --locked\ncargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked"
+              },
+              {
+                "type": "p",
+                "text": "CSP002を含む拒否のSARIFが保存され、--fail-on-blocked の終了コードは1になります。2は引数・検査・保存の失敗です。レポートがないことを成功としないでください。"
+              }
+            ]
+          },
+          {
+            "title": "Rustで判定",
+            "blocks": [
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "cargo new --bin csp-rust-demo\ncd csp-rust-demo\ncargo add csp-inspector-core@0.1.6"
+              },
+              {
+                "type": "code",
+                "label": "src/main.rs",
+                "lang": "rust",
+                "code": "use csp_inspector_core::{evaluate_string_compilation, Policy, Verdict};\n\nfn main() {\n    let policy = Policy::parse(\"script-src 'none'\").unwrap();\n    let check = evaluate_string_compilation(&policy, false);\n    assert_eq!(check.verdict, Verdict::Blocked);\n    println!(\"{}\", check.reason.code());\n}"
+              },
+              {
+                "type": "code",
+                "label": "実行",
+                "lang": "sh",
+                "code": "cargo run"
+              },
+              {
+                "type": "code",
+                "label": "期待する出力",
+                "lang": "text",
+                "code": "STRING_EVALUATION_BLOCKED"
+              }
+            ]
+          },
+          {
+            "title": "Node.jsで判定",
+            "blocks": [
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "mkdir csp-node-demo\ncd csp-node-demo\nnpm init -y\nnpm install @akito_tsukahara/csp-inspector@0.1.6"
+              },
+              {
+                "type": "code",
+                "label": "check.mjs",
+                "lang": "js",
+                "code": "import { evaluateStringCompilation } from '@akito_tsukahara/csp-inspector';\n\nconst result = evaluateStringCompilation(\"script-src 'none'\");\nconsole.log(result.verdict, result.directive, result.reason);"
+              },
+              {
+                "type": "code",
+                "label": "実行",
+                "lang": "sh",
+                "code": "node check.mjs"
+              },
+              {
+                "type": "code",
+                "label": "期待する出力",
+                "lang": "text",
+                "code": "BLOCKED script-src STRING_EVALUATION_BLOCKED"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "configuration",
+        "title": "設定",
+        "lead": "実際に導入したいCSPを指定します。配信中のヘッダーを自動取得することはありません。",
+        "sections": [
+          {
+            "title": "プロジェクト設定",
+            "blocks": [
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"policy\": \"default-src 'self'; script-src-attr 'none'\",\n  \"origin\": \"https://example.test\",\n  \"exclude\": [\"generated/**\"],\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "table",
+                "head": [
+                  "キー",
+                  "意味"
+                ],
+                "rows": [
+                  [
+                    "policy",
+                    "単一のCSPヘッダー値。"
+                  ],
+                  [
+                    "origin",
+                    "'self' 等を確認するアプリのオリジン。"
+                  ],
+                  [
+                    "exclude",
+                    "設定ファイルからの相対glob。"
+                  ],
+                  [
+                    "reportUnknown",
+                    "実行時情報が必要な判定不能を表示。"
+                  ],
+                  [
+                    "includeDefaultExcluded",
+                    "ルートで既定除外ディレクトリ内の管理対象を戻す。"
+                  ],
+                  [
+                    "acceptedFindings",
+                    "レビュー済みの指摘を記録。位置とソースハッシュが一致する場合に適用。"
+                  ]
+                ]
+              },
+              {
+                "type": "p",
+                "text": "最寄りの設定だけが適用され、親子の設定は合成されません。スキャン画面の除外globはプロジェクトルートが基準です。保存して再スキャンします。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md#設定探索",
+                    "設定の仕様"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#受容済みの指摘を記録する",
+                    "受容済み指摘の記録"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "CSP未導入の場合",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "設定が見つからない場合は導入候補を表示できます。設定済みポリシー違反とは異なります。生成HTMLや実行時の情報を確認してから、本番の設定を変更してください。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "usage",
+        "title": "機能別ガイド",
+        "lead": "用途から使い方を選びます。IDEやブラウザーに依存する操作の詳細は各ガイドを参照してください。",
+        "sections": [
+          {
+            "title": "エディターと一括スキャン",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "対応言語プラグインでHTML、JS/TS、Bladeをエディター検査。",
+                  "Tools → CSP Inspector スキャンとレポート でファイル・フォルダー・プロジェクトを検査。同じ範囲と除外条件を使用。",
+                  "IDE不要のHTML/JS/TSにはネイティブCLI。Blade・プロジェクト型解決が必要なら対応IDEのヘッドレス経路。"
+                ]
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md",
+                    "IDE利用ガイド"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "ネイティブCLI"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "レポートとCI"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "ポリシーを安全に改善",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "インラインイベント（CSP002）、文字列評価（CSP004～006）、外部リソース、ポリシー自体の診断は異なる検査です。警告を消すために本番CSPを安易に緩和せず、挙動を保つ修正と実行時の確認を行います。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md",
+                    "検査ルールと対応範囲"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#最初の指摘を修正する",
+                    "修正と比較の例"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "結果をレビュー・比較する",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "閲覧にはHTML、同じ条件での差分比較にはJSON、対応ツールにはSARIFを保存。新規・解消・継続・比較不能を確認し、受容はレビュー後に行います。相対パスや診断も機密情報になり得るため、AIなどに共有する前に確認します。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "形式・比較・SARIF"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/site/ja/csp-review.md",
+                    "読み取り専用のAIレビュー依頼文"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md",
+                    "データの取り扱い"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reference",
+        "title": "リファレンス・トラブル対応",
+        "lead": "診断結果を次の確認に利用します。検査不能や未実施を合格として扱いません。",
+        "sections": [
+          {
+            "title": "結果の読み方",
+            "blocks": [
+              {
+                "type": "table",
+                "head": [
+                  "結果",
+                  "次の行動"
+                ],
+                "rows": [
+                  [
+                    "BLOCKED",
+                    "コードと適用ディレクティブを確認し、修正して再検査。"
+                  ],
+                  [
+                    "ALLOWED",
+                    "対応する静的観測の範囲で許可。"
+                  ],
+                  [
+                    "UNKNOWN",
+                    "実行時の値、生成HTML等の不足情報を確認。"
+                  ],
+                  [
+                    "導入候補",
+                    "導入予定のポリシーに沿って検討。"
+                  ],
+                  [
+                    "受容済み・検査失敗",
+                    "受容判断を確認、または原因を解消。合格と区別。"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "title": "うまくいかないとき",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "エディターに出ない：検査プロファイル、言語プラグイン、最寄りの有効な設定を確認。",
+                  "ファイルが対象外：コンテンツルート、拡張子、範囲、相対除外条件を確認。",
+                  "設定が反映されない：保存・再読み込みし再スキャン。",
+                  "保存できない：書き込み可能な場所に新しい名前で保存。",
+                  "署名・チェックサムの不一致：導入を中止し、信頼できる配布版・対応IDEを確認。"
+                ]
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#うまくいかないとき",
+                    "詳しいトラブル対応"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md",
+                    "製品仕様"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "レポート仕様"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md",
+                    "サポート"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose",
+                    "Issueで報告（合成例のみ）"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

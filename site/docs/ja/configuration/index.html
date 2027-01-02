@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="実際に導入したいCSPを指定します。配信中のヘッダーを自動取得することはありません。">
+<title>設定 · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../configuration/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="../quickstart/index.html">クイックスタート</a></li><li><a href="index.html" aria-current="page">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="../usage/index.html">機能別ガイド</a></li><li><a href="../reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>設定</h1><p class="lead">実際に導入したいCSPを指定します。配信中のヘッダーを自動取得することはありません。</p>
+<section id="section-1"><h2>プロジェクト設定</h2>
+<div class="code-block"><div class="code-head"><span>csp-inspector.json</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-json">{
+  &quot;policy&quot;: &quot;default-src &#39;self&#39;; script-src-attr &#39;none&#39;&quot;,
+  &quot;origin&quot;: &quot;https://example.test&quot;,
+  &quot;exclude&quot;: [&quot;generated/**&quot;],
+  &quot;reportUnknown&quot;: true
+}</code></pre></div>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">キー</th><th scope="col">意味</th></tr></thead><tbody><tr><th scope="row">policy</th><td>単一のCSPヘッダー値。</td></tr><tr><th scope="row">origin</th><td>&#39;self&#39; 等を確認するアプリのオリジン。</td></tr><tr><th scope="row">exclude</th><td>設定ファイルからの相対glob。</td></tr><tr><th scope="row">reportUnknown</th><td>実行時情報が必要な判定不能を表示。</td></tr><tr><th scope="row">includeDefaultExcluded</th><td>ルートで既定除外ディレクトリ内の管理対象を戻す。</td></tr><tr><th scope="row">acceptedFindings</th><td>レビュー済みの指摘を記録。位置とソースハッシュが一致する場合に適用。</td></tr></tbody></table></div>
+<p>最寄りの設定だけが適用され、親子の設定は合成されません。スキャン画面の除外globはプロジェクトルートが基準です。保存して再スキャンします。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md#設定探索">設定の仕様</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#受容済みの指摘を記録する">受容済み指摘の記録</a></li></ul></section>
+<section id="section-2"><h2>CSP未導入の場合</h2>
+<p>設定が見つからない場合は導入候補を表示できます。設定済みポリシー違反とは異なります。生成HTMLや実行時の情報を確認してから、本番の設定を変更してください。</p></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../quickstart/index.html">前へ：クイックスタート</a><a rel="next" href="../usage/index.html">次へ：機能別ガイド</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#section-1">プロジェクト設定</a></li><li><a href="#section-2">CSP未導入の場合</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>

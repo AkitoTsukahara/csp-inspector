@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="利用したい検査経路を選びます。同じCSP判定コアを使いますが、ファイルの抽出方法・対応範囲は経路によって異なります。">
+<title>インストール · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../docs.css">
+<script defer src="../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="index.html" aria-current="page">インストール</a></li><li><a href="quickstart/index.html">クイックスタート</a></li><li><a href="configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="usage/index.html">機能別ガイド</a></li><li><a href="reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>インストール</h1><p class="lead">利用したい検査経路を選びます。同じCSP判定コアを使いますが、ファイルの抽出方法・対応範囲は経路によって異なります。</p>
+<section id="section-1"><h2>利用経路を選ぶ</h2>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">経路</th><th scope="col">用途</th><th scope="col">導入状況</th></tr></thead><tbody><tr><th scope="row">PhpStorm / IntelliJ IDEA</th><td>エディター診断・プロジェクト一括スキャン</td><td>署名済み v0.1.6 ZIP。IDE 261～263系。Marketplace審査中。</td></tr><tr><th scope="row">ネイティブCLI</th><td>CIでHTML・JavaScript・TypeScriptを検査しSARIF出力</td><td>v0.1.6のソースからビルド。Rust 1.100以上・Git。</td></tr><tr><th scope="row">Rust</th><td>ポリシーと抽出済み観測値を判定</td><td>crates.io公開版。Rust 1.100以上。</td></tr><tr><th scope="row">Node.js</th><td>ポリシーと抽出済み観測値を判定</td><td>npm公開版。Node.js 22以上。Wasm同梱。</td></tr></tbody></table></div>
+<p>ライブラリはファイル探索やブラウザー実行をしません。Bladeの検査はIDEのBlade機能が必要です。ネイティブCLIはBladeの解析対象外です。配信中のCSPは自動取得しません。</p></section>
+<section id="section-2"><h2>IDEプラグインを導入する</h2>
+<p>リリースページから csp-inspector-0.1.6.zip、csp-inspector-signing-cert.pem、SHA256SUMS を取得します。ZIPは展開せず、利用ガイドの手順でチェックサムと証明書のフィンガープリントを照合してください。不一致なら中止します。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">署名済み配布ファイル</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#インストールと更新">照合と証明書登録の手順</a></li></ul>
+<ul><li>Settings → Plugins → 歯車 → Manage Plugin Certificates で確認済み証明書を登録。</li><li>Install Plugin from Disk でZIPを選び、必要ならIDEを再起動。</li><li>対象の言語プラグインを有効化。IntelliJ IDEAのBlade検査にはUltimateとPHP・Blade機能が必要。</li></ul>
+<p>Marketplace掲載後の手順とは区別します。更新元の登録手順と対応IDEを確認して更新してください。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md#対応環境と更新">対応環境と更新</a></li></ul></section>
+<section id="section-3"><h2>ライブラリを導入する</h2>
+<p>自分のプロジェクトでいずれかのコマンドを実行します。プラグインのソース取得は不要です。</p>
+<div class="code-block"><div class="code-head"><span>Rust</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">cargo add csp-inspector-core@0.1.6</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Node.js</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">npm install @akito_tsukahara/csp-inspector@0.1.6</code></pre></div>
+<ul class="links"><li><a href="https://crates.io/crates/csp-inspector-core/0.1.6">crates.io</a></li><li><a href="https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6">npm</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">ライブラリガイド</a></li></ul></section>
+<section id="section-4"><h2>CLIと次のステップ</h2>
+<p>ネイティブCLIは公開コアクレートとは別です。リリースのソースを取得し、クイックスタートでスキャンと終了コードを確認します。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLIの対応範囲とオプション</a></li></ul></section>
+<nav class="pagination" aria-label="前後のページ"><span></span><a rel="next" href="quickstart/index.html">次へ：クイックスタート</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#section-1">利用経路を選ぶ</a></li><li><a href="#section-2">IDEプラグインを導入する</a></li><li><a href="#section-3">ライブラリを導入する</a></li><li><a href="#section-4">CLIと次のステップ</a></li></ul></nav></aside></div>
+<footer><a href="../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>
