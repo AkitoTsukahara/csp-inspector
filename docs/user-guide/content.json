@@ -438,6 +438,900 @@
                 ]
               }
             ]
+          },
+          {
+            "id": "detailed-guides",
+            "title": "Detailed guides",
+            "blocks": [
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "../code-rules/index.html",
+                    "Code rule reference"
+                  ],
+                  [
+                    "../policy-rules/index.html",
+                    "Policy rule reference"
+                  ],
+                  [
+                    "../blade-ci/index.html",
+                    "Laravel / Blade and CI cookbook"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "code-rules",
+        "title": "Code rule reference",
+        "lead": "Reproduce a rule by ID in a synthetic static fixture, fix it, and rescan.",
+        "sections": [
+          {
+            "id": "how-to-use",
+            "title": "How to reproduce and verify",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "In a throwaway project put the indicated policy in csp-inspector.json with origin https://example.test and reportUnknown=true. Use the corresponding HTML or JS file. These are static fixtures: do not execute browser code or fetch any URL. Other findings may remain. Without a policy, results are adoption candidates, not confirmed violations."
+              },
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"origin\": \"https://example.test\",\n  \"policy\": \"script-src-attr 'none'\",\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "p",
+                "text": "Use Code → Inspect Code or Tools → CSP Inspector Scan and Report. Rescan identical scope, extensions and policy, then compare JSON. ALLOWED is a supported decision, not proof of browser behavior."
+              }
+            ]
+          },
+          {
+            "id": "csp001",
+            "title": "CSP001 — Inline script",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src-elem → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<script>document.title = 'Demo';</script>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<script src=\"./app.js\" defer></script>"
+              },
+              {
+                "type": "p",
+                "text": "Move the statement to app.js. Runtime nonce/hash and non-executable data blocks require separate review."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp002",
+            "title": "CSP002 — Event-handler attribute",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src-attr → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src-attr 'none'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<button id=\"save\" onclick=\"this.textContent='Saved'\">Save</button>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<button id=\"save\">Save</button>\n<script src=\"./app.js\" defer></script>"
+              },
+              {
+                "type": "p",
+                "text": "Register a click listener in app.js. Standard built-in element event attributes are checked, not arbitrary custom on* attributes."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp003",
+            "title": "CSP003 — javascript: navigation",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src-elem → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<a href=\"javascript:void(0)\">Open</a>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<button id=\"open\" type=\"button\">Open</button>"
+              },
+              {
+                "type": "p",
+                "text": "Use a real link or an event listener in an allowed external script. Links, frames and forms are covered; overriding srcdoc and dialog-closing forms are excluded."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp004",
+            "title": "CSP004 — String eval",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "js",
+                "code": "const result = eval('1 + 2');"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "js",
+                "code": "const result = 1 + 2;"
+              },
+              {
+                "type": "p",
+                "text": "Replace evaluation with ordinary code or a restricted data parser. Direct built-in calls are checked; ambiguous arguments may be UNKNOWN."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp005",
+            "title": "CSP005 — Function constructor",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "js",
+                "code": "const add = new Function('a', 'b', 'return a + b');"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "js",
+                "code": "const add = (a, b) => a + b;"
+              },
+              {
+                "type": "p",
+                "text": "Use a normal function. Direct resolved built-in Function calls are checked regardless of argument shape."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp006",
+            "title": "CSP006 — String timer",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "js",
+                "code": "setTimeout('document.title = \"Demo\"', 100);"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "js",
+                "code": "setTimeout(() => { document.title = 'Demo'; }, 100);"
+              },
+              {
+                "type": "p",
+                "text": "Pass a callback instead of a string (also setInterval). Shadowed local functions are excluded; uncertain types/references may be UNKNOWN."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp007",
+            "title": "CSP007 — Inline style block",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: style-src-elem → style-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "style-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<style>.demo { color: blue; }</style>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<link rel=\"stylesheet\" href=\"./app.css\">"
+              },
+              {
+                "type": "p",
+                "text": "Place the declaration in app.css. A rendered hash cannot be determined from incomplete static text."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp008",
+            "title": "CSP008 — Inline style attribute",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: style-src-attr → style-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "style-src-attr 'none'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<p style=\"color: blue\">Demo</p>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<p class=\"demo\">Demo</p>"
+              },
+              {
+                "type": "p",
+                "text": "Define .demo in an allowed stylesheet; verify computed styles in a browser. This is not a general JavaScript mutation check."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp009",
+            "title": "CSP009 — External script",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: script-src-elem → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<script src=\"https://cdn.example.test/app.js\"></script>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<script src=\"/app.js\" defer></script>"
+              },
+              {
+                "type": "p",
+                "text": "Use a reviewed same-origin asset. strict-dynamic changes parser-inserted classic scripts; modules, Blade, dynamic insertion and runtime nonce/integrity have limits."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp010",
+            "title": "CSP010 — External stylesheet",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: style-src-elem → style-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "style-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<link rel=\"stylesheet\" href=\"https://cdn.example.test/app.css\">"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<link rel=\"stylesheet\" href=\"/app.css\">"
+              },
+              {
+                "type": "p",
+                "text": "Use an approved stylesheet. Nonce or document-relative path conditions can require runtime evidence."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp011",
+            "title": "CSP011 — Image src",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: img-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "img-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<img alt=\"Demo\" src=\"https://img.example.test/demo.png\">"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<img alt=\"Demo\" src=\"/images/demo.png\">"
+              },
+              {
+                "type": "p",
+                "text": "Use approved assets. Responsive/runtime image selection needs separate observation."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp013",
+            "title": "CSP013 — Frame src",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: frame-src → child-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "frame-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "html",
+                "code": "<iframe title=\"Demo\" src=\"https://frame.example.test/demo\"></iframe>"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "html",
+                "code": "<iframe title=\"Demo\" src=\"/demo\"></iframe>"
+              },
+              {
+                "type": "p",
+                "text": "Use an approved frame or remove embedding. srcdoc is excluded; frame-ancestors is a separate constraint on inbound embedding."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "csp014",
+            "title": "CSP014 — Browser fetch",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Directive / fallback: connect-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "Example policy value",
+                "lang": "text",
+                "code": "connect-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Before (static fixture)",
+                "lang": "js",
+                "code": "fetch('https://api.example.test/demo');"
+              },
+              {
+                "type": "code",
+                "label": "After (example change)",
+                "lang": "js",
+                "code": "fetch('https://example.test/api/demo');"
+              },
+              {
+                "type": "p",
+                "text": "Static only: do not execute these calls. Relative/dynamic URLs are UNKNOWN; aliases, XHR, WebSocket and redirects are out of scope."
+              },
+              {
+                "type": "p",
+                "text": "Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately."
+              }
+            ]
+          },
+          {
+            "id": "coverage",
+            "title": "Coverage and source of truth",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "CSP012 is not an active listed rule. JavaScript needs IDE language support; the CLI uses file-level resolution. Blade is IDE-only. Review delivered headers, multiple policies, runtime DOM, nonce/hash and browser behavior separately."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/README.md#what-it-checks",
+                    "Authoritative code rule list"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md",
+                    "Decision contract"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "CLI"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "policy-rules",
+        "title": "Policy rule reference",
+        "lead": "Review the configured CSP separately from code conflicts.",
+        "sections": [
+          {
+            "id": "policy-editor",
+            "title": "Policy inspection",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Open csp-inspector.json with IDE JSON support enabled, select Content Security Policy: policy configuration. Put each example in the policy string; rescan that document. Other independent prompts may remain."
+              }
+            ]
+          },
+          {
+            "id": "cspp001",
+            "title": "CSPP001 — Duplicate directive",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Configuration warning."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "script-src 'self'; script-src 'none'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "Later duplicates are ignored. Confirm the intended policy before editing."
+              }
+            ]
+          },
+          {
+            "id": "cspp002",
+            "title": "CSPP002 — 'none' mixed with sources",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Configuration warning."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "img-src 'none' 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "img-src 'none'"
+              },
+              {
+                "type": "p",
+                "text": "Choose denial or a reviewed allowed source list; this example chooses denial."
+              }
+            ]
+          },
+          {
+            "id": "cspp003",
+            "title": "CSPP003 — Unsafe string evaluation",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Review prompt (weak warning)."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "script-src 'self' 'unsafe-eval'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "Remove string compilation and review dependencies first."
+              }
+            ]
+          },
+          {
+            "id": "cspp004",
+            "title": "CSPP004 — Unsafe inline execution",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Review prompt (weak warning)."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "script-src 'self' 'unsafe-inline'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "Migrate inline code first. Syntactically valid nonce/hash and strict-dynamic affect this finding; malformed candidates may be UNKNOWN."
+              }
+            ]
+          },
+          {
+            "id": "cspp005",
+            "title": "CSPP005 — Missing base-uri",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Review prompt (weak warning)."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "default-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "default-src 'self'; base-uri 'none'"
+              },
+              {
+                "type": "p",
+                "text": "If a base element is required, choose a restrictive reviewed source instead."
+              }
+            ]
+          },
+          {
+            "id": "cspp006",
+            "title": "CSPP006 — Missing frame-ancestors",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Review prompt (weak warning)."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "default-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "default-src 'self'; frame-ancestors 'none'"
+              },
+              {
+                "type": "p",
+                "text": "Choose permitted embedding parents; default-src is not a substitute."
+              }
+            ]
+          },
+          {
+            "id": "cspp007",
+            "title": "CSPP007 — Likely directive typo",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Review prompt (weak warning)."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "script-scr 'self'"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "Reported only for a unique one-edit or adjacent transposition candidate."
+              }
+            ]
+          },
+          {
+            "id": "cspp008",
+            "title": "CSPP008 — Likely missing quotes",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Review prompt (weak warning)."
+              },
+              {
+                "type": "code",
+                "label": "Before (policy value)",
+                "lang": "text",
+                "code": "script-src self"
+              },
+              {
+                "type": "code",
+                "label": "Reviewed example",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "Unquoted tokens might be intentional hostnames; confirm before changing."
+              }
+            ]
+          },
+          {
+            "id": "limits",
+            "title": "Limits",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "A missing warning is not proof of security. The inspector does not rewrite policies, inspect delivered headers, multiple policies, Report-Only, meta CSP or distinct browsers. Verify runtime behavior."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md#ポリシー自体の診断",
+                    "Policy diagnostic contract"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "blade-ci",
+        "title": "Laravel / Blade and CI cookbook",
+        "lead": "Adopt a stricter policy, review exceptions, and compare changes without conflating static and runtime evidence.",
+        "sections": [
+          {
+            "id": "blade",
+            "title": "Blade template migration",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Use PhpStorm with Blade support or IntelliJ IDEA with compatible PHP/Blade support. This synthetic template is for static inspection, not a complete deployable application."
+              },
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"origin\": \"https://example.test\",\n  \"policy\": \"default-src 'self'; script-src-attr 'none'; script-src 'self'\",\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "code",
+                "label": "resources/views/demo.blade.php — before",
+                "lang": "html",
+                "code": "<button id=\"save\" onclick=\"this.textContent='Saved'\">Save</button>"
+              },
+              {
+                "type": "code",
+                "label": "resources/views/demo.blade.php — after",
+                "lang": "html",
+                "code": "<button id=\"save\">Save</button>\n<script src=\"{{ asset('js/demo.js') }}\" defer></script>"
+              },
+              {
+                "type": "code",
+                "label": "public/js/demo.js",
+                "lang": "js",
+                "code": "document.getElementById('save')?.addEventListener('click', (event) => {\n  event.currentTarget.textContent = 'Saved';\n});"
+              },
+              {
+                "type": "p",
+                "text": "Expect the static CSP002 candidate to disappear. The asset() expansion may be UNKNOWN. The inspector does not run Blade or resolve includes, components or PHP strings. Verify the generated HTML, asset URL and delivered CSP in a test browser."
+              }
+            ]
+          },
+          {
+            "id": "scope",
+            "title": "Nested settings and exceptions",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "The closest config replaces the parent; malformed child config is not ignored. Default excluded directories need a deliberate root includeDefaultExcluded exception. acceptedFindings applies to reviewed BLOCKED findings only; the decision remains blocked and later source edits invalidate the acceptance."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "Scan report and accepted findings format"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md",
+                    "User guide"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ci",
+            "title": "CI and baseline comparison",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "Save a baseline local JSON report, edit the source, rescan the same scope and select Compare with JSON.",
+                  "Distinguish new, resolved, continued and unconfirmed; skipped or out-of-scope is not fixed.",
+                  "Use native CLI for HTML/JS/TS, and headless IDE for Blade and IDE language resolution."
+                ]
+              },
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "cargo fetch --locked\ncargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked"
+              },
+              {
+                "type": "p",
+                "text": "Run in the matching source checkout. The bundled fixture intentionally includes blocked findings, so a nonzero gate is expected. Keep SARIF local unless reviewed. Never upload source, URLs, nonces, tokens or customer data."
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "CLI exit codes"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#ciでsarifを生成する",
+                    "Headless IDE setup"
+                  ]
+                ]
+              }
+            ]
           }
         ]
       },
@@ -953,6 +1847,900 @@
                   [
                     "https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md",
                     "データの取り扱い"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "detailed-guides",
+            "title": "詳細ガイド",
+            "blocks": [
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "../code-rules/index.html",
+                    "コード検査ルール"
+                  ],
+                  [
+                    "../policy-rules/index.html",
+                    "ポリシー診断ルール"
+                  ],
+                  [
+                    "../blade-ci/index.html",
+                    "Laravel / Blade・CI 実践ガイド"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "code-rules",
+        "title": "コード検査ルール",
+        "lead": "IDごとに合成静的入力で再現し、修正して再検査します。",
+        "sections": [
+          {
+            "id": "how-to-use",
+            "title": "再現と確認の方法",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "検証用プロジェクトの csp-inspector.json に例の policy と origin=https://example.test、reportUnknown=true を設定し、HTMLまたはJSファイルを置きます。静的検査用でありブラウザー実行・URL取得は行いません。別の指摘は残り得ます。未設定時は導入候補であり違反確定ではありません。"
+              },
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"origin\": \"https://example.test\",\n  \"policy\": \"script-src-attr 'none'\",\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "p",
+                "text": "Code → Inspect Code または Tools → CSP Inspector Scan and Report を使い、同じ範囲・拡張子・ポリシーで再検査しJSONを比較。ALLOWEDは対応範囲の判定で、ブラウザー動作の証明ではありません。"
+              }
+            ]
+          },
+          {
+            "id": "csp001",
+            "title": "CSP001 — インラインスクリプト",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src-elem → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<script>document.title = 'Demo';</script>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<script src=\"./app.js\" defer></script>"
+              },
+              {
+                "type": "p",
+                "text": "同じ固定文を app.js に移す。実行時 nonce／hash、非実行データブロックは別途確認。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp002",
+            "title": "CSP002 — イベント属性",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src-attr → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src-attr 'none'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<button id=\"save\" onclick=\"this.textContent='Saved'\">Save</button>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<button id=\"save\">Save</button>\n<script src=\"./app.js\" defer></script>"
+              },
+              {
+                "type": "p",
+                "text": "app.js で click リスナーを登録。組み込み要素の標準イベント属性が対象で独自 on* 属性は対象外。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp003",
+            "title": "CSP003 — javascript: による遷移",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src-elem → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<a href=\"javascript:void(0)\">Open</a>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<button id=\"open\" type=\"button\">Open</button>"
+              },
+              {
+                "type": "p",
+                "text": "通常リンクまたは許可された外部スクリプトのリスナーに変更。リンク・フレーム・フォームが対象、srcdoc 優先・ダイアログを閉じるフォームは除外。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp004",
+            "title": "CSP004 — 文字列 eval",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "js",
+                "code": "const result = eval('1 + 2');"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "js",
+                "code": "const result = 1 + 2;"
+              },
+              {
+                "type": "p",
+                "text": "通常の処理または制約付きデータ解析へ置換。組み込み直接呼び出しを検査し、引数不明は UNKNOWN になり得る。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp005",
+            "title": "CSP005 — Function コンストラクター",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "js",
+                "code": "const add = new Function('a', 'b', 'return a + b');"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "js",
+                "code": "const add = (a, b) => a + b;"
+              },
+              {
+                "type": "p",
+                "text": "通常関数へ置換。解決済み組み込み Function の直接呼び出しは引数の形にかかわらず検査。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp006",
+            "title": "CSP006 — 文字列タイマー",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "js",
+                "code": "setTimeout('document.title = \"Demo\"', 100);"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "js",
+                "code": "setTimeout(() => { document.title = 'Demo'; }, 100);"
+              },
+              {
+                "type": "p",
+                "text": "文字列でなく関数を渡す（setInterval も同様）。同名ローカル関数は対象外で、型／参照先不明は UNKNOWN。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp007",
+            "title": "CSP007 — インライン style 要素",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: style-src-elem → style-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "style-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<style>.demo { color: blue; }</style>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<link rel=\"stylesheet\" href=\"./app.css\">"
+              },
+              {
+                "type": "p",
+                "text": "宣言を app.css に移す。レンダリング後の hash は不完全な静的本文から確定できない。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp008",
+            "title": "CSP008 — style 属性",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: style-src-attr → style-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "style-src-attr 'none'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<p style=\"color: blue\">Demo</p>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<p class=\"demo\">Demo</p>"
+              },
+              {
+                "type": "p",
+                "text": "許可したスタイルシートで .demo を定義しブラウザーで計算済みスタイルを確認。一般的なJavaScript更新検査ではない。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp009",
+            "title": "CSP009 — 外部スクリプト",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: script-src-elem → script-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<script src=\"https://cdn.example.test/app.js\"></script>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<script src=\"/app.js\" defer></script>"
+              },
+              {
+                "type": "p",
+                "text": "審査済み同一Origin資産を使う。strict-dynamic はパーサー挿入クラシックスクリプトの判定を変え、モジュール・Blade・動的挿入・実行時nonce／integrity は制約あり。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp010",
+            "title": "CSP010 — 外部スタイルシート",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: style-src-elem → style-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "style-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<link rel=\"stylesheet\" href=\"https://cdn.example.test/app.css\">"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<link rel=\"stylesheet\" href=\"/app.css\">"
+              },
+              {
+                "type": "p",
+                "text": "承認済みスタイルシートを使う。nonce や文書相対パス条件は実行時根拠が必要な場合あり。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp011",
+            "title": "CSP011 — 画像の src",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: img-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "img-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<img alt=\"Demo\" src=\"https://img.example.test/demo.png\">"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<img alt=\"Demo\" src=\"/images/demo.png\">"
+              },
+              {
+                "type": "p",
+                "text": "承認済み資産を使用。レスポンシブ・実行時画像選択は別途観測。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp013",
+            "title": "CSP013 — フレームの src",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: frame-src → child-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "frame-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "html",
+                "code": "<iframe title=\"Demo\" src=\"https://frame.example.test/demo\"></iframe>"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "html",
+                "code": "<iframe title=\"Demo\" src=\"/demo\"></iframe>"
+              },
+              {
+                "type": "p",
+                "text": "承認済みフレームに変更または埋め込みを削除。srcdoc は対象外。frame-ancestors は埋め込まれる側の別制約。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "csp014",
+            "title": "CSP014 — ブラウザー fetch",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "適用ディレクティブ・フォールバック: connect-src → default-src"
+              },
+              {
+                "type": "code",
+                "label": "例の policy 値",
+                "lang": "text",
+                "code": "connect-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "修正前（静的入力）",
+                "lang": "js",
+                "code": "fetch('https://api.example.test/demo');"
+              },
+              {
+                "type": "code",
+                "label": "修正後（変更例）",
+                "lang": "js",
+                "code": "fetch('https://example.test/api/demo');"
+              },
+              {
+                "type": "p",
+                "text": "静的検査専用で実行禁止。相対・動的URLはUNKNOWN。別名・XHR・WebSocket・リダイレクトは対象外。"
+              },
+              {
+                "type": "p",
+                "text": "期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。"
+              }
+            ]
+          },
+          {
+            "id": "coverage",
+            "title": "対応範囲と根拠",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "CSP012は現行一覧にないID。JSはIDE言語機能が必要（CLIはファイル単位解決）、BladeはIDEのみ。配信ヘッダー・複数ポリシー・実行時DOM・nonce／hash・ブラウザー挙動は別途確認。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/README.md#what-it-checks",
+                    "ルール一覧の正本"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md",
+                    "判定契約"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "CLI"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "policy-rules",
+        "title": "ポリシー診断ルール",
+        "lead": "設定したCSP自体をコードの衝突とは別に診断します。",
+        "sections": [
+          {
+            "id": "policy-editor",
+            "title": "ポリシー Inspection",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "IDEのJSON機能を有効にし csp-inspector.json を開き Content Security Policy: policy configuration を選択。例を policy 文字列に設定し同じ文書を再検査。別の独立した指摘は残り得ます。"
+              }
+            ]
+          },
+          {
+            "id": "cspp001",
+            "title": "CSPP001 — ディレクティブ重複",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "設定上の警告。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "script-src 'self'; script-src 'none'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "後の重複は無視される。意図したポリシーを確認して整理。"
+              }
+            ]
+          },
+          {
+            "id": "cspp002",
+            "title": "CSPP002 — 'none' と別ソースの混在",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "設定上の警告。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "img-src 'none' 'self'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "img-src 'none'"
+              },
+              {
+                "type": "p",
+                "text": "拒否か審査済み許可リストを選ぶ。この例は拒否。"
+              }
+            ]
+          },
+          {
+            "id": "cspp003",
+            "title": "CSPP003 — 危険な文字列評価",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "要確認（弱い警告）。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "script-src 'self' 'unsafe-eval'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "依存関係も確認し文字列コンパイルを先に解消。"
+              }
+            ]
+          },
+          {
+            "id": "cspp004",
+            "title": "CSPP004 — 危険なインライン実行",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "要確認（弱い警告）。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "script-src 'self' 'unsafe-inline'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "インライン処理を先に移行。構文上有効な nonce／hash・strict-dynamic は指摘に影響し不正な候補はUNKNOWNになり得る。"
+              }
+            ]
+          },
+          {
+            "id": "cspp005",
+            "title": "CSPP005 — base-uri 未設定",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "要確認（弱い警告）。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "default-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "default-src 'self'; base-uri 'none'"
+              },
+              {
+                "type": "p",
+                "text": "base要素が必要なら制約された許可範囲を選ぶ。"
+              }
+            ]
+          },
+          {
+            "id": "cspp006",
+            "title": "CSPP006 — frame-ancestors 未設定",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "要確認（弱い警告）。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "default-src 'self'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "default-src 'self'; frame-ancestors 'none'"
+              },
+              {
+                "type": "p",
+                "text": "許可する埋め込み元を選ぶ。default-src は代替ではない。"
+              }
+            ]
+          },
+          {
+            "id": "cspp007",
+            "title": "CSPP007 — ディレクティブの誤記候補",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "要確認（弱い警告）。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "script-scr 'self'"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "1文字差・隣接入れ替えで候補が一意の場合だけ指摘。"
+              }
+            ]
+          },
+          {
+            "id": "cspp008",
+            "title": "CSPP008 — 引用符の指定漏れ候補",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "要確認（弱い警告）。"
+              },
+              {
+                "type": "code",
+                "label": "修正前（policy 値）",
+                "lang": "text",
+                "code": "script-src self"
+              },
+              {
+                "type": "code",
+                "label": "審査後の例",
+                "lang": "text",
+                "code": "script-src 'self'"
+              },
+              {
+                "type": "p",
+                "text": "引用符なしは意図したホスト名かもしれないため変更前に確認。"
+              }
+            ]
+          },
+          {
+            "id": "limits",
+            "title": "制約",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "指摘の消失は安全性の証明ではありません。自動修正、配信ヘッダー、複数ポリシー、Report-Only、meta CSP、個別ブラウザーは対象外。実行時挙動を確認します。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md#ポリシー自体の診断",
+                    "ポリシー診断の契約"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "blade-ci",
+        "title": "Laravel / Blade・CI 実践ガイド",
+        "lead": "厳格なCSP導入・例外レビュー・差分比較を、静的根拠と実行時根拠を区別して進めます。",
+        "sections": [
+          {
+            "id": "blade",
+            "title": "Blade テンプレートの移行",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "Blade対応PhpStorm、または互換PHP／Blade機能のあるIntelliJ IDEAを使います。合成テンプレートの静的検査例で完全なアプリではありません。"
+              },
+              {
+                "type": "code",
+                "label": "csp-inspector.json",
+                "lang": "json",
+                "code": "{\n  \"origin\": \"https://example.test\",\n  \"policy\": \"default-src 'self'; script-src-attr 'none'; script-src 'self'\",\n  \"reportUnknown\": true\n}"
+              },
+              {
+                "type": "code",
+                "label": "resources/views/demo.blade.php — before",
+                "lang": "html",
+                "code": "<button id=\"save\" onclick=\"this.textContent='Saved'\">Save</button>"
+              },
+              {
+                "type": "code",
+                "label": "resources/views/demo.blade.php — after",
+                "lang": "html",
+                "code": "<button id=\"save\">Save</button>\n<script src=\"{{ asset('js/demo.js') }}\" defer></script>"
+              },
+              {
+                "type": "code",
+                "label": "public/js/demo.js",
+                "lang": "js",
+                "code": "document.getElementById('save')?.addEventListener('click', (event) => {\n  event.currentTarget.textContent = 'Saved';\n});"
+              },
+              {
+                "type": "p",
+                "text": "固定 CSP002 の解消を確認。asset() の展開はUNKNOWNになり得ます。Blade実行・include・コンポーネント・PHP文字列は解決しません。テストブラウザーで生成HTML・資産URL・配信CSPを確認します。"
+              }
+            ]
+          },
+          {
+            "id": "scope",
+            "title": "設定階層・除外・例外",
+            "blocks": [
+              {
+                "type": "p",
+                "text": "最寄り設定が親に置き換わり、不正な子設定は無視しません。既定除外はルート includeDefaultExcluded で明示的に対象復帰。acceptedFindings は審査済みBLOCKEDのみに適用され、拒否のままでソース編集時に無効化されます。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md",
+                    "レポート・受容済み形式"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md",
+                    "利用ガイド"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ci",
+            "title": "CIとベースライン比較",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "初回JSONをローカル保存、修正後に同じ範囲で再検査しCompare with JSONを選択。",
+                  "新規・解消・継続・未確認を区別し範囲外や未検査を解消扱いしない。",
+                  "HTML/JS/TSはネイティブCLI、Blade・IDE言語解決にはヘッドレスIDEを使う。"
+                ]
+              },
+              {
+                "type": "code",
+                "label": "Terminal",
+                "lang": "sh",
+                "code": "cargo fetch --locked\ncargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked"
+              },
+              {
+                "type": "p",
+                "text": "同版ソースで実行。付属入力は拒否指摘を含むため非ゼロが期待結果。SARIFはレビューまではローカル保持。ソース・URL・nonce・トークン・顧客情報はアップロードしない。"
+              },
+              {
+                "type": "links",
+                "links": [
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md",
+                    "CLI終了コード"
+                  ],
+                  [
+                    "https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#ciでsarifを生成する",
+                    "ヘッドレスIDE手順"
                   ]
                 ]
               }

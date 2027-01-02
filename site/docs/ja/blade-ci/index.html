@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="厳格なCSP導入・例外レビュー・差分比較を、静的根拠と実行時根拠を区別して進めます。">
+<title>Laravel / Blade・CI 実践ガイド · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../blade-ci/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="../quickstart/index.html">クイックスタート</a></li><li><a href="../configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="../usage/index.html">機能別ガイド</a></li><li><a href="../code-rules/index.html">コード検査ルール</a></li><li><a href="../policy-rules/index.html">ポリシー診断ルール</a></li><li><a href="index.html" aria-current="page">Laravel / Blade・CI 実践ガイド</a></li><li><a href="../reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>Laravel / Blade・CI 実践ガイド</h1><p class="lead">厳格なCSP導入・例外レビュー・差分比較を、静的根拠と実行時根拠を区別して進めます。</p>
+<section id="blade"><h2>Blade テンプレートの移行</h2>
+<p>Blade対応PhpStorm、または互換PHP／Blade機能のあるIntelliJ IDEAを使います。合成テンプレートの静的検査例で完全なアプリではありません。</p>
+<div class="code-block"><div class="code-head"><span>csp-inspector.json</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-json">{
+  &quot;origin&quot;: &quot;https://example.test&quot;,
+  &quot;policy&quot;: &quot;default-src &#39;self&#39;; script-src-attr &#39;none&#39;; script-src &#39;self&#39;&quot;,
+  &quot;reportUnknown&quot;: true
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span>resources/views/demo.blade.php — before</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;button id=&quot;save&quot; onclick=&quot;this.textContent=&#39;Saved&#39;&quot;&gt;Save&lt;/button&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>resources/views/demo.blade.php — after</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;button id=&quot;save&quot;&gt;Save&lt;/button&gt;
+&lt;script src=&quot;{{ asset(&#39;js/demo.js&#39;) }}&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>public/js/demo.js</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">document.getElementById(&#39;save&#39;)?.addEventListener(&#39;click&#39;, (event) =&gt; {
+  event.currentTarget.textContent = &#39;Saved&#39;;
+});</code></pre></div>
+<p>固定 CSP002 の解消を確認。asset() の展開はUNKNOWNになり得ます。Blade実行・include・コンポーネント・PHP文字列は解決しません。テストブラウザーで生成HTML・資産URL・配信CSPを確認します。</p></section>
+<section id="scope"><h2>設定階層・除外・例外</h2>
+<p>最寄り設定が親に置き換わり、不正な子設定は無視しません。既定除外はルート includeDefaultExcluded で明示的に対象復帰。acceptedFindings は審査済みBLOCKEDのみに適用され、拒否のままでソース編集時に無効化されます。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md">レポート・受容済み形式</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md">利用ガイド</a></li></ul></section>
+<section id="ci"><h2>CIとベースライン比較</h2>
+<ul><li>初回JSONをローカル保存、修正後に同じ範囲で再検査しCompare with JSONを選択。</li><li>新規・解消・継続・未確認を区別し範囲外や未検査を解消扱いしない。</li><li>HTML/JS/TSはネイティブCLI、Blade・IDE言語解決にはヘッドレスIDEを使う。</li></ul>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-sh">cargo fetch --locked
+cargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked</code></pre></div>
+<p>同版ソースで実行。付属入力は拒否指摘を含むため非ゼロが期待結果。SARIFはレビューまではローカル保持。ソース・URL・nonce・トークン・顧客情報はアップロードしない。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI終了コード</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#ciでsarifを生成する">ヘッドレスIDE手順</a></li></ul></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../policy-rules/index.html">前へ：ポリシー診断ルール</a><a rel="next" href="../reference/index.html">次へ：リファレンス・トラブル対応</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#blade">Blade テンプレートの移行</a></li><li><a href="#scope">設定階層・除外・例外</a></li><li><a href="#ci">CIとベースライン比較</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>
