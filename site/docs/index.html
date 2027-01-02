@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Choose the interface that fits your task. The same CSP decision core is used across the supported interfaces; their source extraction and runtime coverage differ.">
+<title>Installation · CSP Inspector Docs</title>
+<link rel="stylesheet" href="docs.css">
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="Project"><a href="index.html">Docs</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="ja" hreflang="ja" href="ja/index.html">日本語</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="Documentation navigation">
+<div class="nav-title">Getting started</div><ul><li><a href="index.html" aria-current="page">Installation</a></li><li><a href="quickstart/index.html">Quickstart</a></li><li><a href="configuration/index.html">Configuration</a></li></ul>
+<div class="nav-title">Usage & reference</div><ul><li><a href="usage/index.html">Feature guides</a></li><li><a href="reference/index.html">Reference &amp; troubleshooting</a></li></ul>
+<div class="nav-title">Project</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">Release files</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">Support</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">Security reporting</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">Privacy</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">Documentation / v0.1.6</div><h1>Installation</h1><p class="lead">Choose the interface that fits your task. The same CSP decision core is used across the supported interfaces; their source extraction and runtime coverage differ.</p>
+<section id="section-1"><h2>Choose your interface</h2>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Interface</th><th scope="col">Use it for</th><th scope="col">Availability</th></tr></thead><tbody><tr><th scope="row">PhpStorm / IntelliJ IDEA</th><td>Editor diagnostics and project scans</td><td>Signed v0.1.6 ZIP; IDE builds 261–263. Marketplace submission pending.</td></tr><tr><th scope="row">Native CLI</th><td>Offline HTML / JavaScript / TypeScript scan and SARIF in CI</td><td>Build from v0.1.6 source; Rust 1.100+ and Git.</td></tr><tr><th scope="row">Rust</th><td>Evaluate a supplied policy and observation</td><td>crates.io; Rust 1.100+.</td></tr><tr><th scope="row">Node.js</th><td>Evaluate a supplied policy and observation</td><td>npm; Node.js 22+; bundled Wasm.</td></tr></tbody></table></div>
+<p>The libraries do not scan project files or execute a browser. Blade inspection needs the IDE&#39;s Blade support; the native CLI is not a Blade analyzer. The scanner does not fetch a deployed CSP.</p></section>
+<section id="section-2"><h2>Install the IDE plugin</h2>
+<p>On the release page download csp-inspector-0.1.6.zip, csp-inspector-signing-cert.pem and SHA256SUMS. Keep the ZIP intact. Verify the checksum and the signing certificate fingerprint using the detailed guide before registering the certificate. Stop on a mismatch.</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">Release and signed files</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#install-and-update">Verification and installation steps</a></li></ul>
+<ul><li>Settings → Plugins → gear → Manage Plugin Certificates: add the verified certificate.</li><li>Choose Install Plugin from Disk, select the ZIP, and restart if prompted.</li><li>Enable the supported language plugins. Blade in IntelliJ IDEA requires Ultimate and PHP/Blade support.</li></ul>
+<p>Marketplace is not yet the installation path described here. To update, register the documented release update repository; use a trusted matching release ZIP if needed.</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.md#compatibility-and-updates">Compatibility and updating</a></li></ul></section>
+<section id="section-3"><h2>Install a library</h2>
+<p>Run one of these commands inside your own project. They install the published version rather than cloning the plugin repository.</p>
+<div class="code-block"><div class="code-head"><span>Rust</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">cargo add csp-inspector-core@0.1.6</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Node.js</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">npm install @akito_tsukahara/csp-inspector@0.1.6</code></pre></div>
+<ul class="links"><li><a href="https://crates.io/crates/csp-inspector-core/0.1.6">crates.io</a></li><li><a href="https://www.npmjs.com/package/@akito_tsukahara/csp-inspector/v/0.1.6">npm</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/LIBRARIES.md">Library guide</a></li></ul></section>
+<section id="section-4"><h2>CLI and next steps</h2>
+<p>Use the native CLI from a checkout of the release; native CLI is not the published core crate. Follow Quickstart for a working scan and the expected exit code.</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">Native CLI scope and options</a></li></ul></section>
+<nav class="pagination" aria-label="Previous and next"><span></span><a rel="next" href="quickstart/index.html">Next: Quickstart</a></nav></main>
+<aside class="toc"><nav aria-label="On this page"><div class="nav-title">On this page</div><ul><li><a href="#section-1">Choose your interface</a></li><li><a href="#section-2">Install the IDE plugin</a></li><li><a href="#section-3">Install a library</a></li><li><a href="#section-4">CLI and next steps</a></li></ul></nav></aside></div>
+<footer><a href="../index.html">CSP Inspector</a><span>MIT licensed</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">Feedback</a></footer>
+</body></html>

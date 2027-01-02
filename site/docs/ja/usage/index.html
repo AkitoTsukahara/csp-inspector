@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="用途から使い方を選びます。IDEやブラウザーに依存する操作の詳細は各ガイドを参照してください。">
+<title>機能別ガイド · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../usage/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="../quickstart/index.html">クイックスタート</a></li><li><a href="../configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="index.html" aria-current="page">機能別ガイド</a></li><li><a href="../reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>機能別ガイド</h1><p class="lead">用途から使い方を選びます。IDEやブラウザーに依存する操作の詳細は各ガイドを参照してください。</p>
+<section id="section-1"><h2>エディターと一括スキャン</h2>
+<ul><li>対応言語プラグインでHTML、JS/TS、Bladeをエディター検査。</li><li>Tools → CSP Inspector スキャンとレポート でファイル・フォルダー・プロジェクトを検査。同じ範囲と除外条件を使用。</li><li>IDE不要のHTML/JS/TSにはネイティブCLI。Blade・プロジェクト型解決が必要なら対応IDEのヘッドレス経路。</li></ul>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/USER_GUIDE.ja.md">IDE利用ガイド</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">ネイティブCLI</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md">レポートとCI</a></li></ul></section>
+<section id="section-2"><h2>ポリシーを安全に改善</h2>
+<p>インラインイベント（CSP002）、文字列評価（CSP004～006）、外部リソース、ポリシー自体の診断は異なる検査です。警告を消すために本番CSPを安易に緩和せず、挙動を保つ修正と実行時の確認を行います。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md">検査ルールと対応範囲</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md#最初の指摘を修正する">修正と比較の例</a></li></ul></section>
+<section id="section-3"><h2>結果をレビュー・比較する</h2>
+<p>閲覧にはHTML、同じ条件での差分比較にはJSON、対応ツールにはSARIFを保存。新規・解消・継続・比較不能を確認し、受容はレビュー後に行います。相対パスや診断も機密情報になり得るため、AIなどに共有する前に確認します。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SCAN_REPORT.md">形式・比較・SARIF</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/site/ja/csp-review.md">読み取り専用のAIレビュー依頼文</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">データの取り扱い</a></li></ul></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../configuration/index.html">前へ：設定</a><a rel="next" href="../reference/index.html">次へ：リファレンス・トラブル対応</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#section-1">エディターと一括スキャン</a></li><li><a href="#section-2">ポリシーを安全に改善</a></li><li><a href="#section-3">結果をレビュー・比較する</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>

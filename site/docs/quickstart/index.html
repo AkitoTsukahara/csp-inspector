@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Start with one reproducible finding, then fix it and check the same conditions again.">
+<title>Quickstart · CSP Inspector Docs</title>
+<link rel="stylesheet" href="../docs.css">
+<script defer src="../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="Project"><a href="../index.html">Docs</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="ja" hreflang="ja" href="../ja/quickstart/index.html">日本語</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="Documentation navigation">
+<div class="nav-title">Getting started</div><ul><li><a href="../index.html">Installation</a></li><li><a href="index.html" aria-current="page">Quickstart</a></li><li><a href="../configuration/index.html">Configuration</a></li></ul>
+<div class="nav-title">Usage & reference</div><ul><li><a href="../usage/index.html">Feature guides</a></li><li><a href="../reference/index.html">Reference &amp; troubleshooting</a></li></ul>
+<div class="nav-title">Project</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">Release files</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">Support</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">Security reporting</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">Privacy</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">Documentation / v0.1.6</div><h1>Quickstart</h1><p class="lead">Start with one reproducible finding, then fix it and check the same conditions again.</p>
+<section id="section-1"><h2>First IDE scan</h2>
+<p>Create a new empty folder, save these two files, and open the folder as a project in the installed IDE.</p>
+<div class="code-block"><div class="code-head"><span>csp-inspector.json</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-json">{
+  &quot;policy&quot;: &quot;default-src &#39;self&#39;; script-src-attr &#39;none&#39;&quot;,
+  &quot;origin&quot;: &quot;https://example.test&quot;,
+  &quot;exclude&quot;: [&quot;generated/**&quot;],
+  &quot;reportUnknown&quot;: true
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span>index.html</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+&lt;button id=&quot;save&quot; onclick=&quot;this.textContent=&#39;Saved&#39;&quot;&gt;Save&lt;/button&gt;</code></pre></div>
+<ul><li>Open index.html and confirm CSP002 (inline event handler). If no diagnostic appears, enable Security → Content Security Policy inspections.</li><li>Open Tools → CSP Inspector Scan and Report, scan the project, and save a JSON baseline.</li><li>Replace index.html and add app.js as shown. Keep the same policy and scan scope.</li></ul>
+<div class="code-block"><div class="code-head"><span>index.html</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+&lt;button id=&quot;save&quot;&gt;Save&lt;/button&gt;
+&lt;script src=&quot;./app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>app.js</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">const button = document.getElementById(&#39;save&#39;);
+button.addEventListener(&#39;click&#39;, () =&gt; {
+  button.textContent = &#39;Saved&#39;;
+});</code></pre></div>
+<p>Rescan, choose Compare with JSON, and check that CSP002 is resolved. Confirm the button still works in the actual served page and its browser CSP; this static result alone is not proof of runtime behavior.</p></section>
+<section id="section-2"><h2>Scan the release sample with the CLI</h2>
+<p>Use a fresh checkout and a new output filename (POSIX shell). Initial dependency retrieval needs network access; the analysis itself does not.</p>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">git clone --branch v0.1.6 https://github.com/AkitoTsukahara/csp-inspector.git csp-cli-demo
+cd csp-cli-demo
+cargo fetch --locked
+cargo run --locked --offline -p csp-cli -- examples example-result.sarif --fail-on-blocked</code></pre></div>
+<p>Expect a SARIF report with blocked findings, including CSP002, and exit 1 with --fail-on-blocked. Exit 2 indicates an argument, scan or output failure. Inspect the report rather than treating a missing report as success.</p></section>
+<section id="section-3"><h2>Use the Rust library</h2>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">cargo new --bin csp-rust-demo
+cd csp-rust-demo
+cargo add csp-inspector-core@0.1.6</code></pre></div>
+<div class="code-block"><div class="code-head"><span>src/main.rs</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-rust">use csp_inspector_core::{evaluate_string_compilation, Policy, Verdict};
+
+fn main() {
+    let policy = Policy::parse(&quot;script-src &#39;none&#39;&quot;).unwrap();
+    let check = evaluate_string_compilation(&amp;policy, false);
+    assert_eq!(check.verdict, Verdict::Blocked);
+    println!(&quot;{}&quot;, check.reason.code());
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Run</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">cargo run</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Expected output</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">STRING_EVALUATION_BLOCKED</code></pre></div></section>
+<section id="section-4"><h2>Use Node.js</h2>
+<div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">mkdir csp-node-demo
+cd csp-node-demo
+npm init -y
+npm install @akito_tsukahara/csp-inspector@0.1.6</code></pre></div>
+<div class="code-block"><div class="code-head"><span>check.mjs</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">import { evaluateStringCompilation } from &#39;@akito_tsukahara/csp-inspector&#39;;
+
+const result = evaluateStringCompilation(&quot;script-src &#39;none&#39;&quot;);
+console.log(result.verdict, result.directive, result.reason);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Run</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-sh">node check.mjs</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Expected output</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">BLOCKED script-src STRING_EVALUATION_BLOCKED</code></pre></div></section>
+<nav class="pagination" aria-label="Previous and next"><a rel="prev" href="../index.html">Previous: Installation</a><a rel="next" href="../configuration/index.html">Next: Configuration</a></nav></main>
+<aside class="toc"><nav aria-label="On this page"><div class="nav-title">On this page</div><ul><li><a href="#section-1">First IDE scan</a></li><li><a href="#section-2">Scan the release sample with the CLI</a></li><li><a href="#section-3">Use the Rust library</a></li><li><a href="#section-4">Use Node.js</a></li></ul></nav></aside></div>
+<footer><a href="../../index.html">CSP Inspector</a><span>MIT licensed</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">Feedback</a></footer>
+</body></html>

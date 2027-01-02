@@ -4,6 +4,7 @@ set -euo pipefail
 shopt -s nullglob
 cd "$(dirname "$0")/.."
 root="$PWD"
+node scripts/render-user-docs.cjs --check
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 out="$root/target/library-packages"
