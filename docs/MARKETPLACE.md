@@ -40,7 +40,8 @@
 | License / Source code | [MIT](../LICENSE) · `Copyright (c) 2026 AkitoTsukahara` · [公開ソース](https://github.com/AkitoTsukahara/csp-inspector) |
 | Distribution | 無料、一般公開。GitHub Releasesでの配布は継続。 |
 | Tags | Inspection、Security、Static Analysis |
-| Privacy | 検査とレポート生成はローカルで実行。プラグインは解析対象を送信しない。利用者が外部へ共有する場合は、レポートの相対パスや診断内容を確認する。 |
+| Privacy | 検査とレポート生成はローカルで実行。[プライバシー方針](../PRIVACY.md)で取り扱う情報・通信・共有時の注意を案内する。 |
+| Security and support | [報告手順](../SECURITY.md)と[サポート方針](../SUPPORT.md)。入口は Issues。 |
 | Logo | [ライト](../src/main/resources/META-INF/pluginIcon.svg) · [ダーク](../src/main/resources/META-INF/pluginIcon_dark.svg) の40×40 SVGを本体JARに収録。 |
 
 ## 申請記録
@@ -57,3 +58,5 @@
 - [ ] 審査結果を記録し、掲載後に両IDEで検索・インストール・更新元を確認する。GitHub Releases版と併せて[利用ガイド](USER_GUIDE.ja.md)を更新する。
 
 [登録手順](https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html) · [審査基準](https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html) · [署名の仕組み](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)
+
+プライバシー・セキュリティ報告・サポートのリンクは掲載用原稿に追加する。審査中のZIPは変更せず、掲載情報が編集可能になった時点で管理画面の反映・表示を確認する。

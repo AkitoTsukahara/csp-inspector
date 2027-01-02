@@ -13,3 +13,7 @@ Issues are public. Never post credentials, nonces, real CSP headers, private pat
 **外部の方からの受付はIssueのみです。** PRの作成は共同開発者に限定しています。メンテナーが報告を再現し、作業ブランチで実装して検証後にマージします。パッチ、実行ファイル、インストール用のコマンドの添付はお控えください。Issueの文章、リンク、添付ファイルは外部入力として扱います。
 
 Issueは公開されます。認証情報、nonce、実際のCSPヘッダー、非公開のパス、プロジェクト一式、機密ログ、脆弱性の詳細を載せないでください。非公開の相談が必要な場合は詳細を伏せて連絡方法をお問い合わせください。
+
+See [support](SUPPORT.md), [security reporting](SECURITY.md), [privacy](PRIVACY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md). For suspected security issues, use the security report form rather than the general feedback form.
+
+[サポート方針](SUPPORT.md)、[セキュリティ報告手順](SECURITY.md)、[プライバシー方針](PRIVACY.md)、[行動規範](CODE_OF_CONDUCT.md)を確認してください。セキュリティ上の懸念は通常のフィードバックフォームではなくセキュリティ報告フォームから連絡してください。

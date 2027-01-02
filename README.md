@@ -167,3 +167,7 @@ Include the IDE name and build number from **About**, the CSP Inspector version,
 - [製品仕様](docs/SPEC.md)
 - [ロードマップ・タスクの受け入れ条件](docs/ROADMAP.md)
 - [エージェント共通の開発ルール](AGENTS.md)
+
+## Privacy, security and support
+
+[Privacy and data handling](PRIVACY.md) · [Security reporting](SECURITY.md) · [Support](SUPPORT.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)

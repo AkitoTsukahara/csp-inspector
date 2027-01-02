@@ -6,6 +6,7 @@ body:
       value: |
         Issues are public. Use synthetic data only. No secrets, real policies, private URLs, patches, or vulnerability details.
         公開されます。架空の例を使い、秘密情報、実際のCSP、非公開URL、パッチ、脆弱性の詳細は記載しないでください。
+        For security concerns, choose the Security concern form. セキュリティ上の懸念はセキュリティ報告フォームへ。
   - type: dropdown
     id: area
     attributes:
