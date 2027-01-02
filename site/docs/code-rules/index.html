@@ -1,0 +1,128 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Reproduce a rule by ID in a synthetic static fixture, fix it, and rescan.">
+<title>Code rule reference · CSP Inspector Docs</title>
+<link rel="stylesheet" href="../docs.css">
+<script defer src="../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="Project"><a href="../index.html">Docs</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="ja" hreflang="ja" href="../ja/code-rules/index.html">日本語</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="Documentation navigation">
+<div class="nav-title">Getting started</div><ul><li><a href="../index.html">Installation</a></li><li><a href="../quickstart/index.html">Quickstart</a></li><li><a href="../configuration/index.html">Configuration</a></li></ul>
+<div class="nav-title">Usage & reference</div><ul><li><a href="../usage/index.html">Feature guides</a></li><li><a href="index.html" aria-current="page">Code rule reference</a></li><li><a href="../policy-rules/index.html">Policy rule reference</a></li><li><a href="../blade-ci/index.html">Laravel / Blade and CI cookbook</a></li><li><a href="../reference/index.html">Reference &amp; troubleshooting</a></li></ul>
+<div class="nav-title">Project</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">Release files</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">Support</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">Security reporting</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">Privacy</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">Documentation / v0.1.6</div><h1>Code rule reference</h1><p class="lead">Reproduce a rule by ID in a synthetic static fixture, fix it, and rescan.</p>
+<section id="how-to-use"><h2>How to reproduce and verify</h2>
+<p>In a throwaway project put the indicated policy in csp-inspector.json with origin https://example.test and reportUnknown=true. Use the corresponding HTML or JS file. These are static fixtures: do not execute browser code or fetch any URL. Other findings may remain. Without a policy, results are adoption candidates, not confirmed violations.</p>
+<div class="code-block"><div class="code-head"><span>csp-inspector.json</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-json">{
+  &quot;origin&quot;: &quot;https://example.test&quot;,
+  &quot;policy&quot;: &quot;script-src-attr &#39;none&#39;&quot;,
+  &quot;reportUnknown&quot;: true
+}</code></pre></div>
+<p>Use Code → Inspect Code or Tools → CSP Inspector Scan and Report. Rescan identical scope, extensions and policy, then compare JSON. ALLOWED is a supported decision, not proof of browser behavior.</p></section>
+<section id="csp001"><h2>CSP001 — Inline script</h2>
+<p>Directive / fallback: script-src-elem → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;script&gt;document.title = &#39;Demo&#39;;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;script src=&quot;./app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<p>Move the statement to app.js. Runtime nonce/hash and non-executable data blocks require separate review.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp002"><h2>CSP002 — Event-handler attribute</h2>
+<p>Directive / fallback: script-src-attr → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src-attr &#39;none&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;button id=&quot;save&quot; onclick=&quot;this.textContent=&#39;Saved&#39;&quot;&gt;Save&lt;/button&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;button id=&quot;save&quot;&gt;Save&lt;/button&gt;
+&lt;script src=&quot;./app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<p>Register a click listener in app.js. Standard built-in element event attributes are checked, not arbitrary custom on* attributes.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp003"><h2>CSP003 — javascript: navigation</h2>
+<p>Directive / fallback: script-src-elem → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;a href=&quot;javascript:void(0)&quot;&gt;Open&lt;/a&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;button id=&quot;open&quot; type=&quot;button&quot;&gt;Open&lt;/button&gt;</code></pre></div>
+<p>Use a real link or an event listener in an allowed external script. Links, frames and forms are covered; overriding srcdoc and dialog-closing forms are excluded.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp004"><h2>CSP004 — String eval</h2>
+<p>Directive / fallback: script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">const result = eval(&#39;1 + 2&#39;);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">const result = 1 + 2;</code></pre></div>
+<p>Replace evaluation with ordinary code or a restricted data parser. Direct built-in calls are checked; ambiguous arguments may be UNKNOWN.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp005"><h2>CSP005 — Function constructor</h2>
+<p>Directive / fallback: script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">const add = new Function(&#39;a&#39;, &#39;b&#39;, &#39;return a + b&#39;);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">const add = (a, b) =&gt; a + b;</code></pre></div>
+<p>Use a normal function. Direct resolved built-in Function calls are checked regardless of argument shape.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp006"><h2>CSP006 — String timer</h2>
+<p>Directive / fallback: script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">setTimeout(&#39;document.title = &quot;Demo&quot;&#39;, 100);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">setTimeout(() =&gt; { document.title = &#39;Demo&#39;; }, 100);</code></pre></div>
+<p>Pass a callback instead of a string (also setInterval). Shadowed local functions are excluded; uncertain types/references may be UNKNOWN.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp007"><h2>CSP007 — Inline style block</h2>
+<p>Directive / fallback: style-src-elem → style-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">style-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;style&gt;.demo { color: blue; }&lt;/style&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;./app.css&quot;&gt;</code></pre></div>
+<p>Place the declaration in app.css. A rendered hash cannot be determined from incomplete static text.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp008"><h2>CSP008 — Inline style attribute</h2>
+<p>Directive / fallback: style-src-attr → style-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">style-src-attr &#39;none&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;p style=&quot;color: blue&quot;&gt;Demo&lt;/p&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;p class=&quot;demo&quot;&gt;Demo&lt;/p&gt;</code></pre></div>
+<p>Define .demo in an allowed stylesheet; verify computed styles in a browser. This is not a general JavaScript mutation check.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp009"><h2>CSP009 — External script</h2>
+<p>Directive / fallback: script-src-elem → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;script src=&quot;https://cdn.example.test/app.js&quot;&gt;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;script src=&quot;/app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<p>Use a reviewed same-origin asset. strict-dynamic changes parser-inserted classic scripts; modules, Blade, dynamic insertion and runtime nonce/integrity have limits.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp010"><h2>CSP010 — External stylesheet</h2>
+<p>Directive / fallback: style-src-elem → style-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">style-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.example.test/app.css&quot;&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;/app.css&quot;&gt;</code></pre></div>
+<p>Use an approved stylesheet. Nonce or document-relative path conditions can require runtime evidence.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp011"><h2>CSP011 — Image src</h2>
+<p>Directive / fallback: img-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">img-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;img alt=&quot;Demo&quot; src=&quot;https://img.example.test/demo.png&quot;&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;img alt=&quot;Demo&quot; src=&quot;/images/demo.png&quot;&gt;</code></pre></div>
+<p>Use approved assets. Responsive/runtime image selection needs separate observation.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp013"><h2>CSP013 — Frame src</h2>
+<p>Directive / fallback: frame-src → child-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">frame-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;iframe title=&quot;Demo&quot; src=&quot;https://frame.example.test/demo&quot;&gt;&lt;/iframe&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-html">&lt;iframe title=&quot;Demo&quot; src=&quot;/demo&quot;&gt;&lt;/iframe&gt;</code></pre></div>
+<p>Use an approved frame or remove embedding. srcdoc is excluded; frame-ancestors is a separate constraint on inbound embedding.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="csp014"><h2>CSP014 — Browser fetch</h2>
+<p>Directive / fallback: connect-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>Example policy value</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-text">connect-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Before (static fixture)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">fetch(&#39;https://api.example.test/demo&#39;);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>After (example change)</span><button class="copy" type="button" hidden>Copy</button></div><pre><code class="language-js">fetch(&#39;https://example.test/api/demo&#39;);</code></pre></div>
+<p>Static only: do not execute these calls. Relative/dynamic URLs are UNKNOWN; aliases, XHR, WebSocket and redirects are out of scope.</p>
+<p>Expected: original blocked under the example policy, targeted conflict removed after change if statically resolvable. Verify actual asset, handler or rendering separately.</p></section>
+<section id="coverage"><h2>Coverage and source of truth</h2>
+<p>CSP012 is not an active listed rule. JavaScript needs IDE language support; the CLI uses file-level resolution. Blade is IDE-only. Review delivered headers, multiple policies, runtime DOM, nonce/hash and browser behavior separately.</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/README.md#what-it-checks">Authoritative code rule list</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md">Decision contract</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI</a></li></ul></section>
+<nav class="pagination" aria-label="Previous and next"><a rel="prev" href="../usage/index.html">Previous: Feature guides</a><a rel="next" href="../policy-rules/index.html">Next: Policy rule reference</a></nav></main>
+<aside class="toc"><nav aria-label="On this page"><div class="nav-title">On this page</div><ul><li><a href="#how-to-use">How to reproduce and verify</a></li><li><a href="#csp001">CSP001 — Inline script</a></li><li><a href="#csp002">CSP002 — Event-handler attribute</a></li><li><a href="#csp003">CSP003 — javascript: navigation</a></li><li><a href="#csp004">CSP004 — String eval</a></li><li><a href="#csp005">CSP005 — Function constructor</a></li><li><a href="#csp006">CSP006 — String timer</a></li><li><a href="#csp007">CSP007 — Inline style block</a></li><li><a href="#csp008">CSP008 — Inline style attribute</a></li><li><a href="#csp009">CSP009 — External script</a></li><li><a href="#csp010">CSP010 — External stylesheet</a></li><li><a href="#csp011">CSP011 — Image src</a></li><li><a href="#csp013">CSP013 — Frame src</a></li><li><a href="#csp014">CSP014 — Browser fetch</a></li><li><a href="#coverage">Coverage and source of truth</a></li></ul></nav></aside></div>
+<footer><a href="../../index.html">CSP Inspector</a><span>MIT licensed</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">Feedback</a></footer>
+</body></html>

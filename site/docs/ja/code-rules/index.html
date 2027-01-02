@@ -1,0 +1,128 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="IDごとに合成静的入力で再現し、修正して再検査します。">
+<title>コード検査ルール · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../code-rules/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="../quickstart/index.html">クイックスタート</a></li><li><a href="../configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="../usage/index.html">機能別ガイド</a></li><li><a href="index.html" aria-current="page">コード検査ルール</a></li><li><a href="../policy-rules/index.html">ポリシー診断ルール</a></li><li><a href="../blade-ci/index.html">Laravel / Blade・CI 実践ガイド</a></li><li><a href="../reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>コード検査ルール</h1><p class="lead">IDごとに合成静的入力で再現し、修正して再検査します。</p>
+<section id="how-to-use"><h2>再現と確認の方法</h2>
+<p>検証用プロジェクトの csp-inspector.json に例の policy と origin=https://example.test、reportUnknown=true を設定し、HTMLまたはJSファイルを置きます。静的検査用でありブラウザー実行・URL取得は行いません。別の指摘は残り得ます。未設定時は導入候補であり違反確定ではありません。</p>
+<div class="code-block"><div class="code-head"><span>csp-inspector.json</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-json">{
+  &quot;origin&quot;: &quot;https://example.test&quot;,
+  &quot;policy&quot;: &quot;script-src-attr &#39;none&#39;&quot;,
+  &quot;reportUnknown&quot;: true
+}</code></pre></div>
+<p>Code → Inspect Code または Tools → CSP Inspector Scan and Report を使い、同じ範囲・拡張子・ポリシーで再検査しJSONを比較。ALLOWEDは対応範囲の判定で、ブラウザー動作の証明ではありません。</p></section>
+<section id="csp001"><h2>CSP001 — インラインスクリプト</h2>
+<p>適用ディレクティブ・フォールバック: script-src-elem → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;script&gt;document.title = &#39;Demo&#39;;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;script src=&quot;./app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<p>同じ固定文を app.js に移す。実行時 nonce／hash、非実行データブロックは別途確認。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp002"><h2>CSP002 — イベント属性</h2>
+<p>適用ディレクティブ・フォールバック: script-src-attr → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src-attr &#39;none&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;button id=&quot;save&quot; onclick=&quot;this.textContent=&#39;Saved&#39;&quot;&gt;Save&lt;/button&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;button id=&quot;save&quot;&gt;Save&lt;/button&gt;
+&lt;script src=&quot;./app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<p>app.js で click リスナーを登録。組み込み要素の標準イベント属性が対象で独自 on* 属性は対象外。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp003"><h2>CSP003 — javascript: による遷移</h2>
+<p>適用ディレクティブ・フォールバック: script-src-elem → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;a href=&quot;javascript:void(0)&quot;&gt;Open&lt;/a&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;button id=&quot;open&quot; type=&quot;button&quot;&gt;Open&lt;/button&gt;</code></pre></div>
+<p>通常リンクまたは許可された外部スクリプトのリスナーに変更。リンク・フレーム・フォームが対象、srcdoc 優先・ダイアログを閉じるフォームは除外。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp004"><h2>CSP004 — 文字列 eval</h2>
+<p>適用ディレクティブ・フォールバック: script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">const result = eval(&#39;1 + 2&#39;);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">const result = 1 + 2;</code></pre></div>
+<p>通常の処理または制約付きデータ解析へ置換。組み込み直接呼び出しを検査し、引数不明は UNKNOWN になり得る。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp005"><h2>CSP005 — Function コンストラクター</h2>
+<p>適用ディレクティブ・フォールバック: script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">const add = new Function(&#39;a&#39;, &#39;b&#39;, &#39;return a + b&#39;);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">const add = (a, b) =&gt; a + b;</code></pre></div>
+<p>通常関数へ置換。解決済み組み込み Function の直接呼び出しは引数の形にかかわらず検査。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp006"><h2>CSP006 — 文字列タイマー</h2>
+<p>適用ディレクティブ・フォールバック: script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">setTimeout(&#39;document.title = &quot;Demo&quot;&#39;, 100);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">setTimeout(() =&gt; { document.title = &#39;Demo&#39;; }, 100);</code></pre></div>
+<p>文字列でなく関数を渡す（setInterval も同様）。同名ローカル関数は対象外で、型／参照先不明は UNKNOWN。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp007"><h2>CSP007 — インライン style 要素</h2>
+<p>適用ディレクティブ・フォールバック: style-src-elem → style-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">style-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;style&gt;.demo { color: blue; }&lt;/style&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;./app.css&quot;&gt;</code></pre></div>
+<p>宣言を app.css に移す。レンダリング後の hash は不完全な静的本文から確定できない。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp008"><h2>CSP008 — style 属性</h2>
+<p>適用ディレクティブ・フォールバック: style-src-attr → style-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">style-src-attr &#39;none&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;p style=&quot;color: blue&quot;&gt;Demo&lt;/p&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;p class=&quot;demo&quot;&gt;Demo&lt;/p&gt;</code></pre></div>
+<p>許可したスタイルシートで .demo を定義しブラウザーで計算済みスタイルを確認。一般的なJavaScript更新検査ではない。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp009"><h2>CSP009 — 外部スクリプト</h2>
+<p>適用ディレクティブ・フォールバック: script-src-elem → script-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;script src=&quot;https://cdn.example.test/app.js&quot;&gt;&lt;/script&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;script src=&quot;/app.js&quot; defer&gt;&lt;/script&gt;</code></pre></div>
+<p>審査済み同一Origin資産を使う。strict-dynamic はパーサー挿入クラシックスクリプトの判定を変え、モジュール・Blade・動的挿入・実行時nonce／integrity は制約あり。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp010"><h2>CSP010 — 外部スタイルシート</h2>
+<p>適用ディレクティブ・フォールバック: style-src-elem → style-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">style-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.example.test/app.css&quot;&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;/app.css&quot;&gt;</code></pre></div>
+<p>承認済みスタイルシートを使う。nonce や文書相対パス条件は実行時根拠が必要な場合あり。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp011"><h2>CSP011 — 画像の src</h2>
+<p>適用ディレクティブ・フォールバック: img-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">img-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;img alt=&quot;Demo&quot; src=&quot;https://img.example.test/demo.png&quot;&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;img alt=&quot;Demo&quot; src=&quot;/images/demo.png&quot;&gt;</code></pre></div>
+<p>承認済み資産を使用。レスポンシブ・実行時画像選択は別途観測。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp013"><h2>CSP013 — フレームの src</h2>
+<p>適用ディレクティブ・フォールバック: frame-src → child-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">frame-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;iframe title=&quot;Demo&quot; src=&quot;https://frame.example.test/demo&quot;&gt;&lt;/iframe&gt;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-html">&lt;iframe title=&quot;Demo&quot; src=&quot;/demo&quot;&gt;&lt;/iframe&gt;</code></pre></div>
+<p>承認済みフレームに変更または埋め込みを削除。srcdoc は対象外。frame-ancestors は埋め込まれる側の別制約。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="csp014"><h2>CSP014 — ブラウザー fetch</h2>
+<p>適用ディレクティブ・フォールバック: connect-src → default-src</p>
+<div class="code-block"><div class="code-head"><span>例の policy 値</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">connect-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正前（静的入力）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">fetch(&#39;https://api.example.test/demo&#39;);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>修正後（変更例）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-js">fetch(&#39;https://example.test/api/demo&#39;);</code></pre></div>
+<p>静的検査専用で実行禁止。相対・動的URLはUNKNOWN。別名・XHR・WebSocket・リダイレクトは対象外。</p>
+<p>期待結果：例のpolicyで修正前は拒否、静的に解決できる場合は修正後に対象衝突が解消。実際の資産・イベント・表示は別途確認。</p></section>
+<section id="coverage"><h2>対応範囲と根拠</h2>
+<p>CSP012は現行一覧にないID。JSはIDE言語機能が必要（CLIはファイル単位解決）、BladeはIDEのみ。配信ヘッダー・複数ポリシー・実行時DOM・nonce／hash・ブラウザー挙動は別途確認。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/README.md#what-it-checks">ルール一覧の正本</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md">判定契約</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/NATIVE_CLI.md">CLI</a></li></ul></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../usage/index.html">前へ：機能別ガイド</a><a rel="next" href="../policy-rules/index.html">次へ：ポリシー診断ルール</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#how-to-use">再現と確認の方法</a></li><li><a href="#csp001">CSP001 — インラインスクリプト</a></li><li><a href="#csp002">CSP002 — イベント属性</a></li><li><a href="#csp003">CSP003 — javascript: による遷移</a></li><li><a href="#csp004">CSP004 — 文字列 eval</a></li><li><a href="#csp005">CSP005 — Function コンストラクター</a></li><li><a href="#csp006">CSP006 — 文字列タイマー</a></li><li><a href="#csp007">CSP007 — インライン style 要素</a></li><li><a href="#csp008">CSP008 — style 属性</a></li><li><a href="#csp009">CSP009 — 外部スクリプト</a></li><li><a href="#csp010">CSP010 — 外部スタイルシート</a></li><li><a href="#csp011">CSP011 — 画像の src</a></li><li><a href="#csp013">CSP013 — フレームの src</a></li><li><a href="#csp014">CSP014 — ブラウザー fetch</a></li><li><a href="#coverage">対応範囲と根拠</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>

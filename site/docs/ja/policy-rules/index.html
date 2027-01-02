@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Generated from docs/user-guide/content.json by scripts/render-user-docs.cjs. Edit source, then regenerate. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="設定したCSP自体をコードの衝突とは別に診断します。">
+<title>ポリシー診断ルール · CSP Inspector ドキュメント</title>
+<link rel="stylesheet" href="../../docs.css">
+<script defer src="../../docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="top"><div class="top-inner"><a class="brand" href="../../../ja/index.html">CSP Inspector</a><span class="version">v0.1.6</span><nav aria-label="プロジェクト"><a href="../index.html">ドキュメント</a><a href="https://github.com/AkitoTsukahara/csp-inspector">GitHub</a><a lang="en" hreflang="en" href="../../policy-rules/index.html">English</a></nav></div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="ドキュメントナビゲーション">
+<div class="nav-title">はじめに</div><ul><li><a href="../index.html">インストール</a></li><li><a href="../quickstart/index.html">クイックスタート</a></li><li><a href="../configuration/index.html">設定</a></li></ul>
+<div class="nav-title">利用・リファレンス</div><ul><li><a href="../usage/index.html">機能別ガイド</a></li><li><a href="../code-rules/index.html">コード検査ルール</a></li><li><a href="index.html" aria-current="page">ポリシー診断ルール</a></li><li><a href="../blade-ci/index.html">Laravel / Blade・CI 実践ガイド</a></li><li><a href="../reference/index.html">リファレンス・トラブル対応</a></li></ul>
+<div class="nav-title">プロジェクト</div><ul><li><a href="https://github.com/AkitoTsukahara/csp-inspector/releases/tag/v0.1.6">配布物</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SUPPORT.md">サポート</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/SECURITY.md">セキュリティ報告</a></li><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/PRIVACY.md">プライバシー</a></li></ul>
+</nav></aside>
+<main id="main"><div class="breadcrumb">ドキュメント / v0.1.6</div><h1>ポリシー診断ルール</h1><p class="lead">設定したCSP自体をコードの衝突とは別に診断します。</p>
+<section id="policy-editor"><h2>ポリシー Inspection</h2>
+<p>IDEのJSON機能を有効にし csp-inspector.json を開き Content Security Policy: policy configuration を選択。例を policy 文字列に設定し同じ文書を再検査。別の独立した指摘は残り得ます。</p></section>
+<section id="cspp001"><h2>CSPP001 — ディレクティブ重複</h2>
+<p>設定上の警告。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;; script-src &#39;none&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<p>後の重複は無視される。意図したポリシーを確認して整理。</p></section>
+<section id="cspp002"><h2>CSPP002 — &#39;none&#39; と別ソースの混在</h2>
+<p>設定上の警告。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">img-src &#39;none&#39; &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">img-src &#39;none&#39;</code></pre></div>
+<p>拒否か審査済み許可リストを選ぶ。この例は拒否。</p></section>
+<section id="cspp003"><h2>CSPP003 — 危険な文字列評価</h2>
+<p>要確認（弱い警告）。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39; &#39;unsafe-eval&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<p>依存関係も確認し文字列コンパイルを先に解消。</p></section>
+<section id="cspp004"><h2>CSPP004 — 危険なインライン実行</h2>
+<p>要確認（弱い警告）。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39; &#39;unsafe-inline&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<p>インライン処理を先に移行。構文上有効な nonce／hash・strict-dynamic は指摘に影響し不正な候補はUNKNOWNになり得る。</p></section>
+<section id="cspp005"><h2>CSPP005 — base-uri 未設定</h2>
+<p>要確認（弱い警告）。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">default-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">default-src &#39;self&#39;; base-uri &#39;none&#39;</code></pre></div>
+<p>base要素が必要なら制約された許可範囲を選ぶ。</p></section>
+<section id="cspp006"><h2>CSPP006 — frame-ancestors 未設定</h2>
+<p>要確認（弱い警告）。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">default-src &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">default-src &#39;self&#39;; frame-ancestors &#39;none&#39;</code></pre></div>
+<p>許可する埋め込み元を選ぶ。default-src は代替ではない。</p></section>
+<section id="cspp007"><h2>CSPP007 — ディレクティブの誤記候補</h2>
+<p>要確認（弱い警告）。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-scr &#39;self&#39;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<p>1文字差・隣接入れ替えで候補が一意の場合だけ指摘。</p></section>
+<section id="cspp008"><h2>CSPP008 — 引用符の指定漏れ候補</h2>
+<p>要確認（弱い警告）。</p>
+<div class="code-block"><div class="code-head"><span>修正前（policy 値）</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src self</code></pre></div>
+<div class="code-block"><div class="code-head"><span>審査後の例</span><button class="copy" type="button" hidden>コピー</button></div><pre><code class="language-text">script-src &#39;self&#39;</code></pre></div>
+<p>引用符なしは意図したホスト名かもしれないため変更前に確認。</p></section>
+<section id="limits"><h2>制約</h2>
+<p>指摘の消失は安全性の証明ではありません。自動修正、配信ヘッダー、複数ポリシー、Report-Only、meta CSP、個別ブラウザーは対象外。実行時挙動を確認します。</p>
+<ul class="links"><li><a href="https://github.com/AkitoTsukahara/csp-inspector/blob/main/docs/SPEC.md#ポリシー自体の診断">ポリシー診断の契約</a></li></ul></section>
+<nav class="pagination" aria-label="前後のページ"><a rel="prev" href="../code-rules/index.html">前へ：コード検査ルール</a><a rel="next" href="../blade-ci/index.html">次へ：Laravel / Blade・CI 実践ガイド</a></nav></main>
+<aside class="toc"><nav aria-label="このページの内容"><div class="nav-title">このページの内容</div><ul><li><a href="#policy-editor">ポリシー Inspection</a></li><li><a href="#cspp001">CSPP001 — ディレクティブ重複</a></li><li><a href="#cspp002">CSPP002 — &#39;none&#39; と別ソースの混在</a></li><li><a href="#cspp003">CSPP003 — 危険な文字列評価</a></li><li><a href="#cspp004">CSPP004 — 危険なインライン実行</a></li><li><a href="#cspp005">CSPP005 — base-uri 未設定</a></li><li><a href="#cspp006">CSPP006 — frame-ancestors 未設定</a></li><li><a href="#cspp007">CSPP007 — ディレクティブの誤記候補</a></li><li><a href="#cspp008">CSPP008 — 引用符の指定漏れ候補</a></li><li><a href="#limits">制約</a></li></ul></nav></aside></div>
+<footer><a href="../../../ja/index.html">CSP Inspector</a><span>MITライセンス</span><a href="https://github.com/AkitoTsukahara/csp-inspector/issues/new/choose">フィードバック</a></footer>
+</body></html>
